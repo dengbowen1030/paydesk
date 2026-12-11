@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>租号店管家 - 工资与流水管理</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h1><span class="dot"></span>租号店管家</h1>
+      <p>工资结算 · 店铺流水</p>
+    </div>
+    <div class="shop-switcher">
+      <select id="shop-select" onchange="switchShop(this.value)"></select>
+    </div>
+    <div class="nav-menu" id="nav-menu">
+      <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span>今日处理</div>
+      <div class="nav-item" data-page="shifts"><span class="icon">🔄</span>交接班记录</div>
+      <div class="nav-item" data-page="daily"><span class="icon">📒</span>每日流水表</div>
+      <div class="nav-item" data-page="expenses"><span class="icon">🧾</span>其他收支</div>
+      <div class="nav-item" data-page="settlement"><span class="icon">💰</span>每日应发工资</div>
+      <div class="nav-item" data-page="adjustments"><span class="icon">⚖️</span>奖惩记录</div>
+      <div class="nav-item" data-page="formula"><span class="icon">🧮</span>计算公式</div>
+      <div class="nav-item" data-page="report"><span class="icon">📈</span>利润报表</div>
+      <div class="nav-item" data-page="employees"><span class="icon">👥</span>员工与班次</div>
+      <div class="nav-item" data-page="shops"><span class="icon">🏪</span>店铺管理</div>
+      <div class="nav-item" data-page="settings"><span class="icon">⚙️</span>数据管理</div>
+    </div>
+    <div class="sidebar-footer">本地运行 · 数据保存在浏览器</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="page-header" id="page-header"></div>
+    <div class="page-body" id="page-body"></div>
+  </div>
+</div>
+
+<!-- Shift Modal -->
+<div class="modal-mask" id="shift-modal">
+  <div class="modal wide">
+    <div class="modal-head"><h3 id="shift-modal-title">新增交接班记录</h3><button class="modal-close" onclick="closeShiftModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>员工 *</label><select id="shift-emp"></select></div>
+        <div class="form-group"><label>店铺 *</label><select id="shift-shop" onchange="onShiftShopChange()"></select></div>
+        <div class="form-group"><label>日期 *</label><input type="date" id="shift-date"></div>
+        <div class="form-group"><label>班次</label><select id="shift-type" onchange="onShiftTypeChange()"></select></div>
+        <div class="form-group"><label>投流费(元)</label><input type="number" id="shift-adspend" step="0.001" value="0"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="flex-between"><strong>业绩数据（7个模块）</strong><span class="hint">每个模块可录入多笔零散金额，系统自动求和</span></div>
+      <div style="height:10px"></div>
+      <div class="module-grid" id="shift-modules"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeShiftModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveShift()">保存记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Modal -->
+<div class="modal-mask" id="daily-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="daily-modal-title">新增每日流水</h3><button class="modal-close" onclick="closeDailyModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label>日期 *</label><input type="date" id="daily-date" onchange="onDailyDateChange()"></div></div>
+      <div class="hint" id="daily-sync-hint" style="margin-bottom:8px"></div>
+      <div class="form-row">
+        <div class="form-group"><label>闲鱼流水</label><input type="number" id="daily-liushui" step="0.001" value="0"></div>
+        <div class="form-group"><label>转账</label><input type="number" id="daily-transfer" step="0.001" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>退款</label><input type="number" id="daily-refund" step="0.001" value="0"></div>
+        <div class="form-group"><label>成本</label><input type="number" id="daily-cost" step="0.001" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>投流</label><input type="number" id="daily-adspend" step="0.001" value="0"></div>
+        <div class="form-group"><label>租号分成（仅供参考）</label><input type="number" id="daily-fencheng" step="0.001" value="0"></div>
+      </div>
+      <div class="hint">每家店每天一条流水，各项填写当天累计金额，补录请修改原记录。<br>利润 = 闲鱼流水 + 转账 - 退款 - 成本 - 投流（自动计算）；扣除工资利润 = 利润 - 员工工资（自动）。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeDailyModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveDaily()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Adjustment Modal -->
+<div class="modal-mask" id="adj-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="adj-modal-title">新增奖惩</h3><button class="modal-close" onclick="closeAdjModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>员工 *</label><select id="adj-emp"></select></div>
+        <div class="form-group"><label>日期 *</label><input type="date" id="adj-date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>类型</label>
+          <select id="adj-type">
+            <option value="客诉/问题扣款">客诉/问题扣款</option>
+            <option value="全勤/绩效奖金">全勤/绩效奖金</option>
+            <option value="夜班/加班补贴">夜班/加班补贴</option>
+            <option value="临时奖惩">临时奖惩</option>
+          </select>
+        </div>
+        <div class="form-group"><label>金额(元，扣款填正数)</label><input type="number" id="adj-amount" step="0.001" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>性质</label>
+          <select id="adj-nature"><option value="bonus">奖金/补贴(加)</option><option value="deduction">扣款(减)</option></select>
+        </div>
+      </div>
+      <div class="form-row"><div class="form-group"><label>备注</label><input type="text" id="adj-note"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeAdjModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveAdj()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Expense Modal -->
+<div class="modal-mask" id="exp-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="exp-modal-title">新增收支</h3><button class="modal-close" onclick="closeExpModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>日期 *</label><input type="date" id="exp-date"></div>
+        <div class="form-group"><label>类型</label>
+          <select id="exp-type">
+            <option value="平台/推广费">平台/推广费</option>
+            <option value="员工补贴">员工补贴</option>
+            <option value="账号收购成本">账号收购成本</option>
+            <option value="其他杂费">其他杂费</option>
+            <option value="其他收入">其他收入</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>性质</label>
+          <select id="exp-nature"><option value="expense">支出</option><option value="income">收入</option></select>
+        </div>
+        <div class="form-group"><label>金额(元)</label><input type="number" id="exp-amount" step="0.001" value="0"></div>
+      </div>
+      <div class="form-row"><div class="form-group"><label>备注</label><input type="text" id="exp-note"></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeExpModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveExp()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/vendor/echarts.min.js"></script>
+<script src="assets/js/core/utils.js"></script>
+<script src="assets/js/core/formula.js"></script>
+<script src="assets/js/core/schema.js"></script>
+<script src="assets/js/core/store.js"></script>
+<script src="assets/js/core/calc.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/modules/dashboard.js"></script>
+<script src="assets/js/modules/shifts.js"></script>
+<script src="assets/js/modules/daily.js"></script>
+<script src="assets/js/modules/expenses.js"></script>
+<script src="assets/js/modules/settlement.js"></script>
+<script src="assets/js/modules/adjustments.js"></script>
+<script src="assets/js/modules/formula-page.js"></script>
+<script src="assets/js/modules/report.js"></script>
+<script src="assets/js/modules/employees.js"></script>
+<script src="assets/js/modules/shops.js"></script>
+<script src="assets/js/modules/settings.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

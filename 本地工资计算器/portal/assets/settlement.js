@@ -1,0 +1,56 @@
+window.PortalSettlement=(()=>{
+  'use strict';
+  let disposeCurrent=()=>{};
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money=v=>v===null||v===undefined?'—':'¥'+(v/100).toFixed(2);
+  const time=t=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(new Date(t*1000));
+  const methods={bank:'银行转账',wechat:'微信',alipay:'支付宝',cash:'现金',other:'其他方式'};
+  const actions={confirm:'确认',publish:'公布',cancel:'撤销未公布确认',pay:'登记发放','void-payment':'作废错误发放登记'};
+  const status=s=>s.cancelled_at!==null?'确认已撤销':s.published_at===null?'已确认 · 待公布':s.amount_cents<0?'负差额 · 待处理':s.amount_cents===0?'已公布 · 无需发放':s.remainingCents===0?'已发放':s.paidCents>0?'部分发放':'已公布 · 待发放';
+  function mount(root,ctx){
+    disposeCurrent();let alive=true,payload=ctx.payload,busy=false,message='',isError=false;
+    const requestIds=new Map();disposeCurrent=()=>{alive=false;};
+    const slot=id=>ctx.data.slots.find(s=>s.id===id)?.name||id;
+    const endpoint=()=>`settlement?month=${encodeURIComponent(payload.month)}${payload.employee?'&employeeId='+encodeURIComponent(payload.employee.id):''}`;
+    const reason=(label='操作原因')=>`<label class="form-field">${label}<input name="reason" required maxlength="500" placeholder="请填写实际情况"></label>`;
+    const header=(title,subtitle)=>`<div class="page-heading st-heading"><div><h1>${title}</h1><p>${subtitle}</p></div><div class="py-heading-actions">${payload.employee?'<a class="button" href="#settlement">返回月度列表</a>':'<a class="button" href="#wages">返回班次核算</a>'}<button class="button" data-st-refresh>重新加载</button></div></div>`;
+    function stats(items){return `<div class="st-stats">${items.map(([name,value])=>`<div><span>${name}</span><strong>${money(value)}</strong></div>`).join('')}</div>`;}
+    function overview(){
+      const total=key=>payload.rows.reduce((sum,r)=>sum+r[key],0);
+      return header('工资确认与发放','按员工、月份汇总班次工资。确认、公布、线下发放登记分别处理。')+`<div class="st-note">本阶段只处理班次工资，不包含奖金、补贴或额外扣款。发放功能仅登记线下已付款，不执行转账。</div><div class="toolbar"><label>工资月份<input id="st-month" type="month" value="${esc(payload.month)}"></label></div>${stats([['已公布工资合计',total('publishedCents')],['有效发放登记',total('paidCents')],['正金额待发放',total('positiveRemainingCents')],['负差额待处理',total('negativePendingCents')]])}<section class="panel"><h2>员工月度工资</h2><div class="table-scroll st-month-table"><table><thead><tr><th>员工</th><th>已公布金额</th><th>已登记发放</th><th>待发放 / 负差额</th><th>当前进度</th><th></th></tr></thead><tbody>${payload.rows.map(r=>`<tr><td><strong>${esc(r.employee.name)}</strong>${r.employee.status==='disabled'?'<small>已停用，历史保留</small>':''}</td><td>${money(r.publishedCents)}</td><td>${money(r.paidCents)}</td><td>${money(r.positiveRemainingCents)}${r.negativePendingCents<0?`<small class="st-negative">待处理 ${money(r.negativePendingCents)}</small>`:''}</td><td><span class="py-badge">${r.pendingId?'有待公布确认':r.issues.length?'有班次待准备':'可以核对确认'}</span></td><td><a class="button" href="#settlement/${esc(r.employee.id)}/${payload.month}">查看与处理</a></td></tr>`).join('')}</tbody></table></div>${!payload.rows.length?'<p class="empty-state">本月暂无排班工资或历史工资单。</p>':''}</section>`;
+    }
+    function unitTable(units){return `<div class="table-scroll"><table><thead><tr><th>归属日期 / 班次</th><th>核算版本</th><th>班次工资</th><th></th></tr></thead><tbody>${units.map(u=>`<tr><td>${u.date}<small>${esc(slot(u.slot))}</small></td><td>${u.revision?'v'+u.revision:'未生成'}</td><td>${money(u.amountCents)}</td><td><a class="text-link" href="#wages/${esc(u.shiftId)}">查看班次全部快照 ↗</a></td></tr>`).join('')}</tbody></table></div>`;}
+    function statement(s){
+      const kind=s.kind==='original'?'原工资单':s.amount_cents===0?'0元补差 / 依据更新':s.amount_cents<0?'负补差单':'正补差单';
+      const active=s.cancelled_at===null,published=s.published_at!==null;
+      return `<article class="panel st-statement"><div class="panel-heading"><h2>${kind} · v${s.revision}</h2><span class="py-badge ${s.amount_cents<0||s.stale&&!published?'is-stale':''}">${status(s)}</span></div><div class="st-statement-amount"><strong>${money(s.amount_cents)}</strong><span>${s.kind==='original'?'本单确认金额':'本单差额'} · 对应重核后月度合计 ${money(s.target_total_cents)}</span></div><p class="st-meta">${esc(s.actorName)} · 确认于 ${time(s.created_at)}<br>原因：${esc(s.reason)}</p>${s.base_statement_id?`<p class="st-meta">基于工资单 #${s.base_statement_id} 另建补差，原单不变。</p>`:''}<details class="st-frozen"><summary>查看本次确认时固定的班次依据</summary>${unitTable(s.snapshot.units)}</details>${active&&!published?`<div class="st-publish-box"><p>公布后员工能看到本月工资合计，仍看不到明细和公式；公布不代表已发钱。</p>${s.stale?'<p class="st-warning">确认后依据已变化，请撤销本次未公布确认，再重新核对确认。</p>':''}<div class="st-form-grid"><form data-st-action="publish" data-st-id="${s.id}">${reason('公布原因')}<button class="button primary" ${s.stale?'disabled':''}>公布本单金额</button></form><form data-st-action="cancel" data-st-id="${s.id}">${reason('撤销确认原因')}<button class="button">撤销未公布确认</button></form></div></div>`:''}${published&&s.amount_cents<0?'<div class="st-negative-box">负差额待处理。原发放记录保留，不自动扣下月工资，也不将负数登记为已发放。</div>':''}${active&&published&&s.amount_cents>0?`<div class="st-pay-summary"><span>本单有效发放 ${money(s.paidCents)}</span><strong>本单剩余应发 ${money(s.remainingCents)}</strong></div>${s.remainingCents>0?`<details class="st-pay-form"><summary>登记线下已发放金额</summary><p>请核实已实际支付；此操作只记账，不触发转账。</p><form data-st-action="pay" data-st-id="${s.id}"><div class="st-pay-fields"><label class="form-field">实际发放金额（元）<input name="amount" type="number" required min="0.01" max="${(s.remainingCents/100).toFixed(2)}" step="0.01" value="${(s.remainingCents/100).toFixed(2)}"></label><label class="form-field">实际发放日期<input name="paidOn" type="date" required value="${ctx.data.today}" max="${ctx.data.today}"></label><label class="form-field">发放方式<select name="method">${Object.entries(methods).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label></div>${reason('发放登记说明')}<button class="button primary">保存已发放登记</button></form></details>`:''}`:''}${s.payments.length?`<div class="st-payments"><h3>发放记录</h3>${s.payments.map(p=>`<div class="st-payment ${p.voided_at!==null?'is-void':''}"><div><strong>${money(p.amount_cents)}</strong><span>${esc(p.paid_on)} · ${methods[p.method]} · ${esc(p.actorName)}</span><span>${esc(p.note)}</span>${p.voided_at!==null?'<small>登记已作废，原记录保留</small>':''}</div>${p.voided_at===null?`<details><summary>更正错误登记</summary><p>仅作废这条登记，不退回已转账资金。</p><form data-st-action="void-payment" data-st-id="${s.id}" data-st-payment="${p.id}">${reason('登记作废原因')}<button class="button">作废这条发放登记</button></form></details>`:''}</div>`).join('')}</div>`:''}<details class="py-history"><summary>处理历史（${s.history.length}）</summary>${s.history.map(h=>`<article><strong>${esc(h.actorName)} · ${time(h.createdAt)} · ${actions[h.action]}</strong><p>${esc(h.reason)}</p></article>`).join('')}</details></article>`;
+    }
+    function detail(){
+      const pending=payload.statements.find(s=>s.id===payload.pendingId),latestPublished=payload.statements.find(s=>s.published_at!==null);
+      const canConfirm=!payload.issues.length&&!pending&&(!latestPublished||latestPublished.source_hash!==payload.sourceHash);
+      return header(esc(payload.employee.name)+' · '+payload.month+' 工资','固定班次快照，确认后单独公布；已公布记录通过补差追加。')+stats([['当前最新核算合计',payload.currentTotalCents],['已公布月度合计',payload.publishedCents],['有效发放登记',payload.paidCents],['正金额待发放',payload.positiveRemainingCents]])+`${payload.negativePendingCents<0?`<div class="st-negative-box">本月负差额待处理 ${money(payload.negativePendingCents)}。不自动冲抵其他发放单，也不自动转扣下月。</div>`:''}<div class="st-detail-grid"><section class="panel st-current"><h2>当前班次汇总</h2><p class="st-meta">这里只包含班次工资；不含奖金或额外扣款。表内为最新核算结果，历史工资单另行固定保存。</p>${unitTable(payload.units)}${payload.issues.length?`<div class="st-warning"><strong>确认前先完成</strong><ul>${payload.issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`:''}</section><section class="panel st-confirm"><h2>${payload.baseStatementId?'确认新的补差单':'确认本月工资'}</h2><p class="st-meta">${payload.baseStatementId?'补差＝最新班次核算合计－上一次已公布的月度目标合计。原工资单和原发放不变。':'确认会固定本次班次快照，但员工暂时看不到，需要再单独公布。'}</p><div class="st-confirm-amount"><span>本次待确认${payload.baseStatementId?'差额':'金额'}</span><strong>${money(payload.proposedDifferenceCents)}</strong></div><form data-st-action="confirm">${reason('确认原因')}<button class="button primary full-width" ${canConfirm?'':'disabled'}>${payload.baseStatementId?'确认补差单':'确认本月工资'}</button></form>${pending?'<p class="st-warning">已有未公布确认，请在下方公布；若依据变化，先撤销未公布确认。</p>':!canConfirm&&!payload.issues.length?'<p class="st-meta">相同依据已经公布，无需重复确认。</p>':''}</section></div><h2 class="st-section-heading">工资单、补差与发放历史</h2>${payload.statements.map(statement).join('')||'<section class="panel"><p class="muted">尚无工资确认记录。</p></section>'}`;
+    }
+    function render(){
+      if(!alive)return;
+      root.innerHTML=`<p class="py-message ${isError?'is-error':''}" role="status">${esc(message)}</p>${payload.employee?detail():overview()}`;
+      if(!payload.employee)root.querySelector('#st-month').onchange=e=>ctx.onMonth(e.target.value||ctx.data.today.slice(0,7));
+      root.querySelector('[data-st-refresh]').onclick=()=>reload();
+      root.querySelectorAll('form').forEach(form=>form.onsubmit=e=>submit(e,form));
+    }
+    function feedback(text,error=false){const element=root.querySelector('.py-message');element.textContent=text;element.classList.toggle('is-error',error);}
+    async function reload(){if(busy)return;busy=true;try{const fresh=await ctx.session.api(endpoint());if(!alive)return;payload=fresh;busy=false;message='已加载最新工资与发放记录。';isError=false;render();}catch(error){if(alive){busy=false;feedback(error.message,true);}}}
+    async function submit(event,form){
+      event.preventDefault();if(busy)return;
+      const action=form.dataset.stAction,values=Object.fromEntries(new FormData(form));let body;
+      if(action==='confirm')body={...values,employeeId:payload.employee.id,month:payload.month,sourceHash:payload.sourceHash,latestRevision:payload.latestRevision};
+      else{const row=payload.statements.find(s=>s.id===Number(form.dataset.stId));body={...values,statementId:row.id,version:row.version};if(action==='void-payment')body.paymentId=Number(form.dataset.stPayment);}
+      const signature=JSON.stringify({action,...body});if(!requestIds.has(signature))requestIds.set(signature,crypto.randomUUID());body.requestId=requestIds.get(signature);
+      busy=true;root.querySelectorAll('form button').forEach(b=>{b.dataset.wasDisabled=String(b.disabled);b.disabled=true;});feedback('正在保存…');
+      try{await ctx.session.api('settlement/'+action,body);if(!alive)return;const fresh=await ctx.session.api(endpoint());if(!alive)return;payload=fresh;busy=false;message=({confirm:'工资确认已保存，尚未向员工公布。',publish:'已公布本单金额；未登记为已发放。',cancel:'已撤销未公布确认，原记录保留。',pay:'已保存线下发放登记；系统没有执行转账。','void-payment':'错误发放登记已作废，原记录及原因保留；没有退回资金。'})[action];isError=false;render();}
+      catch(error){if(!alive)return;busy=false;root.querySelectorAll('form button').forEach(b=>b.disabled=b.dataset.wasDisabled==='true');feedback(error.message+'。可重新加载查看最新记录。',true);}
+    }
+    render();
+  }
+  function dispose(){disposeCurrent();disposeCurrent=()=>{};}
+  return {mount,dispose};
+})();

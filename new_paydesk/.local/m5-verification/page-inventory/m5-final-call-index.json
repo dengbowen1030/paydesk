@@ -1,0 +1,770 @@
+{
+  "collectedAt": "2026-12-03",
+  "scope": "R2 M5 frontend static mapping supplement; no tests or service starts",
+  "apiPrefix": "/api/v1",
+  "routes": [
+    {
+      "route": "/employer/daily-ledgers",
+      "page": "pages/employer/EmployerDailyLedgersPage.tsx",
+      "hook": "features/daily-ledgers/useEmployerDailyLedgersData.ts",
+      "m5Calls": [
+        "ledgers",
+        "saveLedger",
+        "ledgerAction"
+      ],
+      "otherCalls": [
+        "m1Api.listShops",
+        "m2Api.getSchedules"
+      ],
+      "scheduleQuery": {
+        "date": "selectedDate",
+        "shopId": "selectedShop",
+        "includeHistorical": true
+      }
+    },
+    {
+      "route": "/employer/expenses",
+      "page": "pages/employer/EmployerExpensesPage.tsx",
+      "hook": "features/expenses/useEmployerExpensesData.ts",
+      "m5Calls": [
+        "expenses",
+        "saveExpense",
+        "voidExpense"
+      ],
+      "otherCalls": [
+        "m1Api.listShops"
+      ]
+    },
+    {
+      "route": "/employer/profit-reports",
+      "page": "pages/employer/EmployerProfitReportsPage.tsx",
+      "hook": "features/profit-reports/useEmployerProfitReportsData.ts",
+      "m5Calls": [
+        "profit",
+        "fees",
+        "saveFee"
+      ],
+      "otherCalls": [
+        "m1Api.listShops"
+      ],
+      "annualMode": "omit month in profit query; fee query retains selected month"
+    },
+    {
+      "route": "/employer/import",
+      "page": "pages/employer/EmployerImportPage.tsx",
+      "hook": "features/import/useEmployerImportData.ts",
+      "m5Calls": [
+        "imports",
+        "import",
+        "previewImport",
+        "commitImport",
+        "original",
+        "reconciliation",
+        "shifts",
+        "shift",
+        "saveShift"
+      ],
+      "otherCalls": [
+        "m1Api.listShops",
+        "m1Api.listUsers"
+      ],
+      "shiftsQuery": [
+        "dateFrom",
+        "dateTo",
+        "shopId",
+        "employeeId",
+        "offset",
+        "limit=50"
+      ],
+      "importIdFilterSent": false
+    },
+    {
+      "route": "/employer/backups",
+      "page": "pages/employer/EmployerBackupsPage.tsx",
+      "hook": "features/backups/useEmployerBackupsData.ts",
+      "m5Calls": [
+        "backups",
+        "createBackup",
+        "downloadBackup",
+        "previewRestore",
+        "restore",
+        "diagnostics"
+      ],
+      "unusedContractOperation": "GET /backups/{id}"
+    }
+  ],
+  "binaryTransport": {
+    "client": "frontend/src/api/client.ts",
+    "downloadResponseType": "blob",
+    "restoreContentType": "application/zip",
+    "restoreBody": "raw File/Blob",
+    "jsonPreviewBody": "FormData file",
+    "clientImportLimitBytes": 4194304,
+    "clientRestoreLimitBytes": 8589934592,
+    "downloadSafeguards": [
+      "CSRF on POST",
+      "session identity epoch",
+      "cross-tab session changes"
+    ]
+  },
+  "shellAlerts": {
+    "component": "components/finance/BackupAlerts.tsx",
+    "hook": "useBackupStatus",
+    "queryKey": [
+      "m5",
+      "backups"
+    ],
+    "displayedCodes": [
+      "CAPACITY_75",
+      "CAPACITY_85",
+      "BACKUP_FAILED",
+      "OFFSITE_FAILED"
+    ],
+    "intervalMilliseconds": {
+      "activeJobs": 3000,
+      "idle": 60000
+    },
+    "unconfiguredOffsiteAndNotification": "explicit on backups page"
+  },
+  "history": {
+    "adjustments": {
+      "route": "/employer/adjustments",
+      "revision": "PATCH /adjustments/{id} with version/reason and historical confirmation",
+      "void": "POST /adjustments/{id}/void with version/reason and danger confirmation",
+      "missingRevisionSource": "backend rejects legacy locked record"
+    },
+    "wages": {
+      "component": "components/finance/HistoricalWageSummary.tsx",
+      "summary": [
+        "historicalCalculatedCents",
+        "historicalRecordCount",
+        "historicalIncompleteCount",
+        "historicalFutureCount"
+      ],
+      "unknownStates": [
+        "completionStatus",
+        "publicationStatus",
+        "paymentStatus"
+      ]
+    },
+    "schedules": {
+      "component": "renderManagerWageInfo",
+      "source": "returned historyWages, fallback wageDisplay.amountCents",
+      "calculation": "safe integer addition only; no legacy formula recalculation",
+      "historicalScheduleEditing": false
+    }
+  },
+  "sources": [
+    {
+      "file": "frontend/src/api/m5.ts",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 1,
+          "source": "import { apiRequest, ApiClientError } from \"@/api/client\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/api/client.ts",
+      "apiCalls": [],
+      "relatedImports": []
+    },
+    {
+      "file": "frontend/src/features/daily-ledgers/useEmployerDailyLedgersData.ts",
+      "apiCalls": [
+        {
+          "line": 29,
+          "calls": [
+            "m1Api.listShops"
+          ],
+          "source": "const shops = useQuery({ queryKey: [\"shops\"], queryFn: m1Api.listShops });"
+        },
+        {
+          "line": 30,
+          "calls": [
+            "m5Api.ledgers"
+          ],
+          "source": "const query = useQuery({ queryKey: [\"m5\", \"ledgers\", range.dateFrom, range.dateTo, shopId, includeVoided], queryFn: () => m5Api.ledgers({ ...range, shopId: shopId === \"all\" ? undefined : shopId, includeVoided }), enabled: /^\\d{4}-\\d{2}$/.test(month) });"
+        },
+        {
+          "line": 31,
+          "calls": [
+            "m2Api.getSchedules"
+          ],
+          "source": "const schedules = useQuery({ queryKey: [\"schedules\", \"ledger-day\", selectedDate, shopId], queryFn: () => m2Api.getSchedules({ date: selectedDate, shopId: shopId === \"all\" ? undefined : shopId, includeHistorical: true }), enabled: Boolean(selectedDate) });"
+        },
+        {
+          "line": 46,
+          "calls": [
+            "m5Api.saveLedger"
+          ],
+          "source": "void mutation.run(requestId => m5Api.saveLedger(target, body, requestId), target ? \"流水修订已保存\" : \"流水已录入\", () => { setDraft(null); setHistoricalConfirm(false); });"
+        },
+        {
+          "line": 53,
+          "calls": [
+            "m5Api.ledgerAction"
+          ],
+          "source": "void mutation.run(requestId => m5Api.ledgerAction(target.item.id, target.kind, body, requestId), target.kind === \"void\" ? \"流水已作废\" : \"流水已恢复\", () => setAction(null));"
+        }
+      ],
+      "relatedImports": [
+        {
+          "line": 3,
+          "source": "import { m1Api } from \"@/api/m1\";"
+        },
+        {
+          "line": 4,
+          "source": "import { m2Api } from \"@/api/m2\";"
+        },
+        {
+          "line": 5,
+          "source": "import { m5Api, type Ledger, type M5 } from \"@/api/m5\";"
+        },
+        {
+          "line": 7,
+          "source": "import { requireReason } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 8,
+          "source": "import { cents, monthRange, monthNames } from \"@/features/finance/shared\";"
+        },
+        {
+          "line": 9,
+          "source": "import { useM5Mutation } from \"@/features/finance/useM5Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/features/expenses/useEmployerExpensesData.ts",
+      "apiCalls": [
+        {
+          "line": 16,
+          "calls": [
+            "m1Api.listShops"
+          ],
+          "source": "const shops = useQuery({ queryKey: [\"shops\"], queryFn: m1Api.listShops });"
+        },
+        {
+          "line": 17,
+          "calls": [
+            "m5Api.expenses"
+          ],
+          "source": "const query = useQuery({ queryKey: [\"m5\", \"expenses\", month, shopId, includeVoided], queryFn: () => m5Api.expenses({ month: month || undefined, shopId: shopId === \"all\" ? undefined : shopId, includeVoided }) });"
+        },
+        {
+          "line": 30,
+          "calls": [
+            "m5Api.saveExpense"
+          ],
+          "source": "void mutation.run(requestId => m5Api.saveExpense(target, body, requestId), \"收支记录已保存\", () => { setDraft(null); setHistoricalConfirm(false); });"
+        },
+        {
+          "line": 35,
+          "calls": [
+            "m5Api.voidExpense"
+          ],
+          "source": "try { const target = voidTarget, body = { version: target.version, reason: requireReason(reason) }; void mutation.run(requestId => m5Api.voidExpense(target.id, body, requestId), \"收支记录已作废\", () => setVoidTarget(null)); } catch (error) { mutation.setError((error as Error).message); }"
+        }
+      ],
+      "relatedImports": [
+        {
+          "line": 3,
+          "source": "import { m1Api } from \"@/api/m1\";"
+        },
+        {
+          "line": 4,
+          "source": "import { m5Api, type Expense, type M5 } from \"@/api/m5\";"
+        },
+        {
+          "line": 6,
+          "source": "import { requireReason } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 7,
+          "source": "import { cents } from \"@/features/finance/shared\";"
+        },
+        {
+          "line": 8,
+          "source": "import { useM5Mutation } from \"@/features/finance/useM5Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/features/profit-reports/useEmployerProfitReportsData.ts",
+      "apiCalls": [
+        {
+          "line": 14,
+          "calls": [
+            "m1Api.listShops"
+          ],
+          "source": "const shops = useQuery({ queryKey: [\"shops\"], queryFn: m1Api.listShops });"
+        },
+        {
+          "line": 15,
+          "calls": [
+            "m5Api.profit"
+          ],
+          "source": "const query = useQuery({ queryKey: [\"m5\", \"profit\", month, mode, shopId], queryFn: () => m5Api.profit({ year: Number(month.slice(0, 4)), month: mode === \"month\" ? month : undefined, shopId: shopId === \"all\" ? undefined : shopId }), enabled: /^\\d{4}-\\d{2}$/.test(month) });"
+        },
+        {
+          "line": 16,
+          "calls": [
+            "m5Api.fees"
+          ],
+          "source": "const fees = useQuery({ queryKey: [\"m5\", \"fees\", month, shopId], queryFn: () => m5Api.fees(month, shopId === \"all\" ? undefined : shopId), enabled: Boolean(month) });"
+        },
+        {
+          "line": 22,
+          "calls": [
+            "m5Api.saveFee"
+          ],
+          "source": "void mutation.run(requestId => m5Api.saveFee(target.shopId, target.month, body, requestId), \"月度抽成已保存\", () => { setFee(null); setHistoricalConfirm(false); });"
+        }
+      ],
+      "relatedImports": [
+        {
+          "line": 3,
+          "source": "import { m1Api } from \"@/api/m1\";"
+        },
+        {
+          "line": 4,
+          "source": "import { m5Api, type M5 } from \"@/api/m5\";"
+        },
+        {
+          "line": 6,
+          "source": "import { cents } from \"@/features/finance/shared\";"
+        },
+        {
+          "line": 7,
+          "source": "import { requireReason } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 8,
+          "source": "import { useM5Mutation } from \"@/features/finance/useM5Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/features/import/useEmployerImportData.ts",
+      "apiCalls": [
+        {
+          "line": 30,
+          "calls": [
+            "m5Api.imports"
+          ],
+          "source": "const batches = useQuery({ queryKey: [\"m5\", \"imports\"], queryFn: m5Api.imports });"
+        },
+        {
+          "line": 31,
+          "calls": [
+            "m5Api.import"
+          ],
+          "source": "const batch = useQuery({ queryKey: [\"m5\", \"import\", batchId], queryFn: () => m5Api.import(batchId), enabled: Boolean(batchId) });"
+        },
+        {
+          "line": 32,
+          "calls": [
+            "m5Api.reconciliation"
+          ],
+          "source": "const reconciliation = useQuery({ queryKey: [\"m5\", \"reconciliation\", batchId], queryFn: () => m5Api.reconciliation(batchId), enabled: Boolean(batchId) });"
+        },
+        {
+          "line": 33,
+          "calls": [
+            "m1Api.listShops"
+          ],
+          "source": "const shops = useQuery({ queryKey: [\"shops\"], queryFn: m1Api.listShops });"
+        },
+        {
+          "line": 34,
+          "calls": [
+            "m1Api.listUsers"
+          ],
+          "source": "const users = useQuery({ queryKey: [\"users\"], queryFn: () => m1Api.listUsers() });"
+        },
+        {
+          "line": 35,
+          "calls": [
+            "m5Api.shifts"
+          ],
+          "source": "const shifts = useQuery({ queryKey: [\"m5\", \"legacy-shifts\", month, shopId, employeeId, offset], queryFn: () => m5Api.shifts({ ...monthRange(month), shopId: shopId === \"all\" ? undefined : shopId, employeeId: employeeId === \"all\" ? undefined : employeeId, offset, limit: 50 }), enabled: Boolean(month) });"
+        },
+        {
+          "line": 48,
+          "calls": [
+            "m5Api.previewImport"
+          ],
+          "source": "void mutation.run(requestId => m5Api.previewImport(selected, requestId), \"原档已留存并完成体检\", value => { qc.setQueryData([\"m5\", \"import\", value.batch.id], value); setBatchId(value.batch.id); acceptPreview(value); setResult(null); });"
+        },
+        {
+          "line": 54,
+          "calls": [
+            "m5Api.commitImport"
+          ],
+          "source": "void mutation.run(requestId => m5Api.commitImport(target, body, requestId), \"导入结果已保存\", value => { setCommitOpen(false); setResult(value); setShowPasswords(false); if (value.batch.shiftRange.firstDate) { setMonth(value.batch.shiftRange.firstDate.slice(0, 7)); setOffset(0); } });"
+        },
+        {
+          "line": 61,
+          "calls": [
+            "m5Api.original"
+          ],
+          "source": "function downloadOriginal() { if (preview?.batch.originalAvailable) { const target = preview.batch; void mutation.run(() => m5Api.original(target.id), \"原始备份已下载\", blob => saveDownload(blob, target.name.endsWith(\".json\") ? target.name : `${target.name}.json`)); } }"
+        },
+        {
+          "line": 71,
+          "calls": [
+            "m5Api.shift"
+          ],
+          "source": "try { const value = (await m5Api.shift(item.id)).shift; setDraft({ id: value.id, importId: value.importId, version: value.version, shopId: value.shopId, employeeId: value.employeeId, date: value.date, slot: value.slot, rate: rateBpToPercentInput(value.rateBp), adSpend: centsToYuanInput(value.adSpendCents), formulaExpr: value.formulaExpr, note: value.note, reason: \"\", modules: Object.fromEntries(legacyModuleFields.map(([key]) => [key, value.modules[key].map((amount, index) => ({ value: centsToYuanInput(amount), checked: (value.checkedModules[key] ?? [])[index] ?? false }))])) as Record<ModuleKey, Cell[]>, history: value.history ?? [] }); }"
+        },
+        {
+          "line": 81,
+          "calls": [
+            "m5Api.saveShift"
+          ],
+          "source": "const target = draft.id; void mutation.run(requestId => m5Api.saveShift(target, body, requestId), target ? \"历史修订已保存\" : \"手工补录已保存\", () => { setDraft(null); setRevisionOpen(false); });"
+        }
+      ],
+      "relatedImports": [
+        {
+          "line": 3,
+          "source": "import { m1Api } from \"@/api/m1\";"
+        },
+        {
+          "line": 4,
+          "source": "import { m5Api, saveDownload, type M5, type LegacyShift } from \"@/api/m5\";"
+        },
+        {
+          "line": 6,
+          "source": "import { requireReason } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 7,
+          "source": "import { cents, monthRange } from \"@/features/finance/shared\";"
+        },
+        {
+          "line": 8,
+          "source": "import { useM5Mutation } from \"@/features/finance/useM5Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/features/backups/useEmployerBackupsData.ts",
+      "apiCalls": [
+        {
+          "line": 9,
+          "calls": [
+            "m5Api.backups"
+          ],
+          "source": "return useQuery({ queryKey: [\"m5\", \"backups\"], queryFn: m5Api.backups, staleTime: 15000,"
+        },
+        {
+          "line": 20,
+          "calls": [
+            "m5Api.createBackup"
+          ],
+          "source": "try { const body = { kind, reason: requireReason(reason) }; void mutation.run(requestId => m5Api.createBackup(body, requestId), \"备份任务已建立，请等待完成\"); }"
+        },
+        {
+          "line": 23,
+          "calls": [
+            "m5Api.downloadBackup"
+          ],
+          "source": "function download(job: M5[\"BackupJobItem\"]) { if (!mutation.locked && job.downloadable) void mutation.run(() => m5Api.downloadBackup(job.id), \"完整备份已下载\", blob => saveDownload(blob, `paydesk-backup-${job.id}.zip`)); }"
+        },
+        {
+          "line": 28,
+          "calls": [
+            "m5Api.previewRestore"
+          ],
+          "source": "void mutation.run(requestId => m5Api.previewRestore(selected, requestId), \"恢复包预检已完成\", setPreview);"
+        },
+        {
+          "line": 33,
+          "calls": [
+            "m5Api.restore"
+          ],
+          "source": "void mutation.run(requestId => m5Api.restore(target.id, body, requestId), \"数据已恢复，请重新登录\", result => {"
+        },
+        {
+          "line": 38,
+          "calls": [
+            "m5Api.diagnostics"
+          ],
+          "source": "function diagnose() { if (!mutation.locked) void mutation.run(() => m5Api.diagnostics(), \"只读诊断已完成\", setDiagnostics); }"
+        }
+      ],
+      "relatedImports": [
+        {
+          "line": 3,
+          "source": "import { m5Api, saveDownload, type M5 } from \"@/api/m5\";"
+        },
+        {
+          "line": 4,
+          "source": "import { resetAllCsrfTokens } from \"@/api/client\";"
+        },
+        {
+          "line": 5,
+          "source": "import { requireReason } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 6,
+          "source": "import { useM5Mutation } from \"@/features/finance/useM5Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/features/finance/useM5Mutation.ts",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 4,
+          "source": "import { ApiClientError } from \"@/api/client\";"
+        },
+        {
+          "line": 6,
+          "source": "import { useScopeEpoch } from \"@/features/pay/useM4Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerDailyLedgersPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 2,
+          "source": "import { useEmployerDailyLedgersData, dailyFields, type LedgerView } from \"@/features/daily-ledgers/useEmployerDailyLedgersData\";"
+        },
+        {
+          "line": 5,
+          "source": "import { FinanceWarnings, HistoricalNote } from \"@/components/finance/FinanceShared\";"
+        },
+        {
+          "line": 6,
+          "source": "import { LedgerCalendar } from \"@/components/finance/LedgerCalendar\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerExpensesPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 2,
+          "source": "import { useEmployerExpensesData } from \"@/features/expenses/useEmployerExpensesData\";"
+        },
+        {
+          "line": 5,
+          "source": "import { HistoricalNote } from \"@/components/finance/FinanceShared\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerProfitReportsPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 1,
+          "source": "import { useEmployerProfitReportsData } from \"@/features/profit-reports/useEmployerProfitReportsData\";"
+        },
+        {
+          "line": 4,
+          "source": "import { FinanceWarnings, HistoricalNote } from \"@/components/finance/FinanceShared\";"
+        },
+        {
+          "line": 5,
+          "source": "import { FinanceChart } from \"@/components/finance/FinanceChart\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerImportPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 2,
+          "source": "import { useEmployerImportData } from \"@/features/import/useEmployerImportData\";"
+        },
+        {
+          "line": 4,
+          "source": "import { FinanceWarnings, HistoricalNote, LegacyState } from \"@/components/finance/FinanceShared\";"
+        },
+        {
+          "line": 5,
+          "source": "import { LegacyModuleEditor } from \"@/components/finance/LegacyModuleEditor\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerBackupsPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 2,
+          "source": "import { useEmployerBackupsData } from \"@/features/backups/useEmployerBackupsData\";"
+        },
+        {
+          "line": 3,
+          "source": "import { bytes } from \"@/features/finance/shared\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/components/finance/BackupAlerts.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 2,
+          "source": "import { useBackupStatus } from \"@/features/backups/useEmployerBackupsData\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/components/finance/HistoricalWageSummary.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 4,
+          "source": "import type { M5 } from \"@/api/m5\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/components/finance/FinanceChart.tsx",
+      "apiCalls": [],
+      "relatedImports": []
+    },
+    {
+      "file": "frontend/src/layouts/EmployerShell.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 55,
+          "source": "import { BackupAlerts } from \"@/components/finance/BackupAlerts\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/features/adjustments/useEmployerAdjustmentsData.ts",
+      "apiCalls": [
+        {
+          "line": 20,
+          "calls": [
+            "m1Api.listShops"
+          ],
+          "source": "const shops = useQuery({ queryKey: [\"shops\"], queryFn: m1Api.listShops });"
+        },
+        {
+          "line": 21,
+          "calls": [
+            "m1Api.listUsers"
+          ],
+          "source": "const users = useQuery({ queryKey: [\"users\"], queryFn: () => m1Api.listUsers() });"
+        },
+        {
+          "line": 22,
+          "calls": [
+            "m4Api.adjustments"
+          ],
+          "source": "const query = useQuery({ queryKey: [\"m4\", \"adjustments\", month, shopId, employeeId, includeVoided], queryFn: () => m4Api.adjustments({ month: month || undefined, shopId: shopId === \"all\" ? undefined : shopId, employeeId: employeeId === \"all\" ? undefined : employeeId, includeVoided }) });"
+        },
+        {
+          "line": 44,
+          "calls": [
+            "m4Api.updateAdjustment",
+            "m4Api.createAdjustment"
+          ],
+          "source": "void mutation.run(id => recordId ? m4Api.updateAdjustment(recordId, { ...body, version }, id) : m4Api.createAdjustment(body, id), recordId ? \"奖惩已更新\" : \"奖惩已新增\", clearEditor);"
+        },
+        {
+          "line": 51,
+          "calls": [
+            "m4Api.voidAdjustment"
+          ],
+          "source": "void mutation.run(id => m4Api.voidAdjustment(target.id, body, id), \"奖惩已作废并保留历史\", clearEditor);"
+        }
+      ],
+      "relatedImports": [
+        {
+          "line": 3,
+          "source": "import { m1Api } from \"@/api/m1\";"
+        },
+        {
+          "line": 4,
+          "source": "import { m4Api, type Adjustment, type M4Schemas } from \"@/api/m4\";"
+        },
+        {
+          "line": 6,
+          "source": "import { MAX_POSITIVE_CENTS, moneyInput, requireReason } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 7,
+          "source": "import { useM4Mutation } from \"@/features/pay/useM4Mutation\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerAdjustmentsPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 13,
+          "source": "import { useEmployerAdjustmentsData } from \"@/features/adjustments/useEmployerAdjustmentsData\";"
+        },
+        {
+          "line": 14,
+          "source": "import { adjustmentTypes } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 15,
+          "source": "import type { M4Schemas } from \"@/api/m4\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerSchedulesPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 64,
+          "source": "import { useEmployerSchedulesData } from \"@/features/schedules/useEmployerSchedulesData\";"
+        },
+        {
+          "line": 72,
+          "source": "import { sumCents } from \"@/features/finance/shared\";"
+        }
+      ]
+    },
+    {
+      "file": "frontend/src/pages/employer/EmployerWagesPage.tsx",
+      "apiCalls": [],
+      "relatedImports": [
+        {
+          "line": 11,
+          "source": "import { useEmployerWagesData } from \"@/features/wages/useEmployerWagesData\";"
+        },
+        {
+          "line": 12,
+          "source": "import { paymentMethods } from \"@/features/pay/shared\";"
+        },
+        {
+          "line": 14,
+          "source": "import type { M4Schemas } from \"@/api/m4\";"
+        },
+        {
+          "line": 15,
+          "source": "import { HistoricalWageSummary } from \"@/components/finance/HistoricalWageSummary\";"
+        }
+      ]
+    }
+  ],
+  "r4ReceiptBehavior": {
+    "hook": "features/import/useEmployerImportData.ts",
+    "validPasswordAccounts": "accountsWithPasswords",
+    "redactedReplayAccounts": "accountsNeedingReset",
+    "csv": "only nonempty initialPassword values; generated locally",
+    "redactedReplayUi": "account created; reset password in staff management; no fake password dots or empty CSV"
+  }
+}

@@ -1,0 +1,173 @@
+/* Figma 314:2068 layout, with the user's larger reading sizes for the home page. */
+.pd-home-page {
+  --home-title: 30px;
+  --home-card-title: 20px;
+  --home-body: 16px;
+  --home-secondary: 14px;
+  --home-metric: 36px;
+  font-size: var(--home-body);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.pd-employee-shell .pd-home-page .pd-page-title {
+  font-size: var(--home-title);
+  font-weight: 700;
+  line-height: 42px;
+}
+.pd-home-page .pd-page-heading { min-height: 64px; }
+.pd-home-greeting { color: #67576e; font-size: var(--home-body); line-height: 24px; }
+.pd-home-page :is(.text-xs, .text-sm) { font-size: var(--home-secondary); line-height: 21px; }
+.pd-home-page :is(.pd-home-card h2, .pd-recent h2, .pd-home-shift h2) {
+  font-size: var(--home-card-title);
+  font-weight: 700;
+  line-height: 28px;
+}
+.pd-home-page .pd-home-current {
+  background: linear-gradient(124.551deg, #260943 1.8349%, #3b0d63 59.633%, #4a1478 93.578%);
+}
+.pd-home-page .pd-home-current.is-empty {
+  display: block;
+  min-height: 260px;
+  padding: 24px;
+  background: #f2eafd;
+  border: 1px solid #e0d1f3;
+  color: var(--pd-ink);
+}
+.pd-home-empty-shift { display: flex; flex-direction: column; gap: 12px; }
+.pd-home-empty-shift h2 { display: flex; gap: 10px; align-items: center; font-size: 20px; font-weight: 700; line-height: 28px; }
+.pd-home-empty-shift .pd-home-section-icon { width: 32px; height: 32px; background: white; }
+.pd-home-empty-title { font-size: 32px; font-weight: 700; line-height: 44px; }
+.pd-home-next-shift { display: flex; align-items: center; gap: 10px; padding: 12px 13px; min-height: 77px; border-radius: 11px; background: white; }
+.pd-home-next-shift > span { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.pd-home-next-shift strong { font-size: 16px; font-weight: 700; line-height: 24px; }
+.pd-home-next-shift > span > span { font-size: 14px; line-height: 21px; color: var(--pd-body); }
+.pd-home-empty-day { display: flex; align-items: center; gap: 8px; min-height: 55px; padding: 11px; background: var(--pd-bg); border-radius: 9px; font-size: 14px; color: #67576e; }
+.pd-home-page .pd-reminder-primary.is-empty { background: #f7f6f8; border-color: #e7dfed; }
+.pd-home-page .pd-reminder-primary.is-empty > strong { font-size: 14px; font-weight: 500; color: var(--pd-body); background: #f4f1f6; border-radius: 8px; padding: 3px 9px; }
+.pd-home-page .pd-home-time { font-size: 38px; line-height: 52px; }
+.pd-home-shift-axis { font-size: var(--home-secondary); line-height: 20px; color: #eddcf8; }
+.pd-home-page .pd-home-checkin-heading { font-size: var(--home-body); font-weight: 700; line-height: 24px; }
+.pd-home-page .pd-checkin-shop { font-size: var(--home-body); font-weight: 500; min-height: 34px; }
+.pd-home-page .pd-badge { font-size: var(--home-secondary); font-weight: 500; line-height: 20px; }
+.pd-home-page .pd-primary { min-height: 40px; font-size: var(--home-body); font-weight: 600; }
+.pd-home-page .pd-home-right { gap: 16px; }
+.pd-home-page .pd-home-reminders { padding-top: 17px; min-height: 260px; }
+.pd-home-page .pd-home-reminders strong { font-size: var(--home-body); font-weight: 700; line-height: 24px; }
+.pd-home-page .pd-reminder-primary > strong { font-size: 20px; }
+.pd-home-page .pd-home-reminders > div:last-child { font-size: var(--home-secondary); line-height: 21px; }
+.pd-home-page .pd-home-reminders > div:not(:first-child) { min-width: 0; }
+.pd-home-page .pd-recent { padding: 19px 22px; }
+.pd-home-section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  flex: none;
+  border-radius: 9px;
+  background: #f2eafd;
+}
+.pd-home-page .pd-recent-days {
+  grid-template-columns: repeat(7, minmax(64px, 1fr));
+  overflow-x: auto;
+  margin: 15px 0;
+}
+.pd-home-page .pd-recent-days button { min-height: 86px; font-size: var(--home-secondary); font-weight: 500; line-height: 20px; }
+.pd-home-page .pd-recent-days strong { font-size: 24px; font-weight: 700; line-height: 30px; }
+.pd-home-page .pd-recent h3 { font-size: var(--home-body); line-height: 24px; font-weight: 700; }
+.pd-home-page .pd-schedule-row { font-size: var(--home-body); font-weight: 500; line-height: 24px; min-height: 47px; flex-wrap: wrap; }
+.pd-home-page .pd-schedule-row > span:last-child { font-size: var(--home-secondary); }
+.pd-home-page .pd-home-metric {
+  font-size: var(--home-metric);
+  line-height: 48px;
+  font-weight: 700;
+  color: var(--pd-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pd-home-page .pd-hours-tabs button { font-size: var(--home-body); font-weight: 500; }
+.pd-home-page .pd-hours-tabs button[aria-pressed="true"] { font-weight: 700; }
+.pd-home-hours-body { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.pd-home-hours-date { flex: 1 1 205px; max-width: 100%; }
+.pd-home-date-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: white;
+  border: 1px solid var(--pd-border);
+  border-radius: 9px;
+  color: var(--pd-body);
+  font-size: var(--home-secondary);
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+.pd-home-date-value { flex: 1; min-width: 0; word-break: keep-all; }
+.pd-home-heading-date { min-width: 234px; }
+.pd-home-date-control:focus-within { outline: 2px solid var(--pd-purple); outline-offset: 3px; }
+.pd-home-date-control:focus-visible { outline: 2px solid var(--pd-purple); outline-offset: 3px; }
+.pd-home-date-control input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pd-home-date-control input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  cursor: pointer;
+}
+/* Preserve exported asset root dimensions rather than forcing every icon to 18px. */
+.pd-home-page .pd-design-icon { width: auto; height: auto; }
+
+/* Popover is portalled to body, so it carries its own font/color scope. */
+.pd-home-period-popover {
+  width: max(260px, var(--radix-popover-trigger-width));
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid #e7dfed;
+  border-radius: 9px;
+  background: #f7f6f8;
+  color: #493953;
+  font-family: var(--pd-font-ui);
+  font-size: 14px;
+  line-height: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.pd-home-period-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 30px; padding: 3px 6px; color: #67576e; font-weight: 500; }
+.pd-home-period-heading img { transform: rotate(180deg); }
+.pd-home-period-options { display: flex; flex-direction: column; gap: 3px; max-height: 128px; overflow-y: auto; overscroll-behavior: contain; }
+.pd-home-period-options button { flex: none; min-height: 36px; border-radius: 6px; background: white; padding: 7px 8px; text-align: left; font-weight: 500; }
+.pd-home-period-options button[aria-selected="true"] { background: #f2eafd; color: #6423c6; font-weight: 700; }
+.pd-home-period-options button:focus-visible { outline: 2px solid #7c2ee6; outline-offset: -2px; }
+.pd-home-period-custom { display: flex; flex-direction: column; gap: 4px; padding: 9px 6px 3px; margin-top: 6px; border-top: 1px solid #e7dfed; color: #67576e; }
+.pd-home-period-custom input { width: 100%; min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid #e7dfed; border-radius: 6px; background: white; color: #493953; }
+
+@media (min-width: 1201px) and (max-width: 1399px) {
+  .pd-home-page .pd-home-time { font-size: 34px; }
+}
+@media (max-width: 767px) {
+  .pd-home-page .pd-page-heading { align-items: flex-start; }
+  .pd-home-heading-date { min-width: 0; width: 100%; }
+  .pd-home-page .pd-home-current { padding: 18px; }
+  .pd-home-page .pd-home-time { font-size: 32px; line-height: 44px; }
+  .pd-home-page .pd-home-reminders { min-height: 0; }
+  .pd-home-page .pd-recent { padding: 16px 12px; }
+  .pd-home-page .pd-recent > div:first-child { flex-wrap: wrap; }
+  .pd-home-page .pd-home-metric { font-size: 34px; }
+  .pd-home-page .pd-hours-card > div:first-child { flex-wrap: wrap; }
+  .pd-home-page .pd-home-card { padding: 16px; }
+  .pd-home-page .pd-checkin-shop { flex-wrap: wrap; gap: 5px; }
+  .pd-home-page .pd-home-current.is-empty { padding: 18px; }
+  .pd-home-next-shift { flex-wrap: wrap; }
+}

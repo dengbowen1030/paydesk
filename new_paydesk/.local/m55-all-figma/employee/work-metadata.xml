@@ -1,0 +1,729 @@
+<canvas id="69:1697" name="当班工作台/employee/work" x="0" y="0" width="0" height="0">
+  <section id="176:1241" name="门店工作区 · 组件" x="1694" y="-627" width="1860" height="522">
+    <symbol id="176:1242" name="门店标签 / 门店名称" x="24" y="32" width="118" height="100" />
+    <symbol id="176:1258" name="上下班凭证 / 待提交" x="24" y="123" width="424" height="96" />
+    <symbol id="176:1266" name="上下班凭证 / 上传锁定" x="470" y="123" width="424" height="96" />
+    <symbol id="176:1277" name="上下班凭证 / 已提交待核对" x="920" y="123" width="424" height="96" />
+    <frame id="296:3002" name="PayDesk / 工作台 / 凭证截图投放区" x="24" y="253" width="1040" height="167">
+      <symbol id="296:3003" name="状态=可添加" x="14" y="14" width="494" height="60" />
+      <symbol id="296:3009" name="状态=粘贴就绪" x="528" y="14" width="494" height="60" />
+      <symbol id="296:3015" name="状态=拖拽经过" x="14" y="90" width="494" height="60" />
+      <symbol id="296:3021" name="状态=已添加截图" x="528" y="90" width="494" height="60" />
+    </frame>
+    <frame id="296:3027" name="PayDesk / 工作台 / 金额输入框" x="1108" y="253" width="628" height="60">
+      <symbol id="296:3028" name="状态=待输入" x="12" y="12" width="137" height="35" />
+      <symbol id="296:3030" name="状态=聚焦输入" x="166" y="12" width="137" height="35" />
+      <symbol id="296:3033" name="状态=已填写" x="320" y="12" width="137" height="35" />
+      <symbol id="296:3035" name="状态=已填写聚焦" x="474" y="12" width="137" height="35" />
+    </frame>
+  </section>
+  <section id="176:1288" name="当班工作台 · 门店标签交互状态" x="1694" y="-2604" width="5990" height="1936">
+    <frame id="176:1491" name="云杉体验店 · 青禾待打卡 · 单标签" x="1504" y="32" width="1440" height="900">
+      <instance id="176:1492" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:1562" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:1563" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:1564" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:1565" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:1566" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:1577" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:1578" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:1579" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:1580" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:1581" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:1582" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:1584" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:1585" name="1 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:1586" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:1587" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:1588" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:1589" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:1590" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:1596" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:1597" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:1599" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:1600" name="门店" x="13" y="14.5" width="98" height="20">
+                  <frame id="176:1601" name="已勾选" x="0" y="0" width="20" height="20">
+                    <instance id="181:2241" name="已选" x="3" y="3" width="14" height="14" />
+                  </frame>
+                  <text id="176:1604" name="青禾体验店" x="28" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:1605" name="待打卡" x="203" y="11.5" width="54" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:1607" name="打卡操作" x="972" y="4.5" width="130" height="40">
+              <instance id="176:1608" name="上班打卡 · 1 家" x="0" y="0" width="130" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:1610" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:1611" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:1612" name="门店标签" x="15" y="12" width="194" height="43">
+              <frame id="176:1613" name="云杉体验店 · 当前标签" x="0" y="0" width="194" height="43">
+                <instance id="176:1614" name="切换到云杉体验店" x="4" y="-28" width="118" height="100" />
+              </frame>
+            </frame>
+            <instance id="176:1622" name="＋ 打开青禾体验店" x="221" y="15" width="144" height="40" />
+          </frame>
+          <frame id="176:1624" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:1637" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:1638" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:1639" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:1640" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:1641" name="上班凭证 · 已提交待核对" x="17" y="55" width="286" height="96" />
+                <instance id="176:1652" name="下班凭证 · 上传主图" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3590" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="176:1680" name="青禾体验店 · 青禾待打卡 · 单标签" x="2984" y="32" width="1440" height="900">
+      <instance id="176:1681" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:1751" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:1752" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:1753" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:1754" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:1755" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:1766" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:1767" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:1768" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:1769" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:1770" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:1771" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:1773" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:1774" name="1 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:1775" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:1776" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:1777" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:1778" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:1779" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:1785" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:1786" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:1788" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:1789" name="门店" x="13" y="14.5" width="98" height="20">
+                  <frame id="176:1790" name="已勾选" x="0" y="0" width="20" height="20">
+                    <instance id="181:2243" name="已选" x="3" y="3" width="14" height="14" />
+                  </frame>
+                  <text id="176:1793" name="青禾体验店" x="28" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:1794" name="待打卡" x="203" y="11.5" width="54" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:1796" name="打卡操作" x="972" y="4.5" width="130" height="40">
+              <instance id="176:1797" name="上班打卡 · 1 家" x="0" y="0" width="130" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:1799" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:1800" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:1801" name="门店标签" x="15" y="12" width="194" height="43">
+              <frame id="176:1802" name="青禾体验店 · 当前标签" x="0" y="0" width="194" height="43">
+                <instance id="176:1803" name="切换到青禾体验店" x="4" y="-28" width="118" height="100" />
+              </frame>
+            </frame>
+            <instance id="176:1811" name="＋ 打开云杉体验店" x="221" y="15" width="144" height="40" />
+          </frame>
+          <frame id="176:1813" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:1826" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:1827" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:1828" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:1829" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:1830" name="上班凭证 · 上传锁定" x="17" y="55" width="286" height="96" />
+                <instance id="176:1841" name="下班凭证 · 上传锁定" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3654" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="176:1867" name="云杉体验店 · 双店已打卡" x="4464" y="32" width="1440" height="900">
+      <instance id="176:1868" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:1938" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:1939" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:1940" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:1941" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:1942" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:1953" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:1954" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:1955" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:1956" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:1957" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:1958" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:1960" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:1961" name="2 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:1962" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:1963" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:1964" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:1965" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:1966" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:1972" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:1973" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:1975" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:1976" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:1977" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:1983" name="青禾体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:1984" name="已打卡 06:18" x="169" y="11.5" width="88" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:1986" name="打卡操作" x="1004" y="4.5" width="98" height="40">
+              <instance id="176:1987" name="打卡已完成" x="0" y="0" width="98" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:1989" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:1990" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:1991" name="门店标签" x="15" y="12" width="393" height="43">
+              <frame id="176:1992" name="云杉体验店 · 当前标签" x="0" y="0" width="194" height="43">
+                <instance id="176:1993" name="切换到云杉体验店" x="4" y="-28" width="118" height="100" />
+                <frame id="176:2001" name="关闭云杉体验店标签" x="158" y="7" width="30" height="30">
+                  <instance id="176:2002" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+                </frame>
+              </frame>
+              <frame id="176:2005" name="青禾体验店 · 未选中" x="199" y="0" width="194" height="43">
+                <instance id="176:2006" name="切换到青禾体验店" x="4" y="-28.5" width="118" height="100" />
+                <frame id="176:2014" name="关闭青禾体验店标签" x="158" y="6.5" width="30" height="30">
+                  <instance id="176:2015" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+                </frame>
+              </frame>
+            </frame>
+          </frame>
+          <frame id="176:2018" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:2031" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:2032" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:2033" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:2034" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:2035" name="上班凭证 · 已提交待核对" x="17" y="55" width="286" height="96" />
+                <instance id="176:2046" name="下班凭证 · 上传主图" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3707" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="176:2074" name="青禾体验店 · 双店已打卡" x="24" y="968" width="1440" height="900">
+      <instance id="176:2075" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:2145" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:2146" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:2147" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:2148" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:2149" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:2160" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:2161" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:2162" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:2163" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:2164" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:2165" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:2167" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:2168" name="2 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:2169" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:2170" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:2171" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:2172" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2173" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2179" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2180" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:2182" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:2183" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2184" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2190" name="青禾体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2191" name="已打卡 06:18" x="169" y="11.5" width="88" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:2193" name="打卡操作" x="1004" y="4.5" width="98" height="40">
+              <instance id="176:2194" name="打卡已完成" x="0" y="0" width="98" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:2196" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:2197" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:2198" name="门店标签" x="15" y="12" width="393" height="43">
+              <frame id="176:2199" name="云杉体验店 · 未选中" x="0" y="0" width="194" height="43">
+                <instance id="176:2200" name="切换到云杉体验店" x="4" y="-28.5" width="118" height="100" />
+                <frame id="176:2208" name="关闭云杉体验店标签" x="158" y="6.5" width="30" height="30">
+                  <instance id="176:2209" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+                </frame>
+              </frame>
+              <frame id="176:2212" name="青禾体验店 · 当前标签" x="199" y="0" width="194" height="43">
+                <instance id="176:2213" name="切换到青禾体验店" x="4" y="-28" width="118" height="100" />
+                <frame id="176:2221" name="关闭青禾体验店标签" x="158" y="7" width="30" height="30">
+                  <instance id="176:2222" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+                </frame>
+              </frame>
+            </frame>
+          </frame>
+          <frame id="176:2225" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:2238" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:2239" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:2240" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:2241" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:2242" name="上班凭证 · 上传主图" x="17" y="55" width="286" height="96" />
+                <instance id="176:2250" name="下班凭证 · 上传主图" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3771" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="176:2278" name="云杉体验店 · 双店已打卡 · 单标签" x="1504" y="968" width="1440" height="900">
+      <instance id="176:2279" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:2349" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:2350" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:2351" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:2352" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:2353" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:2364" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:2365" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:2366" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:2367" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:2368" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:2369" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:2371" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:2372" name="2 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:2373" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:2374" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:2375" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:2376" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2377" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2383" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2384" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:2386" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:2387" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2388" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2394" name="青禾体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2395" name="已打卡 06:18" x="169" y="11.5" width="88" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:2397" name="打卡操作" x="1004" y="4.5" width="98" height="40">
+              <instance id="176:2398" name="打卡已完成" x="0" y="0" width="98" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:2400" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:2401" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:2402" name="门店标签" x="15" y="12" width="194" height="43">
+              <frame id="176:2403" name="云杉体验店 · 当前标签" x="0" y="0" width="194" height="43">
+                <instance id="176:2404" name="切换到云杉体验店" x="4" y="-28" width="118" height="100" />
+              </frame>
+            </frame>
+            <instance id="176:2412" name="＋ 打开青禾体验店" x="221" y="15" width="144" height="40" />
+          </frame>
+          <frame id="176:2414" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:2427" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:2428" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:2429" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:2430" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:2431" name="上班凭证 · 已提交待核对" x="17" y="55" width="286" height="96" />
+                <instance id="176:2442" name="下班凭证 · 上传主图" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3824" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="176:2470" name="青禾体验店 · 双店已打卡 · 单标签" x="2984" y="968" width="1440" height="900">
+      <instance id="176:2471" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:2541" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:2542" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:2543" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:2544" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:2545" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:2556" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:2557" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:2558" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:2559" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:2560" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:2561" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:2563" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:2564" name="2 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:2565" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:2566" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:2567" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:2568" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2569" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2575" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2576" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:2578" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:2579" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2580" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2586" name="青禾体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2587" name="已打卡 06:18" x="169" y="11.5" width="88" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:2589" name="打卡操作" x="1004" y="4.5" width="98" height="40">
+              <instance id="176:2590" name="打卡已完成" x="0" y="0" width="98" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:2592" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:2593" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:2594" name="门店标签" x="15" y="12" width="194" height="43">
+              <frame id="176:2595" name="青禾体验店 · 当前标签" x="0" y="0" width="194" height="43">
+                <instance id="176:2596" name="切换到青禾体验店" x="4" y="-28" width="118" height="100" />
+              </frame>
+            </frame>
+            <instance id="176:2604" name="＋ 打开云杉体验店" x="221" y="15" width="144" height="40" />
+          </frame>
+          <frame id="176:2606" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:2619" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:2620" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:2621" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:2622" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:2623" name="上班凭证 · 上传主图" x="17" y="55" width="286" height="96" />
+                <instance id="176:2631" name="下班凭证 · 上传主图" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3888" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+    <frame id="140:9008" name="云杉体验店 · 青禾待打卡" x="24" y="32" width="1440" height="900">
+      <instance id="140:9009" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+      <frame id="176:2660" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+        <frame id="176:2661" name="页头" x="36" y="28" width="1144" height="49">
+          <text id="176:2662" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+          <frame id="176:2663" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+            <instance id="176:2664" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+            <text id="176:2675" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+          </frame>
+        </frame>
+        <frame id="176:2676" name="当前班次" x="36" y="94" width="1144" height="123">
+          <frame id="176:2677" name="班次与进度" x="21" y="17" width="1102" height="28">
+            <frame id="176:2678" name="当前班次和时段" x="0" y="0" width="241" height="28">
+              <text id="176:2679" name="当前班次" x="0" y="0" width="76" height="28" />
+              <instance id="176:2680" name="早班" x="87" y="1" width="42" height="26" />
+              <text id="176:2682" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+            </frame>
+            <text id="176:2683" name="1 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+          </frame>
+          <frame id="176:2684" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+            <frame id="176:2685" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+              <frame id="176:2686" name="云杉体验店" x="0" y="0" width="270" height="49">
+                <frame id="176:2687" name="门店" x="13" y="14.5" width="94" height="20">
+                  <instance id="176:2688" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                  <text id="176:2694" name="云杉体验店" x="24" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2695" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+              </frame>
+              <frame id="176:2697" name="青禾体验店" x="280" y="0" width="270" height="49">
+                <frame id="176:2698" name="门店" x="13" y="14.5" width="98" height="20">
+                  <frame id="176:2699" name="已勾选" x="0" y="0" width="20" height="20">
+                    <instance id="181:2251" name="已选" x="3" y="3" width="14" height="14" />
+                  </frame>
+                  <text id="176:2702" name="青禾体验店" x="28" y="0" width="70" height="20" />
+                </frame>
+                <instance id="176:2703" name="待打卡" x="203" y="11.5" width="54" height="26" />
+              </frame>
+            </frame>
+            <frame id="176:2705" name="打卡操作" x="972" y="4.5" width="130" height="40">
+              <instance id="176:2706" name="上班打卡 · 1 家" x="0" y="0" width="130" height="40" />
+            </frame>
+          </frame>
+        </frame>
+        <frame id="176:2708" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+          <frame id="176:2709" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+            <frame id="176:2710" name="门店标签" x="15" y="12" width="393" height="43">
+              <frame id="176:2711" name="云杉体验店 · 当前标签" x="0" y="0" width="194" height="43">
+                <instance id="176:2712" name="切换到云杉体验店" x="4" y="-28" width="118" height="100" />
+                <frame id="176:2720" name="关闭云杉体验店标签" x="158" y="7" width="30" height="30">
+                  <instance id="176:2721" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+                </frame>
+              </frame>
+              <frame id="176:2724" name="青禾体验店 · 未选中" x="199" y="0" width="194" height="43">
+                <instance id="176:2725" name="切换到青禾体验店" x="4" y="-28.5" width="118" height="100" />
+                <frame id="176:2733" name="关闭青禾体验店标签" x="158" y="6.5" width="30" height="30">
+                  <instance id="176:2734" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+                </frame>
+              </frame>
+            </frame>
+          </frame>
+          <frame id="176:2737" name="门店交接内容" x="1" y="57" width="1142" height="556">
+            <frame id="176:2750" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+              <frame id="176:2751" name="上下班凭证" x="0" y="0" width="320" height="286">
+                <frame id="176:2752" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                  <text id="176:2753" name="上下班凭证" x="0" y="0" width="95" height="28" />
+                </frame>
+                <instance id="176:2754" name="上班凭证 · 已提交待核对" x="17" y="55" width="286" height="96" />
+                <instance id="176:2765" name="下班凭证 · 上传主图" x="17" y="161" width="286" height="96" />
+              </frame>
+              <instance id="274:3473" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+            </frame>
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+  </section>
+  <section id="176:2793" name="上下班凭证 · 提交表单" x="7730" y="-2604" width="1240" height="970">
+    <frame id="176:2837" name="提交下班凭证" x="24" y="32" width="548" height="441">
+      <frame id="176:2838" name="弹层标题" x="23" y="23" width="502" height="34">
+        <text id="176:2839" name="提交下班凭证" x="0" y="3" width="114" height="28" />
+        <frame id="176:2840" name="关闭弹层" x="468" y="0" width="34" height="34">
+          <instance id="176:2841" name="PayDesk / 首页图标 / Close" x="8" y="8" width="18" height="18" />
+        </frame>
+      </frame>
+      <text id="176:2844" name="云杉体验店 · 12 / 5 早班" x="23" y="71" width="146" height="19" />
+      <frame id="176:2845" name="主图 · 必传" x="23" y="104" width="502" height="84">
+        <text id="176:2846" name="主图 · 必传" x="0" y="0" width="71" height="19" />
+        <instance id="296:3044" name="主图截图投放区" x="0" y="24" width="502" height="60" />
+      </frame>
+      <frame id="176:2849" name="补充图 · 选填" x="23" y="202" width="502" height="84">
+        <text id="176:2850" name="补充图 · 选填" x="0" y="0" width="150" height="19" />
+        <instance id="296:3050" name="补充图截图投放区" x="0" y="24" width="502" height="60" />
+      </frame>
+      <frame id="176:2853" name="备注 · 选填" x="23" y="300" width="502" height="64">
+        <text id="176:2854" name="备注 · 选填" x="0" y="0" width="71" height="19" />
+        <frame id="176:2855" name="填写区" x="0" y="24" width="502" height="40">
+          <text id="176:2856" name="输入备注" x="11" y="10.5" width="52" height="19" />
+        </frame>
+      </frame>
+      <frame id="176:2857" name="提交操作" x="23" y="378" width="502" height="40">
+        <instance id="176:2858" name="取消" x="352" y="0" width="58" height="40" />
+        <instance id="176:2860" name="保存凭证" x="418" y="0" width="84" height="40" />
+      </frame>
+    </frame>
+    <frame id="176:2918" name="提交上班凭证" x="620" y="32" width="548" height="441">
+      <frame id="176:2919" name="弹层标题" x="23" y="23" width="502" height="34">
+        <text id="176:2920" name="提交上班凭证" x="0" y="3" width="114" height="28" />
+        <frame id="176:2921" name="关闭弹层" x="468" y="0" width="34" height="34">
+          <instance id="176:2922" name="PayDesk / 首页图标 / Close" x="8" y="8" width="18" height="18" />
+        </frame>
+      </frame>
+      <text id="176:2925" name="青禾体验店 · 12 / 5 早班" x="23" y="71" width="146" height="19" />
+      <frame id="176:2926" name="主图 · 必传" x="23" y="104" width="502" height="84">
+        <text id="176:2927" name="主图 · 必传" x="0" y="0" width="71" height="19" />
+        <instance id="296:3056" name="主图截图投放区" x="0" y="24" width="502" height="60" />
+      </frame>
+      <frame id="176:2930" name="补充图 · 选填" x="23" y="202" width="502" height="84">
+        <text id="176:2931" name="补充图 · 选填" x="0" y="0" width="150" height="19" />
+        <instance id="296:3062" name="补充图截图投放区" x="0" y="24" width="502" height="60" />
+      </frame>
+      <frame id="176:2934" name="备注 · 选填" x="23" y="300" width="502" height="64">
+        <text id="176:2935" name="备注 · 选填" x="0" y="0" width="71" height="19" />
+        <frame id="176:2936" name="填写区" x="0" y="24" width="502" height="40">
+          <text id="176:2937" name="输入备注" x="11" y="10.5" width="52" height="19" />
+        </frame>
+      </frame>
+      <frame id="176:2938" name="提交操作" x="23" y="378" width="502" height="40">
+        <instance id="176:2939" name="取消" x="352" y="0" width="58" height="40" />
+        <instance id="176:2941" name="保存凭证" x="418" y="0" width="84" height="40" />
+      </frame>
+    </frame>
+    <frame id="176:2943" name="提交下班凭证" x="620" y="497" width="548" height="441">
+      <frame id="176:2944" name="弹层标题" x="23" y="23" width="502" height="34">
+        <text id="176:2945" name="提交下班凭证" x="0" y="3" width="114" height="28" />
+        <frame id="176:2946" name="关闭弹层" x="468" y="0" width="34" height="34">
+          <instance id="176:2947" name="PayDesk / 首页图标 / Close" x="8" y="8" width="18" height="18" />
+        </frame>
+      </frame>
+      <text id="176:2950" name="青禾体验店 · 12 / 5 早班" x="23" y="71" width="146" height="19" />
+      <frame id="176:2951" name="主图 · 必传" x="23" y="104" width="502" height="84">
+        <text id="176:2952" name="主图 · 必传" x="0" y="0" width="71" height="19" />
+        <instance id="296:3068" name="主图截图投放区" x="0" y="24" width="502" height="60" />
+      </frame>
+      <frame id="176:2955" name="补充图 · 选填" x="23" y="202" width="502" height="84">
+        <text id="176:2956" name="补充图 · 选填" x="0" y="0" width="150" height="19" />
+        <instance id="296:3074" name="补充图截图投放区" x="0" y="24" width="502" height="60" />
+      </frame>
+      <frame id="176:2959" name="备注 · 选填" x="23" y="300" width="502" height="64">
+        <text id="176:2960" name="备注 · 选填" x="0" y="0" width="71" height="19" />
+        <frame id="176:2961" name="填写区" x="0" y="24" width="502" height="40">
+          <text id="176:2962" name="输入备注" x="11" y="10.5" width="52" height="19" />
+        </frame>
+      </frame>
+      <frame id="176:2963" name="提交操作" x="23" y="378" width="502" height="40">
+        <instance id="176:2964" name="取消" x="352" y="0" width="58" height="40" />
+        <instance id="176:2966" name="保存凭证" x="418" y="0" width="84" height="40" />
+      </frame>
+    </frame>
+  </section>
+  <section id="274:2478" name="工作台 · 业务与群聊组件" x="9080" y="-4003" width="6408" height="4440">
+    <frame id="274:2479" name="PayDesk / 工作台 / 门店业务与群聊" x="24" y="44" width="6352" height="4360">
+      <symbol id="274:2480" name="门店=青禾体验店, 状态=业务记录" x="20" y="20" width="768" height="516" />
+      <symbol id="274:2533" name="门店=青禾体验店, 状态=选择类型" x="812" y="20" width="768" height="516" />
+      <symbol id="274:2599" name="门店=青禾体验店, 状态=退款录入" x="1604" y="20" width="768" height="516" />
+      <symbol id="274:2652" name="门店=青禾体验店, 状态=已附截图" x="2396" y="20" width="768" height="516" />
+      <symbol id="274:2705" name="门店=青禾体验店, 状态=业务已提交" x="3188" y="20" width="768" height="516" />
+      <symbol id="274:2773" name="门店=青禾体验店, 状态=群聊" x="3980" y="20" width="768" height="516" />
+      <symbol id="274:2825" name="门店=青禾体验店, 状态=消息已发送" x="4772" y="20" width="768" height="516" />
+      <symbol id="274:2886" name="门店=云杉体验店, 状态=业务记录" x="5564" y="20" width="768" height="516" />
+      <symbol id="274:2950" name="门店=云杉体验店, 状态=选择类型" x="20" y="560" width="768" height="516" />
+      <symbol id="274:3027" name="门店=云杉体验店, 状态=退款录入" x="812" y="560" width="768" height="516" />
+      <symbol id="274:3091" name="门店=云杉体验店, 状态=已附截图" x="1604" y="560" width="768" height="516" />
+      <symbol id="274:3155" name="门店=云杉体验店, 状态=业务已提交" x="2396" y="560" width="768" height="516" />
+      <symbol id="274:3237" name="门店=云杉体验店, 状态=群聊" x="3188" y="560" width="768" height="516" />
+      <symbol id="274:3289" name="门店=云杉体验店, 状态=消息已发送" x="3980" y="560" width="768" height="516" />
+      <symbol id="282:3422" name="门店=青禾体验店, 状态=计薪归属选择" x="4772" y="560" width="768" height="516" />
+      <symbol id="282:3755" name="门店=青禾体验店, 状态=转账录入" x="5564" y="560" width="768" height="516" />
+      <symbol id="282:3829" name="门店=青禾体验店, 状态=转账已附截图" x="20" y="1100" width="768" height="516" />
+      <symbol id="282:3910" name="门店=青禾体验店, 状态=转账已提交" x="812" y="1100" width="768" height="516" />
+      <symbol id="282:4001" name="门店=青禾体验店, 状态=顾客用存款录入" x="1604" y="1100" width="768" height="516" />
+      <symbol id="282:4075" name="门店=青禾体验店, 状态=顾客用存款已附截图" x="2396" y="1100" width="768" height="516" />
+      <symbol id="282:4156" name="门店=青禾体验店, 状态=顾客用存款已提交" x="3188" y="1100" width="768" height="516" />
+      <symbol id="282:4247" name="门店=青禾体验店, 状态=顾客存款录入" x="3980" y="1100" width="768" height="516" />
+      <symbol id="282:4321" name="门店=青禾体验店, 状态=顾客存款已附截图" x="4772" y="1100" width="768" height="516" />
+      <symbol id="282:4402" name="门店=青禾体验店, 状态=顾客存款已提交" x="5564" y="1100" width="768" height="516" />
+      <symbol id="282:4493" name="门店=青禾体验店, 状态=成本录入" x="20" y="1640" width="768" height="516" />
+      <symbol id="282:4567" name="门店=青禾体验店, 状态=成本已附截图" x="812" y="1640" width="768" height="516" />
+      <symbol id="282:4648" name="门店=青禾体验店, 状态=成本已提交" x="1604" y="1640" width="768" height="516" />
+      <symbol id="282:4739" name="门店=青禾体验店, 状态=售后录入" x="2396" y="1640" width="768" height="516" />
+      <symbol id="282:4813" name="门店=青禾体验店, 状态=售后已附截图" x="3188" y="1640" width="768" height="516" />
+      <symbol id="282:4894" name="门店=青禾体验店, 状态=售后已提交" x="3980" y="1640" width="768" height="516" />
+      <symbol id="282:4985" name="门店=青禾体验店, 状态=更改计薪归属（录入中）" x="4772" y="1640" width="768" height="516" />
+      <symbol id="282:5074" name="门店=青禾体验店, 状态=更改计薪归属（已附图）" x="5564" y="1640" width="768" height="516" />
+      <symbol id="282:5170" name="门店=青禾体验店, 状态=退款代录（未附图）" x="20" y="2180" width="768" height="516" />
+      <symbol id="282:5244" name="门店=青禾体验店, 状态=退款代录（已附图）" x="812" y="2180" width="768" height="516" />
+      <symbol id="282:5325" name="门店=青禾体验店, 状态=退款代录已提交" x="1604" y="2180" width="768" height="516" />
+      <symbol id="282:5604" name="门店=云杉体验店, 状态=计薪归属选择" x="2396" y="2180" width="768" height="516" />
+      <symbol id="282:5995" name="门店=云杉体验店, 状态=转账录入" x="3188" y="2180" width="768" height="516" />
+      <symbol id="282:6083" name="门店=云杉体验店, 状态=转账已附截图" x="3980" y="2180" width="768" height="516" />
+      <symbol id="282:6178" name="门店=云杉体验店, 状态=转账已提交" x="4772" y="2180" width="768" height="516" />
+      <symbol id="282:6285" name="门店=云杉体验店, 状态=顾客用存款录入" x="5564" y="2180" width="768" height="516" />
+      <symbol id="282:6373" name="门店=云杉体验店, 状态=顾客用存款已附截图" x="20" y="2720" width="768" height="516" />
+      <symbol id="282:6468" name="门店=云杉体验店, 状态=顾客用存款已提交" x="812" y="2720" width="768" height="516" />
+      <symbol id="282:6575" name="门店=云杉体验店, 状态=顾客存款录入" x="1604" y="2720" width="768" height="516" />
+      <symbol id="282:6663" name="门店=云杉体验店, 状态=顾客存款已附截图" x="2396" y="2720" width="768" height="516" />
+      <symbol id="282:6758" name="门店=云杉体验店, 状态=顾客存款已提交" x="3188" y="2720" width="768" height="516" />
+      <symbol id="282:6865" name="门店=云杉体验店, 状态=成本录入" x="3980" y="2720" width="768" height="516" />
+      <symbol id="282:6953" name="门店=云杉体验店, 状态=成本已附截图" x="4772" y="2720" width="768" height="516" />
+      <symbol id="282:7048" name="门店=云杉体验店, 状态=成本已提交" x="5564" y="2720" width="768" height="516" />
+      <symbol id="282:7155" name="门店=云杉体验店, 状态=售后录入" x="20" y="3260" width="768" height="516" />
+      <symbol id="282:7243" name="门店=云杉体验店, 状态=售后已附截图" x="812" y="3260" width="768" height="516" />
+      <symbol id="282:7338" name="门店=云杉体验店, 状态=售后已提交" x="1604" y="3260" width="768" height="516" />
+      <symbol id="282:7445" name="门店=云杉体验店, 状态=更改计薪归属（录入中）" x="2396" y="3260" width="768" height="516" />
+      <symbol id="282:7548" name="门店=云杉体验店, 状态=更改计薪归属（已附图）" x="3188" y="3260" width="768" height="516" />
+      <symbol id="282:7658" name="门店=云杉体验店, 状态=退款代录（未附图）" x="3980" y="3260" width="768" height="516" />
+      <symbol id="282:7746" name="门店=云杉体验店, 状态=退款代录（已附图）" x="4772" y="3260" width="768" height="516" />
+      <symbol id="282:7841" name="门店=云杉体验店, 状态=退款代录已提交" x="5564" y="3260" width="768" height="516" />
+      <symbol id="283:4720" name="门店=青禾体验店, 状态=业务记录（代录）" x="20" y="3800" width="768" height="516" />
+      <symbol id="283:4770" name="门店=青禾体验店, 状态=选择类型（代录）" x="812" y="3800" width="768" height="516" />
+      <symbol id="283:4833" name="门店=云杉体验店, 状态=业务记录（代录）" x="1604" y="3800" width="768" height="516" />
+      <symbol id="283:4895" name="门店=云杉体验店, 状态=选择类型（代录）" x="2396" y="3800" width="768" height="516" />
+    </frame>
+  </section>
+  <frame id="274:3402" name="当班工作台 · 门店业务与群聊" x="1754" y="-3981" width="1440" height="900">
+    <instance id="274:3403" name="共用员工侧栏" x="0" y="0" width="224" height="900" />
+    <frame id="264:15191" name="当班工作台内容" x="224" y="0" width="1216" height="900">
+      <frame id="264:15192" name="页头" x="36" y="28" width="1144" height="49">
+        <text id="264:15193" name="当班工作台" x="0" y="3.5" width="150" height="42" />
+        <frame id="264:15194" name="北京时间日期" x="984" y="6.5" width="160" height="36">
+          <instance id="264:15195" name="PayDesk / 首页图标 / CalendarDays" x="11" y="8" width="20" height="20" />
+          <text id="264:15196" name="2026年12月5日 周六" x="38" y="9" width="111" height="18" />
+        </frame>
+      </frame>
+      <frame id="264:15197" name="当前班次" x="36" y="94" width="1144" height="123">
+        <frame id="264:15198" name="班次与进度" x="21" y="17" width="1102" height="28">
+          <frame id="264:15199" name="当前班次和时段" x="0" y="0" width="241" height="28">
+            <text id="264:15200" name="当前班次" x="0" y="0" width="76" height="28" />
+            <instance id="264:15201" name="早班" x="87" y="1" width="42" height="26" />
+            <text id="264:15202" name="06:00–13:00" x="140" y="2.5" width="101" height="23" />
+          </frame>
+          <text id="264:15203" name="1 / 2 家已打卡" x="1027" y="5" width="75" height="18" />
+        </frame>
+        <frame id="264:15204" name="门店打卡操作" x="21" y="57" width="1102" height="49">
+          <frame id="264:15205" name="逐店打卡状态" x="0" y="0" width="550" height="49">
+            <frame id="264:15206" name="云杉体验店" x="0" y="0" width="270" height="49">
+              <frame id="264:15207" name="门店" x="13" y="14.5" width="94" height="20">
+                <instance id="264:15208" name="PayDesk / 首页图标 / Store" x="0" y="2" width="16" height="16" />
+                <text id="264:15209" name="云杉体验店" x="24" y="0" width="70" height="20" />
+              </frame>
+              <instance id="264:15210" name="已打卡 06:10" x="169" y="11.5" width="88" height="26" />
+            </frame>
+            <frame id="264:15211" name="青禾体验店" x="280" y="0" width="270" height="49">
+              <frame id="264:15212" name="门店" x="13" y="14.5" width="98" height="20">
+                <frame id="264:15213" name="已勾选" x="0" y="0" width="20" height="20">
+                  <instance id="264:15214" name="已选" x="3" y="3" width="14" height="14" />
+                </frame>
+                <text id="264:15215" name="青禾体验店" x="28" y="0" width="70" height="20" />
+              </frame>
+              <instance id="264:15216" name="待打卡" x="203" y="11.5" width="54" height="26" />
+            </frame>
+          </frame>
+          <frame id="264:15217" name="打卡操作" x="972" y="4.5" width="130" height="40">
+            <instance id="264:15218" name="上班打卡 · 1 家" x="0" y="0" width="130" height="40" />
+          </frame>
+        </frame>
+      </frame>
+      <frame id="264:15219" name="门店交接窗口" x="36" y="234" width="1144" height="614">
+        <frame id="264:15220" name="浏览器式门店标签栏" x="1" y="1" width="1142" height="56">
+          <frame id="264:15221" name="门店标签" x="15" y="12" width="393" height="43">
+            <frame id="264:15222" name="云杉体验店 · 未选中" x="0" y="0" width="194" height="43">
+              <instance id="264:15223" name="切换到云杉体验店" x="4" y="-28.5" width="118" height="100" />
+              <frame id="264:15224" name="关闭云杉体验店标签" x="158" y="6.5" width="30" height="30">
+                <instance id="264:15225" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+              </frame>
+            </frame>
+            <frame id="264:15226" name="青禾体验店 · 当前标签" x="199" y="0" width="194" height="43">
+              <instance id="264:15227" name="切换到青禾体验店" x="4" y="-28" width="154" height="100" />
+              <frame id="264:15228" name="关闭青禾体验店标签" x="158" y="7" width="30" height="30">
+                <instance id="264:15229" name="PayDesk / 首页图标 / Close" x="6" y="6" width="18" height="18" />
+              </frame>
+            </frame>
+          </frame>
+        </frame>
+        <frame id="264:15230" name="门店交接内容" x="1" y="57" width="1142" height="556">
+          <frame id="264:15237" name="本店凭证与会话工作区" x="20" y="20" width="1102" height="516">
+            <frame id="264:15238" name="上下班凭证" x="0" y="0" width="320" height="286">
+              <frame id="264:15239" name="凭证分区标题" x="17" y="17" width="286" height="28">
+                <text id="264:15240" name="上下班凭证" x="0" y="0" width="95" height="28" />
+              </frame>
+              <instance id="264:15241" name="上班凭证 · 上传锁定" x="17" y="55" width="286" height="96" />
+              <instance id="264:15242" name="下班凭证 · 上传锁定" x="17" y="161" width="286" height="96" />
+            </frame>
+            <instance id="274:3941" name="门店业务与群聊" x="334" y="0" width="768" height="516" />
+          </frame>
+        </frame>
+      </frame>
+    </frame>
+  </frame>
+</canvas>

@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "anti-slop-ui": {
+      "commit": "828a28b1a0ad8d799dd39282bfa3c1013880944d",
+      "computedHash": "37117c10db6dc030551269cc778cc99e77aa049147a5ab26c69f0c8bfbecdbe0",
+      "skillPath": "skills/anti-slop-ui/SKILL.md",
+      "source": "Surajmaurya1/anti-slop-ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

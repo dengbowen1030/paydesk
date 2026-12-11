@@ -1,0 +1,10 @@
+import { Plus, X } from "lucide-react";
+import { legacyModuleFields, type ModuleKey } from "@/features/import/useEmployerImportData";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+
+export function LegacyModuleEditor({ modules, disabled, update, add, remove }: { modules: Record<ModuleKey, { value: string; checked: boolean }[]>; disabled: boolean; update: (key: ModuleKey, index: number, patch: { value?: string; checked?: boolean }) => void; add: (key: ModuleKey) => void; remove: (key: ModuleKey, index: number) => void }) {
+  return <div className="space-y-4">{legacyModuleFields.map(([key, label]) => <fieldset key={key} className="min-w-0 rounded-lg border border-slate-200 p-3"><legend className="px-1 text-sm font-medium">{label}（元）</legend><div className="space-y-2">{!modules[key].length && <p className="text-xs text-slate-500">空白输入，尚未录入数值。</p>}{modules[key].map((cell, index) => <div key={index} className="flex min-w-0 items-center gap-2"><div className="min-w-0 flex-1"><Label htmlFor={`module-${key}-${index}`} className="sr-only">{label}第{index + 1}格</Label><Input id={`module-${key}-${index}`} className="min-h-[44px] tabular-nums" value={cell.value} disabled={disabled} onChange={event => update(key, index, { value: event.target.value })} /></div>{!key.startsWith("commute") && <div className="flex min-h-[44px] items-center gap-1"><Checkbox id={`checked-${key}-${index}`} disabled={disabled} checked={cell.checked} onCheckedChange={value => update(key, index, { checked: value === true })} /><Label htmlFor={`checked-${key}-${index}`} className="text-xs">已勾核</Label></div>}<Button type="button" size="touch" variant="ghost" className="min-w-[44px] px-2" aria-label={`删除${label}第${index + 1}格`} disabled={disabled} onClick={() => remove(key, index)}><X className="h-4 w-4" /></Button></div>)}<Button type="button" size="touch" variant="outline" disabled={disabled || modules[key].length >= 100} onClick={() => add(key)}><Plus className="h-4 w-4" />添加{label}格</Button></div></fieldset>)}</div>;
+}

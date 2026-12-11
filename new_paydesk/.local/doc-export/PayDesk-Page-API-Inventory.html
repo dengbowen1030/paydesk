@@ -1,0 +1,262 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>PayDesk-Page-API-Inventory</title><style>
+@page { size: A4 landscape; margin: 14mm 13mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "SimSun", sans-serif; font-size: 9.3pt; line-height: 1.65; color: #243247; margin: 0; }
+.export-note { color:#64748b; font-size:8pt; padding:7px 0 10px; border-bottom:2px solid #0f766e; }
+h1 { font-size:21pt; color:#0f172a; margin:10px 0 14px; line-height:1.35; }
+h2 { font-size:15pt; color:#0f766e; margin:20px 0 10px; border-bottom:1px solid #cbd5e1; padding-bottom:4px; }
+h3 { font-size:11.5pt; color:#0f172a; margin:15px 0 6px; }
+h1,h2,h3,h4 { break-after:avoid; }
+p { margin:6px 0; overflow-wrap:anywhere; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; margin:10px 0 16px; font-size:8.5pt; line-height:1.65; }
+thead { display:table-header-group; }
+th { background:#e8f2f1; color:#134e4a; font-weight:600; text-align:left; }
+th,td { border:1px solid #cbd5e1; padding:7px 8px; vertical-align:top; overflow-wrap:anywhere; word-break:break-word; }
+tr { break-inside:avoid; }
+tbody tr:nth-child(even) { background:#f8fafc; }
+code { font-family:Consolas,"Microsoft YaHei",monospace; font-size:0.9em; color:#334155; overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f1f5f9; padding:10px; border:1px solid #e2e8f0; font-size:8.5pt; }
+aside { background:#f8fafc; border-left:3px solid #0f766e; padding:8px 12px; margin:8px 0; }
+.list-item { padding-left:13px; position:relative; }
+.bullet { position:absolute; left:0; color:#0f766e; }
+.reference { color:#64748b; font-size:0.9em; }
+</style></head><body><div class="export-note">PayDesk · 阅读版 · m5-verified / dd77378 · 原文：04-全站每页接口数据清单.md</div><h1>PayDesk 全站每页接口数据清单</h1>
+<p>整理日期：2026-12-03启动本轮，已更新M5 R4回执修复。依据R2实现<code>c70db71</code>、R4差异、页面/数据Hook/API封装和冻结的<code>backend/openapi/m5.json</code>整理。本清单是M5.5页面重设计的接口使用索引；业务与实施决定仍以01-PRD、02-系统设计、03-交接手册为准。接口清单不替代金额、迁移、备份恢复或真实浏览器验收证据。</p>
+<p>2026-12-04 M5已完成R5真实双视口、权限与恢复验收，本地标签m5-verified；R5没有业务代码或契约变更，本清单接口映射继续有效。验收范围及工具边界见<code>.orchestration/reviews/M5-R5-acceptance.md</code>。</p>
+<p>统计为31个实际路由：4个认证/状态页、7个员工页、20个店长页。5个M5页面均已在App.tsx挂载并启用导航，不再使用占位页。<code>/</code>、未知路由及跨角色访问是重定向，不另算页面；弹窗、抽屉、<code>?tab=changes</code>、<code>?tab=defaults</code>不另算页面。</p>
+<p>文中API路径均以 <code>/api/v1</code> 为共同前缀。页面/Hook相对路径均基于 <code>frontend/src/</code>。字段列表挑选展示、提交和状态决策所需字段，不替代OpenAPI完整定义。API返回某字段，不表示当前页面已经为每个字段做了单独控件。</p>
+<h2>一、共用会话、传输与视图边界</h2>
+<table><thead><tr><th>项目</th><th>真实入口和必须保留的约定</th></tr></thead><tbody>
+<tr><td>全站启动</td><td><code>contexts/AuthContext.tsx</code> 的 <code>useAuth()</code>：先 <code>GET /setup/status</code>，初始化后再 <code>GET /auth/me</code>；返回 <code>initialized/setupTokenRequired</code> 与 <code>user/csrfToken</code>。未初始化只挂载setup；未登录只挂载login/register；非approved只挂载account-status。</td></tr>
+<tr><td>会话公开字段</td><td><code>SessionUserPublic</code>只有 <code>id/name/role/status/version/createdAt</code>，不含 <code>rateBp</code>、密码或邮箱。店长人员管理的 <code>UserPublic</code>另有<code>rateBp</code>。</td></tr>
+<tr><td>角色与切号</td><td><code>employee</code>、<code>manager</code>分开挂载Shell。Shell key含角色与用户ID；切号清React Query缓存并卸载旧页面。窗口重新聚焦/变可见时核实 <code>/auth/me</code>，核实中隐藏旧敏感内容；不要在新视图绕过此生命周期。</td></tr>
+<tr><td>顶栏与退出</td><td>两个Shell均调用 <code>hooks/useServerTime.ts</code>→<code>GET /time</code>，字段 <code>epochMs/iso8601/tz</code>；60秒校时，本地逐秒显示。退出由 <code>useAuth.logoutAndClear()</code>→<code>POST /auth/logout</code>，清缓存后重新预热setup状态。</td></tr>
+<tr><td>API封装</td><td><code>api/client.ts</code>集中Cookie credentials、CSRF、身份核实、错误处理与版本冲突通知；不要在页面直接另写fetch绕过。API路径不是Vite的页面部署前缀。</td></tr>
+<tr><td>M5文件传输</td><td><code>api/m5.ts</code>统一调用同一个<code>api/client.ts</code>。原档与ZIP下载用<code>responseType: &quot;blob&quot;</code>；成功读取Blob后再次检查当前会话身份，避免跨标签切号取得旧账号结果。恢复上传直接以File/Blob为body并设置<code>contentType: &quot;application/zip&quot;</code>，不包装JSON或multipart。JSON预览仍为FormData file字段。</td></tr>
+<tr><td>CSRF</td><td>所有写请求携带绑定会话或预认证Cookie的 <code>X-CSRF-Token</code>。M5原档/备份敏感下载使用POST+CSRF。<code>POST /internal/backups</code>使用独立本机令牌，不是用户页面接口。</td></tr>
+<tr><td>幂等与版本</td><td>对契约要求的业务提交传 <code>X-Request-Id</code>，一次意图固定编号，断网/5xx重试复用；已明确成功或业务拒绝后才结束意图。修改时提交 <code>version</code>，409后刷新确认，不能自动覆盖。<code>useSubmitIntent()</code>与M4 <code>features/pay/useM4Mutation.ts</code>应保留。</td></tr>
+<tr><td>M5提交生命周期</td><td><code>features/finance/useM5Mutation.ts</code>冻结提交闭包并复用编号，成功失效<code>m5/m4/schedules/shops/users</code>相关缓存；错误保留重试或冲突状态。M5新增POST由<code>m5Api.createBody()</code>去掉编辑草稿的version，PATCH/PUT保留version。原档/ZIP下载与只读诊断不要求业务幂等号。</td></tr>
+<tr><td>金额与公式</td><td>业务金额以整数分传输，运行时安全范围±9007199254740991；输入用精确字符串工具转换，不能 <code>parseFloat()*100</code>。比例用基点<code>rateBp</code>。新账ROUND_HALF_UP；历史旧口径由后端冻结计算；页面不得另建公式引擎。容量百分比等非金额字段可以是小数。</td></tr>
+<tr><td>共用错误</td><td><code>AUTH_REQUIRED</code>、<code>CSRF_INVALID</code>、<code>FORBIDDEN</code>、<code>ACCOUNT_NOT_APPROVED</code>、<code>VALIDATION_ERROR</code>、<code>VERSION_CONFLICT</code>、<code>RATE_LIMITED</code>、<code>NOT_FOUND</code>。<code>error.code/message</code>供业务提示；401清身份，409使相关缓存过期；不将失败展示为成功。</td></tr>
+<tr><td>Hook视图替换</td><td>M2～M5业务页已有独立数据Hook，重设计主要替换页面视图，保留Hook接口、提交意图、缓存键、时间校准与权限状态。M1认证页、Account/Staff/Shops/AuditLogs仍有页面内请求与表单逻辑；本清单如实标明，M5.5替换时需保留这些逻辑或先抽离，当前不追加重构任务。</td></tr>
+</tbody></table>
+<h2>二、逐页路由与代码位置</h2>
+<table><thead><tr><th>路由</th><th>角色/入口条件</th><th>页面文件</th><th>数据Hook或当前逻辑位置</th></tr></thead><tbody>
+<tr><td><code>/setup</code></td><td>尚未初始化</td><td><code>pages/auth/SetupPage.tsx</code></td><td>页面内表单 + <code>contexts/AuthContext.tsx</code></td></tr>
+<tr><td><code>/login</code></td><td>已初始化、未登录</td><td><code>pages/auth/LoginPage.tsx</code></td><td>页面内表单 + <code>useAuth()</code></td></tr>
+<tr><td><code>/register</code></td><td>已初始化、未登录</td><td><code>pages/auth/RegisterPage.tsx</code></td><td>页面内表单 + <code>useAuth()</code></td></tr>
+<tr><td><code>/account-status</code></td><td>已登录、非approved</td><td><code>pages/auth/AccountStatusPage.tsx</code></td><td><code>useAuth()</code> + 页面内刷新/退出状态</td></tr>
+<tr><td><code>/employee</code></td><td>approved employee</td><td><code>pages/employee/EmployeeHomePage.tsx</code></td><td><code>features/schedules/useEmployeeHomeData.ts</code></td></tr>
+<tr><td><code>/employee/grab</code></td><td>approved employee</td><td><code>pages/employee/EmployeeGrabPage.tsx</code></td><td><code>features/grab/useEmployeeGrabData.ts</code></td></tr>
+<tr><td><code>/employee/schedules</code></td><td>approved employee</td><td><code>pages/employee/EmployeeSchedulesPage.tsx</code></td><td><code>features/schedules/useEmployeeSchedulesData.ts</code> + <code>features/exchanges/useEmployeeShiftChangesData.ts</code></td></tr>
+<tr><td><code>/employee/work</code></td><td>approved employee</td><td><code>pages/employee/EmployeeWorkPage.tsx</code></td><td><code>features/handoff/useEmployeeWorkData.ts</code>；复用 <code>useBusinessEntryEditor.ts</code></td></tr>
+<tr><td><code>/employee/chat</code></td><td>approved employee</td><td><code>pages/employee/EmployeeChatPage.tsx</code></td><td><code>features/chat/useShopChatData.ts</code></td></tr>
+<tr><td><code>/employee/wages</code></td><td>approved employee</td><td><code>pages/employee/EmployeeWagesPage.tsx</code></td><td><code>features/wages/useEmployeeWagesData.ts</code></td></tr>
+<tr><td><code>/employee/account</code></td><td>approved employee</td><td><code>pages/shared/AccountPage.tsx</code></td><td>页面内表单 + <code>useAuth()</code></td></tr>
+<tr><td><code>/employer</code></td><td>approved manager</td><td><code>pages/employer/EmployerOverviewPage.tsx</code></td><td><code>features/overview/useEmployerOverviewData.ts</code></td></tr>
+<tr><td><code>/employer/schedules</code></td><td>approved manager</td><td><code>pages/employer/EmployerSchedulesPage.tsx</code></td><td><code>features/schedules/useEmployerSchedulesData.ts</code></td></tr>
+<tr><td><code>/employer/grab-plans</code></td><td>approved manager</td><td><code>pages/employer/EmployerGrabPlansPage.tsx</code></td><td><code>features/grab/useEmployerGrabPlansData.ts</code></td></tr>
+<tr><td><code>/employer/shift-changes</code></td><td>approved manager，只读流转</td><td><code>pages/employer/EmployerShiftChangesPage.tsx</code></td><td><code>features/exchanges/useEmployerShiftChangesData.ts</code></td></tr>
+<tr><td><code>/employer/handoff</code></td><td>approved manager</td><td><code>pages/employer/EmployerHandoffPage.tsx</code></td><td><code>features/handoff/useEmployerHandoffData.ts</code>；复用 <code>useBusinessEntryEditor.ts</code></td></tr>
+<tr><td><code>/employer/chat</code></td><td>approved manager</td><td><code>pages/employer/EmployerChatPage.tsx</code></td><td><code>features/chat/useShopChatData.ts</code></td></tr>
+<tr><td><code>/employer/reviews</code></td><td>approved manager</td><td><code>pages/employer/EmployerReviewsPage.tsx</code></td><td><code>features/reviews/useEmployerReviewsData.ts</code></td></tr>
+<tr><td><code>/employer/formulas</code></td><td>approved manager</td><td><code>pages/employer/EmployerFormulasPage.tsx</code></td><td><code>features/formulas/useEmployerFormulasData.ts</code></td></tr>
+<tr><td><code>/employer/payroll</code></td><td>approved manager</td><td><code>pages/employer/EmployerPayrollPage.tsx</code></td><td><code>features/payroll/useEmployerPayrollData.ts</code></td></tr>
+<tr><td><code>/employer/adjustments</code></td><td>approved manager</td><td><code>pages/employer/EmployerAdjustmentsPage.tsx</code></td><td><code>features/adjustments/useEmployerAdjustmentsData.ts</code></td></tr>
+<tr><td><code>/employer/wages</code></td><td>approved manager</td><td><code>pages/employer/EmployerWagesPage.tsx</code></td><td><code>features/wages/useEmployerWagesData.ts</code></td></tr>
+<tr><td><code>/employer/daily-ledgers</code></td><td>approved manager</td><td><code>pages/employer/EmployerDailyLedgersPage.tsx</code></td><td><code>features/daily-ledgers/useEmployerDailyLedgersData.ts</code></td></tr>
+<tr><td><code>/employer/expenses</code></td><td>approved manager</td><td><code>pages/employer/EmployerExpensesPage.tsx</code></td><td><code>features/expenses/useEmployerExpensesData.ts</code></td></tr>
+<tr><td><code>/employer/profit-reports</code></td><td>approved manager</td><td><code>pages/employer/EmployerProfitReportsPage.tsx</code></td><td><code>features/profit-reports/useEmployerProfitReportsData.ts</code></td></tr>
+<tr><td><code>/employer/shops</code></td><td>approved manager</td><td><code>pages/employer/ShopsPage.tsx</code></td><td>页面及其内嵌表单组件内请求</td></tr>
+<tr><td><code>/employer/staff</code></td><td>approved manager</td><td><code>pages/employer/StaffPage.tsx</code></td><td>页面及其内嵌表单组件内请求</td></tr>
+<tr><td><code>/employer/account</code></td><td>approved manager</td><td><code>pages/shared/AccountPage.tsx</code></td><td>页面内表单 + <code>useAuth()</code></td></tr>
+<tr><td><code>/employer/import</code></td><td>approved manager</td><td><code>pages/employer/EmployerImportPage.tsx</code></td><td><code>features/import/useEmployerImportData.ts</code></td></tr>
+<tr><td><code>/employer/backups</code></td><td>approved manager</td><td><code>pages/employer/EmployerBackupsPage.tsx</code></td><td><code>features/backups/useEmployerBackupsData.ts</code>，共享<code>useBackupStatus()</code></td></tr>
+<tr><td><code>/employer/audit-logs</code></td><td>approved manager</td><td><code>pages/employer/AuditLogsPage.tsx</code></td><td>页面内 <code>useInfiniteQuery</code> 与筛选状态</td></tr>
+</tbody></table>
+<h2>三、认证与账号页面</h2>
+<table><thead><tr><th>页面/动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>setup初始化</td><td><code>POST /setup/manager</code></td><td><code>name/password/passwordConfirm/setupToken</code> → <code>user/csrfToken</code>；成功后标记initialized，进入店长端。</td></tr>
+<tr><td>login登录</td><td><code>POST /auth/login</code></td><td><code>name/password</code> → <code>user/csrfToken</code>；按角色和账号状态分流。</td></tr>
+<tr><td>register注册</td><td><code>POST /auth/register</code></td><td><code>name/password/passwordConfirm</code> → <code>user</code>；不自行认定通过审核。</td></tr>
+<tr><td>account-status刷新</td><td><code>GET /setup/status</code>、<code>GET /auth/me</code></td><td><code>user.status</code>决定pending/rejected/disabled提示；approved后转角色首页。</td></tr>
+<tr><td>account-status退出</td><td><code>POST /auth/logout</code></td><td>无业务body → <code>success</code>；失败时仍说明未成功注销。</td></tr>
+<tr><td>employee/account、employer/account</td><td><code>POST /auth/password</code></td><td><code>oldPassword/newPassword/newPasswordConfirm</code> → 刷新<code>user/csrfToken</code>；旧会话撤销。初始资料直接取<code>useAuth.user</code>。</td></tr>
+</tbody></table>
+<p>本组关键状态/错误：<code>SETUP_ALREADY_DONE</code>、<code>SETUP_TOKEN_INVALID</code>、<code>INVALID_CREDENTIALS</code>、<code>USERNAME_TAKEN</code>、<code>RATE_LIMITED</code>。姓名+密码流程无邮箱。密码和临时密码不能写日志或浏览器长期缓存。</p>
+<h2>四、员工首页、抢班与排班</h2>
+<h3><code>/employee</code></h3>
+<p>加载 <code>GET /schedules?startDate&amp;endDate&amp;includeHistorical=false</code>（今天至后6天）、<code>GET /grab-plans</code>、<code>GET /shift-changes?status=pending</code>。本页无业务写入，按钮跳往相应业务页。</p>
+<p>展示数据：本人 <code>id/date/slot/shopIds/shopNames/status/shopCheckins/startsAt/endsAt</code>；抢班计划 <code>name/currentRound/rounds/myUsedByRound/cells</code>和<code>serverNowEpochMs</code>；待确认调班 <code>applicantId/recipientId/kind/status</code>。Hook把排班拆今日/近期，把待处理拆收件/发件。员工响应不含他人工资、历史内部来源或抢班占位名单。</p>
+<h3><code>/employee/grab</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>加载/15秒刷新</td><td><code>GET /grab-plans</code></td><td>→ <code>role=employee/serverNowEpochMs/serverNowIso/items</code>；每计划含<code>id/name/startDate/endDate/rounds/version/closed/currentRound/myUsedByRound/cells</code>。</td></tr>
+<tr><td>跨店同班抢班</td><td><code>POST /grab-plans/{id}/claims</code></td><td><code>version/date/slot/shopIds</code> → <code>schedule/roundNumber</code>。</td></tr>
+</tbody></table>
+<p><code>cells</code>含<code>date/slot/shopId/shopName/capacity/used/remaining/mine/shopActive</code>；无<code>assignees</code>。倒计时采用返回的服务端时间加<code>grabClock.ts</code>。状态区分未开始、开放轮次、等待下一轮、已结束、关闭。关键错误：<code>GRAB_NOT_OPEN/GRAB_QUOTA_EXCEEDED/GRAB_CAPACITY_FULL/GRAB_PLAN_LOCKED/VERSION_CONFLICT</code>。一次跨店选择作为同一提交意图；不能部分成功后在前端拼接成成功。</p>
+<h3><code>/employee/schedules</code>（排班与调班两个页内Tab）</h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>门店与本人周表</td><td><code>GET /shops</code>；<code>GET /schedules/week?date&amp;shopId</code></td><td>门店只<code>id/name/status</code>；周表<code>role/startDate/endDate/items</code>，仅本人班次。</td></tr>
+<tr><td>排班历史抽屉</td><td><code>GET /schedules/history?date</code></td><td>→ <code>items</code>含操作、原因、前后快照和时间，员工侧已裁剪敏感信息。</td></tr>
+<tr><td>调班列表/候选</td><td><code>GET /shift-changes?status&amp;kind</code></td><td>→ <code>items/myEligibleShifts/colleagues/serverNowEpochMs</code>；本人可发起班次与合法同事候选来自此响应，不调用店长users接口。</td></tr>
+<tr><td>换班对方班次</td><td><code>GET /shift-changes/colleagues/{id}/shifts</code></td><td>→ <code>items</code>，仅选择收件人且换班模式打开时请求。</td></tr>
+<tr><td>发起退/转/换班</td><td><code>POST /shift-changes</code></td><td><code>kind/sourceId/sourceVersion/shopIds/recipientId?/targetId?/targetVersion?/targetShopIds?/reason</code> → <code>item/source/target</code>等变更响应。</td></tr>
+<tr><td>撤回/同意/拒绝</td><td><code>POST /shift-changes/{id}/cancel</code>、<code>accept</code>、<code>reject</code></td><td><code>version/reason</code> → 最新申请及关联排班。</td></tr>
+</tbody></table>
+<p>班次真实打卡看<code>shopCheckins[].checkedIn/enteredAt</code>，<code>workStarted</code>只是锁定。申请状态 <code>pending/completed/cancelled/rejected/invalid</code>，<code>staleReason/responseReason/events</code>用于解释失效和流转。关键错误 <code>SCHEDULE_LOCKED/SHIFT_CHANGE_CONFLICT/SHIFT_CHANGE_NOT_ELIGIBLE/VERSION_CONFLICT</code>。员工不显示<code>wageDisplay/historyWages/historyDigest/legacyEmployeeId/sourceRowCount</code>。</p>
+<h2>五、当班与交接记录</h2>
+<h3><code>/employee/work</code></h3>
+<p>初始加载 <code>GET /handoff/workspace</code>（30秒刷新）、<code>GET /shops</code>。workspace含<code>serverNowEpochMs/todayBeijing/shifts/windowShops</code>；选择班次后加载 <code>GET /shifts/{shiftId}/proofs</code> 和 <code>GET /shifts/{shiftId}/business-entries</code>。近期同店记录使用 <code>GET /handoff/records?date&amp;shopId</code>。</p>
+<p><code>POST /handoff/check-in</code>提交<code>shiftId/shopIds</code>，返回<code>shift/checkedInShopIds/windowShopIds</code>；每店是否打卡以<code>shopCheckins</code>为准。</p>
+<h3><code>/employer/handoff</code></h3>
+<p>加载 <code>GET /shops</code>和<code>GET /handoff/records?date&amp;shopId</code>（30秒刷新）；响应<code>bundles</code>每项含<code>shift/proofs/businessEntries/canOpenShiftDetails</code>，另有<code>windowShops/recentEmployees</code>与校时时间。此页没有代员工点击上班操作。可以修订已提交凭证和业务，复用下面两组接口。</p>
+<h3>两页共同使用的凭证/业务数据组</h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>上传凭证图片</td><td><code>POST /proofs/upload</code>，multipart</td><td><code>shiftId/shopId/phase/file</code> → <code>fileId/contentType/sizeBytes/contentHash</code>。</td></tr>
+<tr><td>批量提交凭证</td><td><code>POST /proofs/save-batch</code></td><td><code>shiftId/phase/items[]</code>；每店<code>shopId/version/mainFileId/extraFileIds/note/reason</code> → 已保存凭证。</td></tr>
+<tr><td>凭证读图</td><td><code>GET /proofs/files/{fileId}</code></td><td>二进制图片，实时鉴权；不是静态资源URL。</td></tr>
+<tr><td>业务归属候选</td><td><code>GET /shifts/{shiftId}/business-targets?shopId&amp;date&amp;entryId</code></td><td>→ <code>date/attributionAt/windowShifts/dateShifts</code>。</td></tr>
+<tr><td>上传业务图片</td><td><code>POST /business-entries/upload</code>，multipart</td><td><code>entryId/sourceShiftId/shopId/file</code> → <code>fileId/contentType/sizeBytes/contentHash</code>。</td></tr>
+<tr><td>保存六类业务</td><td><code>PUT /business-entries/{entryId}</code></td><td><code>version/sourceShiftId/shopId/type/amountCents/occurredAt/attributionMode/targetEmployeeId?/targetShiftId?/fileIds/note/reason</code> → 最新业务。</td></tr>
+<tr><td>业务读图</td><td><code>GET /business-entries/files/{fileId}</code></td><td>二进制图片，实时鉴权。</td></tr>
+</tbody></table>
+<p>凭证字段：<code>phase/mainFileId/extraFileIds/note/submitterId/firstSubmittedAt/editExpiresAt/version/checkedStatus/canEdit/history</code>。业务字段：<code>sourceShiftId/targetShiftId/sourceShift/targetShift/type/formulaModule/amountCents/fileIds/attributionMode/firstSubmittedAt/editExpiresAt/canEdit/checkedStatus/history</code>。编辑器统一在<code>features/handoff/useBusinessEntryEditor.ts</code>，不能把归属选择逻辑移回视图重新实现。</p>
+<p>员工同店他人记录按最近4人窗口；本人提交或计薪归属数据按关联保留读取，首次提交人24小时内可改。店长可改已有材料。关键错误：<code>SHOP_WINDOW_FORBIDDEN/ARTIFACT_EDIT_EXPIRED/WORK_ENTRY_OUT_OF_WINDOW/PROOF_CONFLICT/BUSINESS_CONFLICT/INVALID_IMAGE</code>。窗口丢失须清除他人记录和图片缓存，不能误删本人关联授权。</p>
+<h2>六、分店群聊（<code>/employee/chat</code>、<code>/employer/chat</code>）</h2>
+<p>两个页面共用 <code>features/chat/useShopChatData.ts</code>，使用同一接口；权限由后端按角色裁剪。</p>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>门店与可发言状态</td><td><code>GET /chat/shops</code></td><td>→ <code>todayBeijing/serverNowEpochMs/items[shopId,shopName,status,canSend,recentMemberCount]</code>。</td></tr>
+<tr><td>搜索、上翻、增量</td><td><code>GET /chat/messages?shopId&amp;date&amp;q&amp;before&amp;after</code></td><td>→ <code>items/hasMore/cursor/oldestCursor/accessibleShopIds/sendableShopIds/isReadOnlyDate/todayBeijing</code>；before/after按具体操作择一。</td></tr>
+<tr><td>上传图片</td><td><code>POST /chat/upload</code>，multipart</td><td><code>shopId/file</code>；封装在选中历史日期时还带<code>?date</code>作为只读写入保护提示 → 图片元数据。</td></tr>
+<tr><td>发送消息</td><td><code>POST /chat/messages</code></td><td><code>shopId/text/fileIds</code>；封装可带<code>?date</code> → 最新消息。</td></tr>
+<tr><td>读图</td><td><code>GET /chat/files/{fileId}</code></td><td>二进制图片，当前权限实时校验。</td></tr>
+</tbody></table>
+<p>消息字段<code>id/shopId/shopName/senderId/senderName/senderRole/text/fileIds/date/createdAt</code>。3秒增量轮询、日期按服务端北京时间；历史日期只读，停用门店只读。员工被挤出窗口后清除该店缓存与草稿。错误重点<code>SHOP_WINDOW_FORBIDDEN/CHAT_READ_ONLY/INVALID_IMAGE</code>。POST的可选date来自当前封装，主OpenAPI写入参数未单独列出，交付时保持现行Hook行为即可。</p>
+<h2>七、店长日常运营页面</h2>
+<h3><code>/employer</code></h3>
+<p>加载 <code>GET /users</code>、<code>GET /shops</code>、<code>GET /settings/payroll-defaults</code>、<code>GET /schedules?date</code>、<code>GET /grab-plans</code>。Hook计算待审核人员、在营门店、店长/员工数量、默认提成、今日排班与开放计划；不是另一个独立经营统计接口。快捷审核使用 <code>POST /users/{id}/approve</code>，body <code>version/reason</code>。其余入口跳往对应页面。</p>
+<p><code>EmployerShell</code>已挂载 <code>components/finance/BackupAlerts.tsx</code>，共用 <code>features/backups/useEmployerBackupsData.ts</code> 导出的<code>useBackupStatus()</code>→<code>GET /backups</code>，查询键<code>[&quot;m5&quot;,&quot;backups&quot;]</code>。有queued/running任务时3秒刷新，否则60秒；备份页复用同一查询。全店长端显著提示<code>CAPACITY_75/CAPACITY_85/BACKUP_FAILED/OFFSITE_FAILED</code>，提供“查看备份状态”链接。异地未配置、通知未配置等信息留在备份页如实显示，不冒充成功。</p>
+<h3><code>/employer/schedules</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>筛选档案</td><td><code>GET /shops</code>、<code>GET /users</code></td><td>店长完整门店和人员列表，用于门店/员工选项。</td></tr>
+<tr><td>按日/范围查班</td><td><code>GET /schedules?date&amp;startDate&amp;endDate&amp;shopId&amp;employeeId&amp;slot&amp;includeHistorical</code></td><td>→ <code>role=manager/startDate/endDate/items</code>。</td></tr>
+<tr><td>周表</td><td><code>GET /schedules/week?date&amp;shopId&amp;employeeId</code></td><td>→ 一周全员班次与历史投影。</td></tr>
+<tr><td>历史操作</td><td><code>GET /schedules/history?date</code></td><td>→ <code>items[action/reason/before/after/actorName/createdAt]</code>。</td></tr>
+<tr><td>新增/修改排班</td><td><code>POST /schedules</code>；<code>PATCH /schedules/{id}</code></td><td><code>date/slot/employeeId/shopIds/reason</code>，修改加<code>version</code> → <code>schedule</code>。</td></tr>
+<tr><td>取消</td><td><code>POST /schedules/{id}/cancel</code></td><td><code>version/reason</code> → 软取消后的班次。</td></tr>
+</tbody></table>
+<p>店长班次除员工公共字段外含<code>wageDisplay/historyDigest/historyWages/legacyEmployeeId/sourceRowCount</code>。M5扩展还包含<code>historicalCompletionStatus/historicalPublicationStatus/historicalPaymentStatus/historicalIncompleteCount/historicalFutureCount</code>。页面<code>renderManagerWageInfo()</code>对历史班次展示“历史计算值”，用精确整数工具汇总返回的<code>historyWages</code>或使用<code>wageDisplay.amountCents</code>；明确“完成、公布和付款状态未知”，并显示不完整/未来条数。它只汇总后端冻结值，不重新执行公式。新班次继续显示正常快照及stale。历史班次仍不在此页面改派/取消。关键错误<code>SCHEDULE_CONFLICT/SCHEDULE_LOCKED/VERSION_CONFLICT</code>。</p>
+<h3><code>/employer/grab-plans</code></h3>
+<p>加载 <code>GET /grab-plans</code>与<code>GET /shops</code>。店长计划多出<code>cells[].assignees[employeeId,employeeName,roundNumber]</code>和<code>events</code>；同样含服务端时间、轮次、额度和名额。</p>
+<p>新增 <code>POST /grab-plans</code>、修改 <code>PUT /grab-plans/{id}</code>：<code>name/startDate/endDate/rounds[opens,closes,quota]/cells[date,slot,shopId,capacity]/reason</code>，修改另传<code>version</code>。关闭 <code>POST /grab-plans/{id}/close</code>：<code>version/reason</code>。最多31天/2000格、三轮依次不重叠由后端校验；开始后仅关闭。错误<code>GRAB_PLAN_OVERLAP/GRAB_PLAN_LOCKED/VERSION_CONFLICT</code>。本页不调用claims替员工抢班。</p>
+<h3><code>/employer/shift-changes</code></h3>
+<p>仅 <code>GET /shift-changes?status&amp;kind</code>。响应<code>role=manager/serverNowEpochMs/items</code>，每项含申请人与接收人、源/目标排班、涉及店铺、状态、原因、版本、时间与事件。没有创建/同意/拒绝按钮，也不应接入写接口。店长不代员工审批。</p>
+<h2>八、核对与薪酬页面</h2>
+<h3><code>/employer/reviews</code></h3>
+<p>加载<code>GET /shops</code>、<code>GET /reviews/overview?date&amp;shopId</code>；选班后<code>GET /shifts/{shiftId}/review</code>。概览按日列班次，详情<code>shift/ready/shops/businessEntries</code>；每店含凭证、<code>currentProofVersions/recordedProofVersions/proofChangedSinceReview/startCents/endCents/commuteDiffCents/status/version/history</code>。</p>
+<p>逐店保存/确认：<code>PUT /shifts/{shiftId}/reviews/shops/{shopId}</code>，body <code>action/version/startCents/endCents/proofVersions/start+end/reason</code>（<code>proofVersions</code>为含<code>start/end</code>的对象，非平铺字段）。逐笔业务确认/退回：<code>POST /business-entries/{entryId}/review</code>，body <code>action/version/reason</code>。视图中的凭证和业务图片仍走第五节受保护图片接口。</p>
+<p>错误<code>REVIEW_CONFLICT/REVIEW_PROOF_STALE/REVIEW_INCOMPLETE</code>；材料版本变化后不能用旧图片完成确认。</p>
+<h3><code>/employer/formulas</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>列表/语法说明</td><td><code>GET /formulas?includeArchived=true</code></td><td><code>defaultFormulaId/items/events/supportedVariables/supportedFunctions</code>；公式含<code>id/version/name/expr/note/status/isDefault/parentFormulaId/createdByName/createdAt/archivedAt</code>。</td></tr>
+<tr><td>新建/复制版本</td><td><code>POST /formulas</code></td><td><code>name/expr/note/parentFormulaId?/setAsDefault/reason</code> → 新公式与默认状态。</td></tr>
+<tr><td>切默认/归档</td><td><code>POST /formulas/{id}/set-default</code>、<code>archive</code></td><td><code>reason</code> → 最新公式状态。</td></tr>
+<tr><td>防抖试算</td><td><code>POST /formulas/evaluate</code></td><td><code>expr/roundingMode/variables</code>（各模块整数分与<code>rateBp</code>） → <code>valid/roundingMode/normalizedVariables/unroundedYuan/amountCents</code>。</td></tr>
+</tbody></table>
+<p>试算不要求requestId。错误<code>FORMULA_INVALID/FORMULA_CONFLICT/FORMULA_DEFAULT_PROTECTED</code>。公式不可原地编辑，页面“编辑”实际应创建新版本；前端没有第二套解析器。</p>
+<h3><code>/employer/payroll</code></h3>
+<p>加载<code>GET /shops</code>、<code>GET /formulas?includeArchived=true</code>、<code>GET /payroll/overview?date&amp;shopId</code>；选班后<code>GET /shifts/{shiftId}/payroll</code>。概览字段<code>draftTotalCents/readyCount/missingCount/staleCount/items</code>；详情字段<code>sourceHash/readyForSnapshot/hasSnapshot/stale/latestRevision/issues/totalPreviewCents/totalSnapshotCents/shops/history/inputHistory</code>。</p>
+<p>逐店参数保存：<code>PUT /shifts/{shiftId}/payroll/inputs</code>，body <code>items[shopId,version,rateBp,adCents,formulaId]/reason</code>。生成快照：<code>POST /shifts/{shiftId}/payroll/snapshots</code>，body <code>sourceHash/latestRevision/shopInputVersions/reason</code>。</p>
+<p>每店<code>shops[]</code>包含核对与业务合计、参数来源、公式版本/表达式、<code>inputVersion/shopSourceHash/previewCalculation/latestSnapshot/stale/issues</code>。逐店计薪后汇总，保留负工资。错误<code>PAYROLL_NOT_READY/PAYROLL_CONFLICT</code>。<code>GET /payroll/monthly</code>契约存在，但目前此页Hook未调用，不能把它写成当前页面初始请求。</p>
+<h3><code>/employer/adjustments</code></h3>
+<p>加载<code>GET /shops</code>、<code>GET /users</code>、<code>GET /adjustments?month&amp;shopId&amp;employeeId&amp;includeVoided</code>。新增<code>POST /adjustments</code>、编辑<code>PATCH /adjustments/{id}</code>：<code>shopId/employeeId/date/type/nature/amountCents/note/reason</code>，编辑加<code>version</code>；作废<code>POST /adjustments/{id}/void</code>：<code>version/reason</code>。</p>
+<p>字段<code>empNameSnapshot/date/month/type/nature/amountCents/signedAmountCents/note/version/voided/isHistorical/legacyLocked/history</code>。<code>nature=bonus/deduction</code>决定加减，金额本身为正。M5已在这个既有页面启用“修订历史”：仍由 <code>features/adjustments/useEmployerAdjustmentsData.ts</code>调用原<code>PATCH /adjustments/{id}</code>，带version/reason并单独确认“保留来源版本、原始JSON不变、已公布工资走补差”；历史作废仍用<code>POST /adjustments/{id}/void</code>，带version/reason并危险确认，不新增另一套奖惩入口。后端拒绝缺少可修订来源的旧锁记录。错误<code>ADJUSTMENT_LOCKED/VERSION_CONFLICT</code>。写后工资来源和未公布单状态会变化。</p>
+<h3><code>/employer/wages</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>月概览</td><td><code>GET /wages?month</code>；<code>GET /time</code></td><td><code>role=manager/month/summary/items</code>；时间供付款日期限制与显示。</td></tr>
+<tr><td>员工月详情</td><td><code>GET /wages/{month}/employees/{employeeId}</code></td><td>工资来源、奖惩、最新应发、差额、待公布状态、工资单和付款历史。</td></tr>
+<tr><td>确认/刷新</td><td><code>POST /wages/confirm</code></td><td><code>employeeId/month/sourceHash/latestRevision/expectedPendingId?/expectedPendingVersion?/reason</code> → <code>outcome/detail</code>。</td></tr>
+<tr><td>公布/撤销</td><td><code>POST /wages/statements/{id}/publish</code>、<code>cancel</code></td><td><code>version/reason</code> → 最新月详情。</td></tr>
+<tr><td>线下发放登记</td><td><code>POST /wages/statements/{id}/payments</code></td><td><code>version/amountCents/paidOn/method/note/reason</code> → 最新月详情。</td></tr>
+<tr><td>作废发放</td><td><code>POST /wages/statements/{id}/payments/{paymentId}/void</code></td><td><code>version/reason</code> → 最新月详情。</td></tr>
+</tbody></table>
+<p>详情主要字段：<code>shifts/adjustments/shiftCommissionCents/bonusCents/deductionCents/latestTotalCents/sourceHash/issues/canConfirmOrRefresh/latestRevision/lastPublishedTargetCents/proposedDiffCents/hasUnconfirmedDiff/pendingStatementId/pendingIsStale/publishedTotalCents/paidCents/positiveRemainingCents/negativeRecoveryCents/statements</code>。</p>
+<p>工资单含<code>kind/status/isStale/amountCents/targetTotalCents/sourceHash/paidCents/remainingCents/recoveryRequired/version/snapshot/payments/history</code>。状态为pending/published/cancelled，stale为独立标记；<code>cancelled_zero_difference</code>表示只撤旧单不建零补差。付款方式<code>bank/wechat/alipay/cash/other</code>，负补差标待回收，不传负付款。错误<code>WAGE_NOT_READY/WAGE_CONFLICT/WAGE_STATEMENT_STALE/WAGE_NO_DIFFERENCE/WAGE_ALREADY_PUBLISHED/WAGE_PAYMENT_INVALID/WAGE_PAYMENT_EXCEEDED</code>。</p>
+<p>M5增加的<code>historicalCalculatedCents/historicalRecordCount/historicalIncompleteCount/historicalFutureCount/historicalCompletionStatus/historicalPublicationStatus/historicalPaymentStatus/historicalItems</code>已交给 <code>components/finance/HistoricalWageSummary.tsx</code>展示：旧口径历史计算值、输入条数、不完整/未来条数、完成/公布/付款均未知；详情可展开<code>historicalItems[recordId,date,inputState,calculatedCents]</code>。这些值与新版工资单/付款区分开，导入不自动形成已确认或已公布工资。员工工资页不新增历史计算明细接口。</p>
+<h3><code>/employee/wages</code></h3>
+<p>只调用 <code>GET /wages</code>，期待<code>role=employee/items</code>。每项<strong>仅</strong><code>month/totalAmountCents/lastPublishedAt</code>，只包括本人已公布月份。没有工资详情、公式、比例、他人金额、付款流水或未公布草稿接口。Hook验证role并按当前<code>user.id</code>隔离；恢复窗口聚焦时会话核验与工资缓存刷新由共用AuthContext承担。</p>
+<h2>九、基础档案与审计</h2>
+<h3><code>/employer/shops</code>（店铺与默认配置两个Tab）</h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>门店列表</td><td><code>GET /shops</code></td><td><code>items[id,name,status,note,version,createdAt]</code>。</td></tr>
+<tr><td>创建/编辑</td><td><code>POST /shops</code>；<code>PATCH /shops/{id}</code></td><td><code>name/note/version</code>；编辑含<code>reason</code> → <code>shop</code>。</td></tr>
+<tr><td>停用/恢复</td><td><code>POST /shops/{id}/disable</code>、<code>enable</code></td><td><code>version/reason</code> → <code>shop</code>。</td></tr>
+<tr><td>分店覆盖</td><td><code>GET/PUT /shops/{id}/settings</code></td><td>PUT <code>rateBp/adCents/version</code> → <code>shopId/rateBp/adCents/version/updatedBy/updatedAt/effective</code>。</td></tr>
+<tr><td>标准班次与全局默认</td><td><code>GET /shift-slots</code>；<code>GET/PUT /settings/payroll-defaults</code></td><td>班次<code>key/name/start/end/crossesMidnight</code>；PUT <code>rateBp/adCents/version</code> → 最新默认配置与更新时间。</td></tr>
+</tbody></table>
+<p><code>adCents</code>按四个班次键组织；null表示继承/未设置，不自动填零。<code>effective</code>展示分店实际继承结果。至少留一家在营门店，错误<code>LAST_ACTIVE_SHOP/VERSION_CONFLICT</code>。标准四班在此显示，当前没有任意新增自定义班次时段写接口。</p>
+<h3><code>/employer/staff</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>查询</td><td><code>GET /users?status&amp;role&amp;q</code></td><td><code>items</code>包含<code>id/name/role/status/version/createdAt/rateBp</code>。</td></tr>
+<tr><td>创建账号</td><td><code>POST /users</code></td><td><code>name/role/initialPassword?</code> → <code>user/temporaryPassword</code>；随机密码只本次展示。</td></tr>
+<tr><td>审核/拒绝/停用/启用</td><td><code>POST /users/{id}/approve</code>、<code>reject</code>、<code>disable</code>、<code>enable</code></td><td><code>version/reason</code> → <code>user</code>。</td></tr>
+<tr><td>升降角色</td><td><code>PATCH /users/{id}/role</code></td><td><code>role/version/reason</code> → <code>user</code>，角色变化吊销旧会话。</td></tr>
+<tr><td>设置提成</td><td><code>PATCH /users/{id}/rate</code></td><td><code>rateBp/version</code> → <code>user</code>；null恢复继承。</td></tr>
+<tr><td>重置密码</td><td><code>POST /users/{id}/reset-password</code></td><td>无body → <code>temporaryPassword</code>，吊销目标全部旧会话。</td></tr>
+</tbody></table>
+<p>状态pending/approved/rejected/disabled；最后一位approved店长受保护。错误<code>LAST_MANAGER_PROTECTED/USERNAME_TAKEN/VERSION_CONFLICT</code>。不得把临时密码保存到审计或长期缓存。</p>
+<h3><code>/employer/audit-logs</code></h3>
+<p>加载<code>GET /users</code>建立操作者姓名映射；列表<code>GET /audit-logs?actorId&amp;action&amp;targetType&amp;cursor&amp;limit</code>，无限分页响应<code>items/nextCursor</code>。每条含<code>id/actorId/action/targetType/targetId/reason/before/after/ip/createdAt</code>，详情弹窗展示前后快照。本页无修改、删除或修复动作。</p>
+<h2>十、M5五页实际接口映射</h2>
+<p>以下五页均只允许approved manager，员工403；新增/修改保留version、reason、CSRF和逻辑提交编号。本节已读取实际页面和Hook，所述为代码接入事实；业务、金额与浏览器验收仍由各轮执行证据另行证明。共同API封装为<code>api/m5.ts</code>。</p>
+<h3><code>/employer/daily-ledgers</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>日期区间与门店筛选</td><td><code>GET /daily-ledgers?dateFrom&amp;dateTo&amp;shopId&amp;includeVoided</code>；<code>GET /shops</code></td><td><code>items/missingDays/warnings</code>；缺失项含<code>shopId/shopName/date/state=not_recorded或voided</code>。</td></tr>
+<tr><td>新增/修订</td><td><code>POST /daily-ledgers</code>；<code>PATCH /daily-ledgers/{id}</code></td><td><code>shopId/date/revenueCents/transferCents/refundCents/costCents/adSpendCents/shareCents/refundManual/transferManual/note/reason</code>；修订加version。</td></tr>
+<tr><td>作废/恢复</td><td><code>POST /daily-ledgers/{id}/void</code>、<code>restore</code></td><td><code>version/reason</code> → <code>ledger</code>。</td></tr>
+<tr><td>当日日历联动</td><td><code>GET /schedules?date&amp;shopId&amp;includeHistorical=true</code></td><td>由<code>m2Api.getSchedules</code>获取所选日排班与历史投影，不另建工资公式。</td></tr>
+</tbody></table>
+<p>实际Hook为<code>features/daily-ledgers/useEmployerDailyLedgersData.ts</code>；调用<code>m5Api.ledgers/saveLedger/ledgerAction</code>以及<code>m1Api.listShops/m2Api.getSchedules</code>。流水字段除录入值外含<code>referenceRefundCents/referenceTransferCents/actualRevenueCents/grossProfitCents/ledgerProfitCents/voided/isHistorical/legacyLocked/sourceRecordId/version/history</code>。同店同日唯一；租号分成仅参考；四种视图为<code>daily/month/half/year</code>，Hook根据月份/半年/全年生成同一接口日期区间。历史PATCH弹出单独修订确认，保留version+reason；作废/恢复经危险操作确认。错误<code>FINANCE_CONFLICT/LEGACY_LOCKED</code>。</p>
+<h3><code>/employer/expenses</code></h3>
+<p><code>GET /expenses?month&amp;shopId&amp;includeVoided</code> + <code>GET /shops</code>；新增<code>POST /expenses</code>、修订<code>PATCH /expenses/{id}</code>：<code>shopId/date/nature/type/amountCents/note/reason</code>，修改加version；作废<code>POST /expenses/{id}/void</code>：<code>version/reason</code>。</p>
+<p>实际Hook为<code>features/expenses/useEmployerExpensesData.ts</code>；调用<code>m5Api.expenses/saveExpense/voidExpense</code>与<code>m1Api.listShops</code>。响应<code>items/incomeCents/expenseCents</code>；单条含<code>nature=income或expense/amountCents/version/voided/isHistorical/legacyLocked/sourceRecordId/history</code>。方向由nature决定，金额为正；归入净利润。历史修订另有确认弹窗，作废带原因；当前没有恢复其他收支的独立接口或按钮。错误<code>FINANCE_CONFLICT/LEGACY_LOCKED</code>。</p>
+<h3><code>/employer/profit-reports</code></h3>
+<p>实际Hook为<code>features/profit-reports/useEmployerProfitReportsData.ts</code>，调用<code>m5Api.profit/fees/saveFee</code>与<code>m1Api.listShops</code>：<code>GET /profit-reports?year&amp;month&amp;shopId</code>（年度模式不传month）、<code>GET /shops</code>、<code>GET /month-fees?month&amp;shopId</code>；月抽成保存<code>PUT /month-fees/{shopId}/{month}</code>：<code>amountCents/version/reason</code>。年度模式下抽成编辑仍针对所选月份，不把全年当一个抽成记录。</p>
+<p>响应<code>year/month/shopId/totals/periods/shops/warnings</code>。金额字段包括<code>revenueCents/transferCents/refundCents/actualRevenueCents/costCents/grossProfitCents/adSpendCents/ledgerProfitCents/wagesCents/otherExpenseCents/otherIncomeCents/monthFeeCents/netProfitCents/legacyCalculatedNetCents</code>，另有<code>recordedDays/missingDays</code>。<code>components/finance/FinanceChart.tsx</code>承载五张ECharts：实际营收趋势、净利润趋势、经营成本与投流、门店营收与利润、工资与其他收支；复用periods/shops，不另请求图表API，无日流水的营收/成本数据点传null。</p>
+<p>利润扣应发工资，不以登记付款代替。缺流水或工资未就绪时<code>netProfitCents=null</code>并显示“数据未齐，暂不形成完整净利润”；<code>legacyCalculatedNetCents</code>单列为“旧程序计算值（仅同份备份对账）”。月抽成逐店独立并全店合计，历史抽成修订单独确认原档不变。当前月/年口径由后端截至北京时间今日；未来记录保留旧账对账值，不在视图伪造未来收入。错误<code>FINANCE_CONFLICT</code>，缺失通常是warnings而非请求失败。</p>
+<h3><code>/employer/import</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>导入批次/预览</td><td><code>GET /imports</code>；<code>POST /imports/preview</code> multipart file；<code>GET /imports/{id}</code></td><td><code>batch/shops/employees/conflicts/canCommit</code>。</td></tr>
+<tr><td>确认导入</td><td><code>POST /imports/{id}/commit</code></td><td><code>version/shops[legacyId,targetId,name?]/employees[legacyId,targetId,name?]/conflicts[key,action,version?]/reason</code> → <code>batch/importedCount/revisedCount/skippedCount/duplicate/accounts/warnings</code>。</td></tr>
+<tr><td>原档下载</td><td><code>POST /imports/{id}/original</code></td><td>CSRF；响应application/json原始字节attachment。只有originalAvailable=true时可用。</td></tr>
+<tr><td>对账状态</td><td><code>GET /imports/{id}/reconciliation</code></td><td><code>status=not_run/passed/failed/comparedShifts/comparedEmployeeMonths/comparedShopMonths/differenceCount/message/details</code>。</td></tr>
+<tr><td>七模块列表/详情</td><td>实际调用 <code>GET /manual-shifts?dateFrom&amp;dateTo&amp;shopId&amp;employeeId&amp;offset&amp;limit=50</code>；<code>GET /manual-shifts/{id}</code></td><td><code>items/total</code>或<code>shift</code>；Hook按月份与筛选分页，切筛选重置offset。契约支持importId但当前列表不传，不限于选中批次。</td></tr>
+<tr><td>补录/修订</td><td><code>POST /manual-shifts</code>；<code>PATCH /manual-shifts/{id}</code></td><td><code>importId?/shopId/employeeId/date/slot/modules/checkedModules/rateBp/adSpendCents/formulaExpr/note/reason</code>，修订加version。</td></tr>
+</tbody></table>
+<p>实际Hook为<code>features/import/useEmployerImportData.ts</code>；调用<code>m5Api.imports/import/previewImport/commitImport/original/reconciliation/shifts/shift/saveShift</code>以及<code>m1Api.listShops/listUsers</code>。列表初始读取导入批次、门店、人员和所选月的七模块记录；选择批次后读取该批次与对账状态。JSON体检用FormData上传，前端限制4MiB；导入成功后跳至样本首个班次月份。原档下载使用Blob，保存文件名取批次name，手工来源无原档则禁用下载。新增账号CSV由当前响应在浏览器本地生成，无另一个下载接口；仅首次响应的非空密码可显示/下载，切批次清除结果。幂等重试保留账号且initialPassword为空，展示需到人员管理重置的提示，不画假密码圆点、不导出空密码行。</p>
+<p>batch字段：<code>sourceKind=json/manual/originalAvailable/rawSha256?/normalizedSha256/sourceVersion?/status/version/counts/shiftRange/dailyRange/warnings/duplicateOf/createdAt/committedAt/publicationStatus/paymentStatus</code>。手工来源没有伪造JSON原档，rawSha/sourceVersion可为null。映射建议<code>create/link/resolve</code>；冲突<code>unchanged/revision/live_conflict/invalid/mapping</code>，选择<code>skip/revise</code>。新建账号返回<code>accounts[userId,name,initialPassword]</code>仅当前店长首次响应查看；持久回执密码置空，不写明文日志。所有历史修订在事务内按最终业务归属检查占用，冲突整笔拒绝；手工金额若不能无损转换到旧元输入则校验拒绝，禁止静默丢分。</p>
+<p>七模块<code>commuteStart/commuteEnd/refund/transfer/commission/deposit/cost/afterSales</code>均为金额多格数组，<code>checkedModules</code>保存逐格布尔；旧commission语义对应usedDeposit。字段<code>calculatedCents/inputState(blank/partial/recorded)/completionStatus/isFuture/publicationStatus/paymentStatus/isHistorical/legacyLocked/history</code>分别表达计算值、输入状态与未知事实。改现行比例/公式不能重算冻结历史；修订留版本并对已公布新工资走补差。</p>
+<p>错误<code>IMPORT_INVALID/IMPORT_CONFLICT/LEGACY_LOCKED</code>。同文件和跨备份逐记录防重复；不能把缺流水当零或自动完成/公布/发放。对账not_run不能展示为通过。</p>
+<h3><code>/employer/backups</code></h3>
+<table><thead><tr><th>动作</th><th>接口</th><th>主要请求 → 主要响应</th></tr></thead><tbody>
+<tr><td>状态/任务列表</td><td>实际页面轮询 <code>GET /backups</code></td><td><code>jobs/capacity/offsite/alerts/lastSuccessAt/recoverableAt/maintenance/snapshotRetentionDays/fullArchiveLimit</code>。契约另有<code>GET /backups/{id}</code>，当前Hook未单独调用。</td></tr>
+<tr><td>手动备份</td><td><code>POST /backups</code></td><td><code>kind=snapshot或full/reason</code> → 202 <code>job</code>，之后查询实际状态。</td></tr>
+<tr><td>完整包下载</td><td><code>POST /backups/{id}/download</code></td><td>CSRF；application/zip字节附件；由downloadable决定可用。</td></tr>
+<tr><td>恢复预检</td><td><code>POST /backups/restore/preview</code></td><td>application/zip原始文件body，流式处理 → <code>id/version/status/snapshotAt/fileCount/sizeBytes/tableCounts/findings/canApply/requiresRelogin</code>。</td></tr>
+<tr><td>维护切换恢复</td><td><code>POST /backups/restore/{id}/apply</code></td><td><code>version/reason</code> → <code>success/restoredAt/rollbackAvailable/requiresRelogin</code>。</td></tr>
+<tr><td>只读诊断</td><td><code>POST /diagnostics</code></td><td>CSRF、无业务body → <code>checkedAt/readOnly/ok/findings/tableCounts/fileCount</code>。</td></tr>
+</tbody></table>
+<p>实际Hook为<code>features/backups/useEmployerBackupsData.ts</code>，调用<code>m5Api.backups/createBackup/downloadBackup/previewRestore/restore/diagnostics</code>；列表与Shell告警共用<code>useBackupStatus()</code>。job字段<code>kind/trigger/status(queued/running/succeeded/failed)/snapshotAt/completedAt/sizeBytes/downloadable/error/offsiteStatus/fileCount</code>；capacity有total/used/freeBytes与usedPercent、normal/warning/critical；offsite有configured、not_configured/not_synced/running/succeeded/failed、lastSuccessAt/error。恢复状态validated/invalid/applied。14天DB快照、最多1份完整包、75%/85%提示由后端返回。</p>
+<p>ZIP覆盖数据库、图片、导入原档与manifest；手动/定时共用服务内写锁。下载Blob保存为<code>paydesk-backup-{job.id}.zip</code>。恢复File以前端8GiB上限作预检查后直接发送application/zip原始body，服务端再完成容量/路径/哈希/完整性校验；用户确认时提交预览version+reason。返回<code>success &amp;&amp; requiresRelogin</code>后清除CSRF和查询缓存，按Vite BASE_URL跳转login。验证失败不能切换。错误<code>BACKUP_BUSY/BACKUP_INVALID/SERVICE_MAINTENANCE</code>。异地未配置或失败不能显示成功。诊断为只读，不加“自动修复账目”动作。</p>
+<h2>十一、非页面接口与离线入口</h2>
+<p class="list-item"><span class="bullet">•</span><code>GET /health</code>用于进程存活，不等于数据库/业务就绪；当前不是独立页面。</p>
+<p class="list-item"><span class="bullet">•</span><code>GET /payroll/monthly?month&amp;shopId</code>存在，但当前既有算薪页Hook未直接使用；是否被M5报表服务内部复用不等于新增页面HTTP请求。</p>
+<p class="list-item"><span class="bullet">•</span><code>POST /internal/backups</code>是定时任务内部入口：实际loopback连接、<code>X-Backup-Token</code>和<code>X-Request-Id</code>；不属于任何员工/店长页按钮，不用前端暴露内部令牌。</p>
+<p class="list-item"><span class="bullet">•</span>portal数据库+proof-files兼容是离线迁移脚本，不另建未经路由的“页面”。</p>
+<p class="list-item"><span class="bullet">•</span>五页、上传/下载封装、Shell告警、历史工资/周表和历史奖惩修订映射均已按R2交付定点补齐。本稿仍不替代金额、迁移、备份恢复和浏览器验收证据。</p>
+<h2>十二、索引与边界</h2>
+<p class="list-item"><span class="bullet">•</span>完整接口结构：<code>backend/openapi/m5.json</code>，103路径/118操作；生成前端类型：<code>frontend/src/api/schema.d.ts</code>。</p>
+<p class="list-item"><span class="bullet">•</span>调用封装：<code>frontend/src/api/m1.ts</code>～<code>m5.ts</code>；会话/CSRF/下载传输边界：<code>frontend/src/api/client.ts</code>。</p>
+<p class="list-item"><span class="bullet">•</span>页面和Hook位置按第二节路由表查找；各业务字段、状态和操作按后续对应章节查找。</p>
+<p class="list-item"><span class="bullet">•</span>契约冻结说明：后续运行OpenAPI允许description/summary文案更新；结构比较应排除这两类文字，路径、方法、模型、安全声明和请求响应仍需一致，不为文案重导出m1～m5冻结快照。</p>
+<p class="list-item"><span class="bullet">•</span>M5当前验收状态与实际执行证据见<code>.orchestration/M5-control-state.md</code>及分轮审查记录；不要把字段清单当成已通过UI验收的结论。</p></body></html>

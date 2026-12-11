@@ -1,0 +1,105 @@
+"""M3 business contracts; preserve distinct submission and payroll attribution."""
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, Path, Query, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
+
+from app.core.audit import record_audit
+from app.core.db import request_db
+from app.core.errors import ERROR_RESPONSES
+from app.core.idempotency import StoredResponse, remember, replay
+from app.core.locks import write_lock, write_tx
+from app.core.security import client_ip, require_session, revalidate_session
+from app.schemas.business import BusinessEntryId, BusinessTargetsResponse, SaveBusinessEntryRequest, SaveBusinessEntryResponse, ShiftBusinessEntriesResponse
+from app.schemas.common import Identifier
+from app.schemas.proofs import UploadedFileResponse
+from app.schemas.schedules import IsoDate
+from app.services import business as service, images, wecom
+from app.services.m2_common import request_hash
+from .dependencies import APPROVED_DESCRIPTION, csrf_contract, request_id_contract, session_contract
+from .m3_common import BINARY_IMAGE_RESPONSES
+
+router = APIRouter(tags=["分类业务"], responses=ERROR_RESPONSES, dependencies=[Depends(session_contract)])
+
+
+@router.get("/shifts/{shiftId}/business-entries", response_model=ShiftBusinessEntriesResponse, summary="班次分类业务", description=APPROVED_DESCRIPTION + "返回源班次或计薪归属班次相关业务；员工仅可读本人提交或计薪归属本人的业务，店长可读全部。所有金额均为整数分 amountCents。")
+def shift_business_entries(shift_id: Annotated[Identifier, Path(alias="shiftId")], request: Request) -> ShiftBusinessEntriesResponse:
+    actor = require_session(request)
+    with request_db(request) as conn:
+        return ShiftBusinessEntriesResponse.model_validate(service.shift_business_entries(conn, actor, shift_id))
+
+
+@router.get("/shifts/{shiftId}/business-targets", response_model=BusinessTargetsResponse, summary="业务归属候选", description=APPROVED_DESCRIPTION + "仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。")
+def business_targets(
+    request: Request,
+    shift_id: Annotated[Identifier, Path(alias="shiftId")],
+    shop_id: Annotated[Identifier, Query(alias="shopId")],
+    date: Annotated[IsoDate, Query()],
+    entry_id: Annotated[BusinessEntryId | None, Query(alias="entryId")] = None,
+) -> BusinessTargetsResponse:
+    actor = require_session(request)
+    with request_db(request) as conn:
+        return BusinessTargetsResponse.model_validate(service.business_targets(conn, actor, shift_id, shop_id, date, entry_id))
+
+
+@router.post("/business-entries/upload", response_model=UploadedFileResponse, status_code=201, dependencies=[Depends(csrf_contract)], summary="上传分类业务图片", description=APPROVED_DESCRIPTION + "单图最多 8 MiB，仅真实 PNG/JPEG/WebP 且不超过 20,000,000 像素；multipart 请求流总上限 10 MiB。上传绑定业务编号、源班次和店铺。")
+def upload_business_image(
+    request: Request,
+    entry_id: Annotated[str, Form(alias="entryId", min_length=16, max_length=80, pattern=r"^[A-Za-z0-9_-]{16,80}$")],
+    source_shift_id: Annotated[str, Form(alias="sourceShiftId", min_length=1, max_length=128)],
+    shop_id: Annotated[str, Form(alias="shopId", min_length=1, max_length=128)],
+    file: Annotated[UploadFile, File()],
+) -> UploadedFileResponse:
+    with request_db(request) as conn:
+        service.authorize_upload(conn, require_session(request), entry_id, source_shift_id, shop_id)
+    payload = images.prepare_image(file)
+    created_paths = []
+    try:
+        with request_db(request) as conn, write_lock, write_tx(conn):
+            actor = revalidate_session(request, conn)
+            service.authorize_upload(conn, actor, entry_id, source_shift_id, shop_id)
+            result = images.store_image(conn, actor, request.app.state.settings.proof_dir, payload,
+                                        shift_id=source_shift_id, shop_id=shop_id, phase="business:" + entry_id,
+                                        created_paths=created_paths)
+            if created_paths:
+                record_audit(conn, actor_id=actor["id"], action="business.image.upload", target_type="proof_file",
+                             target_id=result["fileId"], after=result, ip=client_ip(request))
+            return UploadedFileResponse.model_validate(result)
+    except BaseException:
+        images.cleanup_files(created_paths)
+        raise
+
+
+@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "6 类业务支持 window/manual/recent 归属；recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留；源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。")
+def save_business_entry(
+    request: Request,
+    entry_id: Annotated[BusinessEntryId, Path(alias="entryId")],
+    body: SaveBusinessEntryRequest,
+    request_id: Annotated[str, Depends(request_id_contract)],
+) -> SaveBusinessEntryResponse:
+    with request_db(request) as conn, write_lock, write_tx(conn):
+        actor = revalidate_session(request, conn)
+        service.check_write_access(conn, actor, entry_id, body.source_shift_id)
+        endpoint = "PUT /api/v1/business-entries/{entryId}"
+        hashed = request_hash(body, entryId=entry_id)
+        previous = replay(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed)
+        if previous is not None:
+            return JSONResponse(status_code=previous.status, content=previous.body)
+        context = service.authorize_save(conn, actor, entry_id, body)
+        before, after, row = service.save_entry(conn, actor, entry_id, body, context)
+        if before is None:
+            wecom.enqueue_refund(conn, request.app.state.settings, row)
+        record_audit(conn, actor_id=actor["id"], action="business.save", target_type="business_entry",
+                     target_id=entry_id, reason=body.reason.strip() or "首次录入业务", before=before, after=after, ip=client_ip(request))
+        result = SaveBusinessEntryResponse(entry=service.entry_item(conn, actor, row))
+        remember(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed,
+                 response=StoredResponse(status=200, body=result.model_dump(mode="json", by_alias=True)))
+        return result
+
+
+@router.get("/business-entries/files/{fileId}", response_model=None, response_class=Response, responses=BINARY_IMAGE_RESPONSES, summary="读取受保护业务图片", description=APPROVED_DESCRIPTION + "员工仅可读本人提交或计薪归属本人的业务图片；店长可读全部。草稿仅上传者或店长可读。")
+def business_file(file_id: Annotated[Identifier, Path(alias="fileId")], request: Request) -> Response:
+    actor = require_session(request)
+    with request_db(request) as conn:
+        row = service.file_row(conn, actor, file_id)
+        return images.image_response(request.app.state.settings.proof_dir, row)

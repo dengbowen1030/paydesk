@@ -1,0 +1,203 @@
+/* Figma auth frames 83:52, 84:2/47 and 85:69/113/157.
+   Preserve their 480px form, 48px inputs and 52px actions while keeping
+   secondary Chinese text readable at normal browser zoom. */
+.pd-auth,
+.pd-landing {
+  --pd-auth-text-size: 16px;
+  --pd-auth-detail-size: 14px;
+  --pd-auth-text-line: 1.5;
+  --pd-auth-label-weight: 600;
+  --pd-auth-detail-color: #6f5e7b;
+}
+
+.pd-auth {
+  --pd-auth-title-size: 40px;
+  --pd-auth-register-body-height: calc(
+    var(--pd-auth-title-size) * 1.4 + 12px + 48px + 28px + 309px
+  );
+}
+
+.pd-auth .pd-auth-title h1 {
+  font-size: var(--pd-auth-title-size);
+}
+
+.pd-auth .pd-auth-title > p,
+.pd-auth .pd-register-result-body > p {
+  font-size: var(--pd-auth-text-size);
+  line-height: var(--pd-auth-text-line);
+}
+
+.pd-auth .pd-auth-switch,
+.pd-auth .pd-field .pd-field-hint,
+.pd-auth .pd-field-error,
+.pd-auth .pd-auth-submit-hint,
+.pd-auth .pd-auth-footer,
+.pd-auth .pd-auth-return,
+.pd-auth .pd-status-content > [role] {
+  font-size: var(--pd-auth-detail-size);
+  line-height: var(--pd-auth-text-line);
+}
+
+.pd-auth .pd-auth-switch {
+  gap: 8px;
+}
+
+.pd-auth .pd-auth-switch a,
+.pd-auth .pd-auth-switch button,
+.pd-auth .pd-auth-return {
+  font-weight: 500;
+}
+
+.pd-auth .pd-field .pd-field-hint,
+.pd-auth .pd-auth-submit-hint,
+.pd-auth .pd-auth-footer,
+.pd-auth .pd-auth-info dt {
+  color: var(--pd-auth-detail-color);
+}
+
+.pd-auth .pd-field label {
+  font-size: var(--pd-auth-text-size);
+  line-height: 24px;
+  font-weight: var(--pd-auth-label-weight);
+}
+
+.pd-auth .pd-field input {
+  font-size: var(--pd-auth-text-size);
+  line-height: 24px;
+}
+
+.pd-auth .pd-field input[aria-invalid="true"] {
+  border-color: #c82b67;
+}
+
+.pd-auth .pd-auth-form > .pd-field-error {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #fff0f5;
+  color: #b42352;
+  font-size: var(--pd-auth-text-size);
+  line-height: var(--pd-auth-text-line);
+}
+
+.pd-auth .pd-auth-submit {
+  line-height: 1.5;
+}
+
+.pd-auth .pd-auth-submit svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.pd-auth .pd-badge {
+  padding: 6px 12px;
+  font-size: var(--pd-auth-detail-size);
+  line-height: 21px;
+  font-weight: 500;
+  background: #f2eafc;
+}
+
+.pd-auth .pd-badge-danger {
+  color: #c82b67;
+  background: #fff0f5;
+}
+
+.pd-auth .pd-auth-info dl > div,
+.pd-auth .pd-account-details > div {
+  font-size: var(--pd-auth-text-size);
+  font-weight: 500;
+  line-height: var(--pd-auth-text-line);
+  align-items: baseline;
+}
+
+.pd-auth .pd-auth-info dt {
+  flex-shrink: 0;
+}
+
+.pd-auth .pd-auth-info dd {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-auth .pd-register-result-body {
+  /* Keep the register and receipt actions aligned when the content switches. */
+  min-height: var(--pd-auth-register-body-height);
+}
+
+.pd-auth .pd-auth-title .pd-auth-eyebrow {
+  font-size: var(--pd-auth-detail-size);
+  line-height: 21px;
+  font-weight: 500;
+  color: var(--pd-body);
+}
+
+.pd-auth .pd-auth-eyebrow::after {
+  background: #ea70ad;
+}
+
+.pd-landing .pd-hero > .pd-muted {
+  font-size: var(--pd-auth-text-size);
+  line-height: 24px;
+  color: var(--pd-auth-detail-color);
+}
+
+.pd-landing .pd-landing-header .pd-brand {
+  line-height: 48px;
+}
+
+.pd-landing .pd-landing-header nav a {
+  font-weight: 700;
+}
+
+.pd-landing .pd-capability-art img {
+  height: auto;
+  aspect-ratio: 352 / 246;
+}
+
+.pd-landing .pd-landing-footer {
+  font-size: var(--pd-auth-detail-size);
+  line-height: var(--pd-auth-text-line);
+  color: var(--pd-auth-detail-color);
+}
+
+@media (max-width: 767px) {
+  .pd-auth {
+    --pd-auth-title-size: 32px;
+  }
+
+  .pd-auth .pd-auth-header {
+    padding-inline: 24px;
+  }
+
+  .pd-landing .pd-hero > .pd-muted {
+    font-size: var(--pd-auth-detail-size);
+    line-height: 21px;
+  }
+
+  .pd-landing .pd-capabilities-heading > p {
+    font-size: var(--pd-auth-text-size);
+  }
+}
+
+@media (max-width: 400px) {
+  .pd-auth .pd-auth-header {
+    padding-inline: 20px;
+  }
+
+  .pd-auth .pd-auth-switch {
+    gap: 6px;
+  }
+
+  .pd-auth .pd-account-details > div {
+    align-items: flex-start;
+  }
+
+  .pd-auth .pd-account-details > div:last-child {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pd-auth .pd-account-details > div:last-child dd {
+    text-align: left;
+  }
+}

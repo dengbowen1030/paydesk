@@ -1,0 +1,4 @@
+interface:
+  display_name: "PayDesk 产品设计"
+  short_description: "延续 PayDesk 视觉、业务规则与逐页 Figma 设计交付方法"
+  default_prompt: "使用 $paydesk-design 设计 PayDesk 页面，先核对最新业务和已有画布，再复用视觉系统完成本次交付。"

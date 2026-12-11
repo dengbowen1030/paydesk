@@ -1,0 +1,1333 @@
+[
+  {
+    "id": "auth-login-desktop",
+    "route": "/login",
+    "group": "auth",
+    "title": "账号登录",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/auth-login-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/auth-login-desktop.jpg",
+    "capturedAt": "2026-12-04T11:29:51.263Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/login",
+    "actualRoute": "/login",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "姓名与密码为空的登录表单；新员工自助注册链接可见",
+    "state": "姓名与密码为空的登录表单；新员工自助注册链接可见"
+  },
+  {
+    "id": "auth-login-mobile",
+    "route": "/login",
+    "group": "auth",
+    "title": "账号登录",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 390,
+    "height": 844,
+    "imagePixels": {
+      "width": 390,
+      "height": 844
+    },
+    "imagePath": ".local/m55-handoff/screenshots/auth-login-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/auth-login-mobile.jpg",
+    "capturedAt": "2026-12-04T11:29:51.633Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/login",
+    "actualRoute": "/login",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机空白登录表单与新员工自助注册链接",
+    "state": "手机空白登录表单与新员工自助注册链接"
+  },
+  {
+    "id": "auth-register-desktop",
+    "route": "/register",
+    "group": "auth",
+    "title": "新员工注册",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/auth-register-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/auth-register-desktop.jpg",
+    "capturedAt": "2026-12-04T11:30:06.418Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/register",
+    "actualRoute": "/register",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "空白员工注册表单及待审核说明；未提交",
+    "state": "空白员工注册表单及待审核说明；未提交"
+  },
+  {
+    "id": "auth-account-status-desktop",
+    "route": "/account-status",
+    "group": "auth",
+    "title": "账号审核状态",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/auth-account-status-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/auth-account-status-desktop.jpg",
+    "capturedAt": "2026-12-04T11:31:18.033Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/account-status",
+    "actualRoute": "/account-status",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "待审核员工状态页，显示刷新状态与退出登录；无业务权限",
+    "state": "待审核员工状态页，显示刷新状态与退出登录；无业务权限"
+  },
+  {
+    "id": "employee-home-desktop",
+    "route": "/employee",
+    "group": "employee",
+    "title": "员工首页",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-home-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-home-desktop.jpg",
+    "capturedAt": "2026-12-04T11:31:39.105Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee",
+    "actualRoute": "/employee",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "员工首页：第一轮抢班开放、无待我确认申请、已发起1条转班、今日晨班已打卡与明日排班",
+    "state": "员工首页：第一轮抢班开放、无待我确认申请、已发起1条转班、今日晨班已打卡与明日排班"
+  },
+  {
+    "id": "employee-grab-desktop",
+    "route": "/employee/grab",
+    "group": "employee",
+    "title": "三轮抢班中心",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-grab-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-grab-desktop.jpg",
+    "capturedAt": "2026-12-04T11:31:54.048Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/grab",
+    "actualRoute": "/employee/grab",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "第1轮开放中、三轮额度和两店余位；未勾选或提交抢班",
+    "state": "第1轮开放中、三轮额度和两店余位；未勾选或提交抢班"
+  },
+  {
+    "id": "employee-home-mobile",
+    "route": "/employee",
+    "group": "employee",
+    "title": "员工首页",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-home-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-home-mobile.jpg",
+    "capturedAt": "2026-12-04T11:32:02.597Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee",
+    "actualRoute": "/employee",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机员工首页：开放抢班与待办入口；下方排班需继续滚动",
+    "state": "手机员工首页：开放抢班与待办入口；下方排班需继续滚动"
+  },
+  {
+    "id": "employee-grab-mobile",
+    "route": "/employee/grab",
+    "group": "employee",
+    "title": "三轮抢班中心",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-grab-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-grab-mobile.jpg",
+    "capturedAt": "2026-12-04T11:32:19.538Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/grab",
+    "actualRoute": "/employee/grab",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机抢班页顶部：当前轮次倒计时与各轮个人额度；可用班次位于下方",
+    "state": "手机抢班页顶部：当前轮次倒计时与各轮个人额度；可用班次位于下方"
+  },
+  {
+    "id": "employee-schedules-mobile",
+    "route": "/employee/schedules",
+    "group": "employee",
+    "title": "我的排班与调班",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-schedules-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-schedules-mobile.jpg",
+    "capturedAt": "2026-12-04T11:32:28.561Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/schedules",
+    "actualRoute": "/employee/schedules",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机个人排班：周选择、门店筛选与当日已锁定晨班",
+    "state": "手机个人排班：周选择、门店筛选与当日已锁定晨班"
+  },
+  {
+    "id": "employee-schedules-desktop",
+    "route": "/employee/schedules",
+    "group": "employee",
+    "title": "我的排班与调班",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-schedules-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-schedules-desktop.jpg",
+    "capturedAt": "2026-12-04T11:32:29.062Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/schedules",
+    "actualRoute": "/employee/schedules",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "个人周排班，真实分店打卡与未来未打卡排班；退转互换另有标签页",
+    "state": "个人周排班，真实分店打卡与未来未打卡排班；退转互换另有标签页"
+  },
+  {
+    "id": "employee-schedules-desktop-changes",
+    "route": "/employee/schedules",
+    "group": "employee",
+    "title": "我的排班与调班",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-schedules-desktop-changes.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-schedules-desktop-changes.jpg",
+    "capturedAt": "2026-12-04T11:32:39.229Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/schedules?tab=changes",
+    "actualRoute": "/employee/schedules?tab=changes",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "退转互换标签：本人发起的一条待确认转班、撤回入口与流转时间线；未提交变更",
+    "state": "退转互换标签：本人发起的一条待确认转班、撤回入口与流转时间线；未提交变更",
+    "suffix": "changes"
+  },
+  {
+    "id": "employee-work-desktop",
+    "route": "/employee/work",
+    "group": "employee",
+    "title": "当班工作台",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-work-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-work-desktop.jpg",
+    "capturedAt": "2026-12-04T11:33:06.738Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/work",
+    "actualRoute": "/employee/work",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "当班工作台顶部：晨班双店打卡、最近4人窗口及凭证工作区开头",
+    "state": "当班工作台顶部：晨班双店打卡、最近4人窗口及凭证工作区开头"
+  },
+  {
+    "id": "employee-work-mobile",
+    "route": "/employee/work",
+    "group": "employee",
+    "title": "当班工作台",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-work-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-work-mobile.jpg",
+    "capturedAt": "2026-12-04T11:33:07.171Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/work",
+    "actualRoute": "/employee/work",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机当班工作台顶部：当日晨班已打卡、打开本班工作区与门店窗口",
+    "state": "手机当班工作台顶部：当日晨班已打卡、打开本班工作区与门店窗口"
+  },
+  {
+    "id": "employee-work-mobile-proofs",
+    "route": "/employee/work",
+    "group": "employee",
+    "title": "当班工作台",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-work-mobile-proofs.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-work-mobile-proofs.jpg",
+    "capturedAt": "2026-12-04T11:33:36.047Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/work",
+    "actualRoute": "/employee/work",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机当班材料补图：本班选择、上下班凭证/分类业务、已确认凭证与剩余修改时长；纯色图为合成凭证",
+    "state": "手机当班材料补图：本班选择、上下班凭证/分类业务、已确认凭证与剩余修改时长；纯色图为合成凭证",
+    "suffix": "proofs"
+  },
+  {
+    "id": "employee-chat-desktop",
+    "route": "/employee/chat",
+    "group": "employee",
+    "title": "分店业务群聊",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-chat-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-chat-desktop.jpg",
+    "capturedAt": "2026-12-04T11:33:50.566Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/chat",
+    "actualRoute": "/employee/chat",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "窗口内两店可沟通，合成业务聊天记录与发送表单；未发送消息",
+    "state": "窗口内两店可沟通，合成业务聊天记录与发送表单；未发送消息"
+  },
+  {
+    "id": "employee-wages-desktop",
+    "route": "/employee/wages",
+    "group": "employee",
+    "title": "我的月度工资",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-wages-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-wages-desktop.jpg",
+    "capturedAt": "2026-12-04T11:33:59.843Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/wages",
+    "actualRoute": "/employee/wages",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "仅本人2026-12已公布月度总额与公布时间，无明细、比例或发放流水",
+    "state": "仅本人2026-12已公布月度总额与公布时间，无明细、比例或发放流水"
+  },
+  {
+    "id": "employee-wages-mobile",
+    "route": "/employee/wages",
+    "group": "employee",
+    "title": "我的月度工资",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 390,
+    "height": 844,
+    "imagePixels": {
+      "width": 390,
+      "height": 844
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-wages-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-wages-mobile.jpg",
+    "capturedAt": "2026-12-04T11:34:00.275Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/wages",
+    "actualRoute": "/employee/wages",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机仅本人已公布月度总额与公布时间",
+    "state": "手机仅本人已公布月度总额与公布时间"
+  },
+  {
+    "id": "employee-account-desktop",
+    "route": "/employee/account",
+    "group": "employee",
+    "title": "员工账号设置",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-account-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-account-desktop.jpg",
+    "capturedAt": "2026-12-04T11:34:09.265Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/account",
+    "actualRoute": "/employee/account",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "员工账号资料与空白改密表单；未填写密码或提交",
+    "state": "员工账号资料与空白改密表单；未填写密码或提交"
+  },
+  {
+    "id": "employee-grab-mobile-selection",
+    "route": "/employee/grab",
+    "group": "employee",
+    "title": "三轮抢班中心",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employee-grab-mobile-selection.jpg",
+    "path": ".local/m55-handoff/screenshots/employee-grab-mobile-selection.jpg",
+    "capturedAt": "2026-12-04T11:35:03.127Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employee/grab",
+    "actualRoute": "/employee/grab",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机抢班下方：日期班次筛选、两店余位、已选一店与一键提交入口；只勾选未提交",
+    "state": "手机抢班下方：日期班次筛选、两店余位、已选一店与一键提交入口；只勾选未提交",
+    "suffix": "selection"
+  },
+  {
+    "id": "auth-setup-desktop",
+    "route": "/setup",
+    "group": "auth",
+    "title": "首次初始化",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1440,
+    "height": 900,
+    "imagePixels": {
+      "width": 1440,
+      "height": 900
+    },
+    "imagePath": ".local/m55-handoff/screenshots/auth-setup-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/auth-setup-desktop.jpg",
+    "capturedAt": "2026-12-04T11:35:19.777Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5174/setup",
+    "actualRoute": "/setup",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "独立空库首次初始化表单，开发环境免令牌；全部输入为空，未创建账号",
+    "state": "独立空库首次初始化表单，开发环境免令牌；全部输入为空，未创建账号"
+  },
+  {
+    "id": "employer-home-desktop",
+    "route": "/employer",
+    "group": "employer",
+    "title": "老板总览首页",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-home-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-home-desktop.jpg",
+    "capturedAt": "2026-12-04T11:36:00.490Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer",
+    "actualRoute": "/employer",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "店长总览：待审批人数、今日排班、门店与默认提成、今日真实打卡及快捷入口",
+    "state": "店长总览：待审批人数、今日排班、门店与默认提成、今日真实打卡及快捷入口"
+  },
+  {
+    "id": "employer-home-mobile",
+    "route": "/employer",
+    "group": "employer",
+    "title": "老板总览首页",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-home-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-home-mobile.jpg",
+    "capturedAt": "2026-12-04T11:36:01.018Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer",
+    "actualRoute": "/employer",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机店长总览顶部：导航入口、查班抢班快捷操作与核对薪酬入口",
+    "state": "手机店长总览顶部：导航入口、查班抢班快捷操作与核对薪酬入口"
+  },
+  {
+    "id": "employer-schedules-desktop",
+    "route": "/employer/schedules",
+    "group": "employer",
+    "title": "实时查班与排班周表",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-schedules-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-schedules-desktop.jpg",
+    "capturedAt": "2026-12-04T11:36:13.824Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/schedules",
+    "actualRoute": "/employer/schedules",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "全店周表与筛选：晨班真实打卡、逐班工资、未来排班、历史标签及未知状态提示",
+    "state": "全店周表与筛选：晨班真实打卡、逐班工资、未来排班、历史标签及未知状态提示"
+  },
+  {
+    "id": "employer-grab-plans-desktop",
+    "route": "/employer/grab-plans",
+    "group": "employer",
+    "title": "三轮抢班管理",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-grab-plans-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-grab-plans-desktop.jpg",
+    "capturedAt": "2026-12-04T11:36:26.178Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/grab-plans",
+    "actualRoute": "/employer/grab-plans",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "第1轮开放计划、三轮时间与额度、名额占位列表；开抢后锁定不可编辑",
+    "state": "第1轮开放计划、三轮时间与额度、名额占位列表；开抢后锁定不可编辑"
+  },
+  {
+    "id": "employer-shift-changes-desktop",
+    "route": "/employer/shift-changes",
+    "group": "employer",
+    "title": "退转换班记录",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-shift-changes-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-shift-changes-desktop.jpg",
+    "capturedAt": "2026-12-04T11:36:36.901Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/shift-changes",
+    "actualRoute": "/employer/shift-changes",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "店长只读转班记录：一条待确认申请及流转时间线入口，无代审批按钮",
+    "state": "店长只读转班记录：一条待确认申请及流转时间线入口，无代审批按钮"
+  },
+  {
+    "id": "employer-handoff-desktop",
+    "route": "/employer/handoff",
+    "group": "employer",
+    "title": "当班记录全店查阅",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-handoff-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-handoff-desktop.jpg",
+    "capturedAt": "2026-12-04T11:36:45.898Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/handoff",
+    "actualRoute": "/employer/handoff",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "全店交接查阅顶部：日期门店筛选、打卡窗口、当班状态和上下班凭证对照开头",
+    "state": "全店交接查阅顶部：日期门店筛选、打卡窗口、当班状态和上下班凭证对照开头"
+  },
+  {
+    "id": "employer-chat-desktop",
+    "route": "/employer/chat",
+    "group": "employer",
+    "title": "店长分店群聊",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-chat-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-chat-desktop.jpg",
+    "capturedAt": "2026-12-04T11:36:55.336Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/chat",
+    "actualRoute": "/employer/chat",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "全店群聊：两家营业门店可沟通、停用门店只读、合成消息和发送表单",
+    "state": "全店群聊：两家营业门店可沟通、停用门店只读、合成消息和发送表单"
+  },
+  {
+    "id": "employer-reviews-desktop",
+    "route": "/employer/reviews",
+    "group": "employer",
+    "title": "店长核对工作台",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-reviews-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-reviews-desktop.jpg",
+    "capturedAt": "2026-12-04T11:37:14.816Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/reviews",
+    "actualRoute": "/employer/reviews",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "选中已核对晨班：核对就绪、门店上下班纯色合成凭证与金额核对区；未保存或确认",
+    "state": "选中已核对晨班：核对就绪、门店上下班纯色合成凭证与金额核对区；未保存或确认"
+  },
+  {
+    "id": "employer-formulas-desktop",
+    "route": "/employer/formulas",
+    "group": "employer",
+    "title": "自定义计算公式",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-formulas-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-formulas-desktop.jpg",
+    "capturedAt": "2026-12-04T11:37:24.902Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/formulas",
+    "actualRoute": "/employer/formulas",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "默认公式版本、不可归档说明、复制新版本与变量提示；历史冻结规则保留",
+    "state": "默认公式版本、不可归档说明、复制新版本与变量提示；历史冻结规则保留"
+  },
+  {
+    "id": "employer-payroll-desktop",
+    "route": "/employer/payroll",
+    "group": "employer",
+    "title": "工资核算草稿",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-payroll-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-payroll-desktop.jpg",
+    "capturedAt": "2026-12-04T11:37:42.683Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/payroll",
+    "actualRoute": "/employer/payroll",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "已选晨班：后端预览与冻结快照总额、分店提成投流与公式参数开头；未重算冻结",
+    "state": "已选晨班：后端预览与冻结快照总额、分店提成投流与公式参数开头；未重算冻结"
+  },
+  {
+    "id": "employer-adjustments-desktop",
+    "route": "/employer/adjustments",
+    "group": "employer",
+    "title": "奖惩记录",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-adjustments-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-adjustments-desktop.jpg",
+    "capturedAt": "2026-12-04T11:37:50.447Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/adjustments",
+    "actualRoute": "/employer/adjustments",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "当月合成奖金记录、汇总、筛选与编辑/作废入口",
+    "state": "当月合成奖金记录、汇总、筛选与编辑/作废入口"
+  },
+  {
+    "id": "employer-wages-desktop",
+    "route": "/employer/wages",
+    "group": "employer",
+    "title": "月度工资结算发放",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-wages-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-wages-desktop.jpg",
+    "capturedAt": "2026-12-04T11:38:13.357Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/wages",
+    "actualRoute": "/employer/wages",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "月度汇总、已公布与未登记发放金额、历史状态未知及员工结算来源待处理；无补差过期样例",
+    "state": "月度汇总、已公布与未登记发放金额、历史状态未知及员工结算来源待处理；无补差过期样例"
+  },
+  {
+    "id": "employer-wages-desktop-statement",
+    "route": "/employer/wages",
+    "group": "employer",
+    "title": "月度工资结算发放",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-wages-desktop-statement.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-wages-desktop-statement.jpg",
+    "capturedAt": "2026-12-04T11:38:24.084Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/wages",
+    "actualRoute": "/employer/wages",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "工资详情补图：未来班次缺材料/快照导致确认禁用；首单已公布与分次发放入口，未登记付款",
+    "state": "工资详情补图：未来班次缺材料/快照导致确认禁用；首单已公布与分次发放入口，未登记付款",
+    "suffix": "statement"
+  },
+  {
+    "id": "employer-daily-ledgers-desktop",
+    "route": "/employer/daily-ledgers",
+    "group": "employer",
+    "title": "每日经营流水",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-daily-ledgers-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-daily-ledgers-desktop.jpg",
+    "capturedAt": "2026-12-04T11:38:35.606Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/daily-ledgers",
+    "actualRoute": "/employer/daily-ledgers",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "日流水表顶部：缺失日期不视为零收入提示、已录入流水金额与参考值",
+    "state": "日流水表顶部：缺失日期不视为零收入提示、已录入流水金额与参考值"
+  },
+  {
+    "id": "employer-daily-ledgers-mobile",
+    "route": "/employer/daily-ledgers",
+    "group": "employer",
+    "title": "每日经营流水",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-daily-ledgers-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-daily-ledgers-mobile.jpg",
+    "capturedAt": "2026-12-04T11:38:36.090Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/daily-ledgers",
+    "actualRoute": "/employer/daily-ledgers",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机日流水顶部：月份门店与视图筛选、缺流水警告、第一张流水卡",
+    "state": "手机日流水顶部：月份门店与视图筛选、缺流水警告、第一张流水卡"
+  },
+  {
+    "id": "employer-expenses-desktop",
+    "route": "/employer/expenses",
+    "group": "employer",
+    "title": "其他收支",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-expenses-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-expenses-desktop.jpg",
+    "capturedAt": "2026-12-04T11:38:45.856Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/expenses",
+    "actualRoute": "/employer/expenses",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "合成其他收入与支出、月度汇总、编辑作废和历史入口",
+    "state": "合成其他收入与支出、月度汇总、编辑作废和历史入口"
+  },
+  {
+    "id": "employer-profit-reports-desktop",
+    "route": "/employer/profit-reports",
+    "group": "employer",
+    "title": "月度年度利润报表",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-profit-reports-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-profit-reports-desktop.jpg",
+    "capturedAt": "2026-12-04T11:38:59.584Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/profit-reports",
+    "actualRoute": "/employer/profit-reports",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "利润页顶部：月度筛选、缺流水与历史未知预警、利润构成；数据未齐不形成完整净利润",
+    "state": "利润页顶部：月度筛选、缺流水与历史未知预警、利润构成；数据未齐不形成完整净利润"
+  },
+  {
+    "id": "employer-profit-reports-mobile",
+    "route": "/employer/profit-reports",
+    "group": "employer",
+    "title": "月度年度利润报表",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-profit-reports-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-profit-reports-mobile.jpg",
+    "capturedAt": "2026-12-04T11:39:00.111Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/profit-reports",
+    "actualRoute": "/employer/profit-reports",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机利润页顶部：月份范围门店筛选及缺流水、历史状态未知警告",
+    "state": "手机利润页顶部：月份范围门店筛选及缺流水、历史状态未知警告"
+  },
+  {
+    "id": "employer-profit-reports-desktop-charts",
+    "route": "/employer/profit-reports",
+    "group": "employer",
+    "title": "月度年度利润报表",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-profit-reports-desktop-charts.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-profit-reports-desktop-charts.jpg",
+    "capturedAt": "2026-12-04T11:39:26.363Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/profit-reports",
+    "actualRoute": "/employer/profit-reports",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "利润图表补图：成本与投流、门店营收与利润；缺失数据留空，部分相邻图表边缘可见",
+    "state": "利润图表补图：成本与投流、门店营收与利润；缺失数据留空，部分相邻图表边缘可见",
+    "suffix": "charts"
+  },
+  {
+    "id": "employer-shops-desktop",
+    "route": "/employer/shops",
+    "group": "employer",
+    "title": "店铺与班次管理",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-shops-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-shops-desktop.jpg",
+    "capturedAt": "2026-12-04T11:39:39.739Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/shops",
+    "actualRoute": "/employer/shops",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "三家合成门店档案：营业/停用状态与编辑、分店参数覆盖入口",
+    "state": "三家合成门店档案：营业/停用状态与编辑、分店参数覆盖入口"
+  },
+  {
+    "id": "employer-shops-desktop-defaults",
+    "route": "/employer/shops",
+    "group": "employer",
+    "title": "店铺与班次管理",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-shops-desktop-defaults.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-shops-desktop-defaults.jpg",
+    "capturedAt": "2026-12-04T11:39:47.993Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/shops?tab=defaults",
+    "actualRoute": "/employer/shops?tab=defaults",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "默认参数深链：4个标准班次时段、全局提成与投流表单；未保存",
+    "state": "默认参数深链：4个标准班次时段、全局提成与投流表单；未保存",
+    "suffix": "defaults"
+  },
+  {
+    "id": "employer-staff-desktop",
+    "route": "/employer/staff",
+    "group": "employer",
+    "title": "员工与店长管理",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-staff-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-staff-desktop.jpg",
+    "capturedAt": "2026-12-04T11:39:57.167Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/staff",
+    "actualRoute": "/employer/staff",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "人员管理：合成员工/店长档案、已通过/待审核/停用状态、专属提成与操作入口",
+    "state": "人员管理：合成员工/店长档案、已通过/待审核/停用状态、专属提成与操作入口"
+  },
+  {
+    "id": "employer-staff-desktop-pending",
+    "route": "/employer/staff",
+    "group": "employer",
+    "title": "员工与店长管理",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-staff-desktop-pending.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-staff-desktop-pending.jpg",
+    "capturedAt": "2026-12-04T11:40:06.110Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/staff?status=pending",
+    "actualRoute": "/employer/staff?status=pending",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "待审核人员深链：状态筛选pending与单条待审核合成员工；未审批",
+    "state": "待审核人员深链：状态筛选pending与单条待审核合成员工；未审批",
+    "suffix": "pending"
+  },
+  {
+    "id": "employer-account-desktop",
+    "route": "/employer/account",
+    "group": "employer",
+    "title": "店长账号设置",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-account-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-account-desktop.jpg",
+    "capturedAt": "2026-12-04T11:40:17.753Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/account",
+    "actualRoute": "/employer/account",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "店长账号资料与空白改密表单；未填写密码或提交",
+    "state": "店长账号资料与空白改密表单；未填写密码或提交"
+  },
+  {
+    "id": "employer-import-desktop",
+    "route": "/employer/import",
+    "group": "employer",
+    "title": "旧版迁移与手工补录",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-import-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-import-desktop.jpg",
+    "capturedAt": "2026-12-04T11:40:26.800Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/import",
+    "actualRoute": "/employer/import",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "旧JSON上传预览入口与一条合成手工历史输入：已录入但完成/公布/付款未知；未导入",
+    "state": "旧JSON上传预览入口与一条合成手工历史输入：已录入但完成/公布/付款未知；未导入"
+  },
+  {
+    "id": "employer-backups-desktop",
+    "route": "/employer/backups",
+    "group": "employer",
+    "title": "数据备份与完整性诊断",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-backups-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-backups-desktop.jpg",
+    "capturedAt": "2026-12-04T11:40:36.369Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/backups",
+    "actualRoute": "/employer/backups",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "备份页顶部：容量正常、异地与通知未配置、尚无成功备份及创建备份入口",
+    "state": "备份页顶部：容量正常、异地与通知未配置、尚无成功备份及创建备份入口"
+  },
+  {
+    "id": "employer-backups-mobile",
+    "route": "/employer/backups",
+    "group": "employer",
+    "title": "数据备份与完整性诊断",
+    "device": "mobile",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "width": 375,
+    "height": 812,
+    "imagePixels": {
+      "width": 375,
+      "height": 812
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-backups-mobile.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-backups-mobile.jpg",
+    "capturedAt": "2026-12-04T11:40:36.820Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/backups",
+    "actualRoute": "/employer/backups",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "手机备份状态：容量、异地未配置、无成功备份与可恢复时点、创建备份区开头",
+    "state": "手机备份状态：容量、异地未配置、无成功备份与可恢复时点、创建备份区开头"
+  },
+  {
+    "id": "employer-backups-desktop-restore-entry",
+    "route": "/employer/backups",
+    "group": "employer",
+    "title": "数据备份与完整性诊断",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-backups-desktop-restore-entry.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-backups-desktop-restore-entry.jpg",
+    "capturedAt": "2026-12-04T11:40:46.691Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/backups",
+    "actualRoute": "/employer/backups",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "恢复入口补图：尚无备份任务、ZIP选择与禁用的上传校验按钮、只读诊断入口；未预检或恢复",
+    "state": "恢复入口补图：尚无备份任务、ZIP选择与禁用的上传校验按钮、只读诊断入口；未预检或恢复",
+    "suffix": "restore-entry"
+  },
+  {
+    "id": "employer-audit-logs-desktop",
+    "route": "/employer/audit-logs",
+    "group": "employer",
+    "title": "操作审计日志",
+    "device": "desktop",
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "width": 1425,
+    "height": 891,
+    "imagePixels": {
+      "width": 1425,
+      "height": 891
+    },
+    "imagePath": ".local/m55-handoff/screenshots/employer-audit-logs-desktop.jpg",
+    "path": ".local/m55-handoff/screenshots/employer-audit-logs-desktop.jpg",
+    "capturedAt": "2026-12-04T11:41:15.233Z",
+    "capturedAtSource": "capture-event",
+    "actualUrl": "http://127.0.0.1:5173/employer/audit-logs",
+    "actualRoute": "/employer/audit-logs",
+    "sourceStage": "M5.5",
+    "dataKind": "synthetic",
+    "displayState": "操作审计筛选与合成账号登录/退出记录，业务快照查看入口；未展开敏感内容",
+    "state": "操作审计筛选与合成账号登录/退出记录，业务快照查看入口；未展开敏感内容"
+  }
+]

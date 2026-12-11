@@ -1,0 +1,256 @@
+/* Compact, readable typography for employee screens and their portalled controls. */
+body[data-paydesk-theme="employee"],
+.paydesk-theme.pd-employee-shell {
+  --pd-font-ui: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --pd-text-title: 30px;
+  --pd-text-card: 20px;
+  --pd-text-section: 18px;
+  --pd-text-body: 16px;
+  --pd-text-shift: 13px;
+  --pd-text-small: 14px;
+  --pd-text-metric: 20px;
+  --pd-weight-regular: 400;
+  --pd-weight-medium: 500;
+  --pd-weight-semibold: 600;
+  --pd-weight-bold: 700;
+  --pd-leading-title: 42px;
+  --pd-leading-card: 28px;
+  --pd-leading-body: 1.5;
+  --pd-leading-table: 1.38;
+  --pd-leading-small: 21px;
+  --pd-ink: #200936;
+  --pd-body: #493953;
+  --pd-muted: #6f5e7b;
+  --pd-text-purple: #6423c6;
+  --pd-text-green: #206b52;
+  font-family: var(--pd-font-ui);
+  font-size: var(--pd-text-body);
+  font-weight: var(--pd-weight-regular);
+  line-height: var(--pd-leading-body);
+}
+
+.pd-employee-shell .pd-page-title {
+  font-size: var(--pd-text-title);
+  font-weight: var(--pd-weight-bold);
+  line-height: var(--pd-leading-title);
+  letter-spacing: 0;
+}
+.pd-employee-shell .pd-sidebar .pd-brand,
+.pd-employee-shell .pd-sidebar-brand::after {
+  font-family: var(--pd-font-ui);
+  font-weight: var(--pd-weight-semibold);
+}
+.pd-employee-shell .pd-nav-item {
+  gap: 12px;
+  font-size: 16px;
+  font-weight: var(--pd-weight-medium);
+  line-height: 24px;
+}
+.pd-employee-shell .pd-nav-item.is-active {
+  font-weight: var(--pd-weight-semibold);
+}
+.pd-employee-shell .pd-nav-item :is(img, svg) {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  object-fit: contain;
+}
+.pd-employee-shell .pd-nav-item > span {
+  min-width: 0;
+}
+
+.pd-type-card-title {
+  font-size: var(--pd-text-card);
+  font-weight: var(--pd-weight-bold);
+  line-height: var(--pd-leading-card);
+  color: var(--pd-ink);
+}
+.pd-type-section-title {
+  font-size: var(--pd-text-section);
+  font-weight: var(--pd-weight-semibold);
+  line-height: 24px;
+  color: var(--pd-ink);
+}
+.pd-type-body {
+  font-size: var(--pd-text-body);
+  font-weight: var(--pd-weight-regular);
+  line-height: var(--pd-leading-body);
+}
+.pd-type-label {
+  font-size: var(--pd-text-body);
+  font-weight: var(--pd-weight-medium);
+  line-height: var(--pd-leading-body);
+  color: var(--pd-ink);
+}
+.pd-type-secondary {
+  font-size: var(--pd-text-small);
+  font-weight: var(--pd-weight-regular);
+  line-height: var(--pd-leading-small);
+  color: var(--pd-muted);
+}
+.pd-type-shift {
+  font-size: var(--pd-text-shift);
+  font-weight: var(--pd-weight-medium);
+  line-height: var(--pd-leading-table);
+}
+.pd-type-metric {
+  font-size: var(--pd-text-metric);
+  font-weight: var(--pd-weight-semibold);
+  line-height: 28px;
+  color: var(--pd-text-purple);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pd-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-scheduling-page {
+  font-size: var(--pd-text-body);
+  line-height: var(--pd-leading-body);
+  color: var(--pd-body);
+}
+.pd-scheduling-page :is(button, [role="combobox"], [role="tab"]) {
+  font-size: var(--pd-text-body);
+  font-weight: var(--pd-weight-medium);
+}
+.pd-grab-countdown {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #f2eafd;
+  color: var(--pd-text-purple);
+  white-space: nowrap;
+}
+.pd-grab-countdown img {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+}
+.pd-grab-round {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.pd-grab-round-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.pd-grab-round-quota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-top: auto;
+}
+.pd-grab-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.pd-grab-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 16px;
+  min-width: 0;
+  margin-left: auto;
+}
+.pd-grab-submit > button {
+  min-height: 40px;
+  flex-shrink: 0;
+}
+.pd-grab-submit > button:disabled {
+  background: #ede8f3 !important;
+  color: #6f5e7b !important;
+  opacity: 1;
+}
+
+.pd-week-timeline {
+  font-variant-numeric: tabular-nums;
+  --pd-timeline-lane: 54px;
+  --pd-timeline-card: 46px;
+}
+.pd-week-timeline.is-compact {
+  --pd-timeline-lane: 52px;
+  --pd-timeline-card: 44px;
+}
+.pd-timeline-grid {
+  min-width: 1120px;
+}
+.pd-timeline-date-column {
+  width: 136px;
+  flex: 0 0 136px;
+}
+.pd-timeline-hours {
+  min-height: 36px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--pd-muted);
+}
+.pd-timeline-date {
+  font-size: 12px;
+  font-weight: var(--pd-weight-regular);
+  line-height: 18px;
+  white-space: nowrap;
+}
+.pd-timeline-weekday {
+  font-size: 12px;
+  font-weight: var(--pd-weight-medium);
+  line-height: 18px;
+}
+.pd-week-timeline .pd-timeline-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-weight: var(--pd-weight-regular);
+}
+.pd-timeline-card-title {
+  display: block;
+  width: 100%;
+  font-size: var(--pd-text-shift);
+  font-weight: var(--pd-weight-medium);
+  line-height: 18px;
+}
+.pd-timeline-card-subtitle {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  font-weight: var(--pd-weight-regular);
+  line-height: 17px;
+}
+.pd-timeline-card[aria-pressed="true"] .pd-timeline-card-title {
+  padding-right: 14px;
+}
+.pd-timeline-selected-icon {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 767px) {
+  .pd-scheduling-page > .pd-card,
+  .pd-scheduling-page > section.pd-card {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .pd-grab-submit {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pd-grab-submit > .pd-type-secondary {
+    flex: 1 1 160px;
+  }
+}

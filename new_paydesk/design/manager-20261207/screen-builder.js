@@ -1,0 +1,31 @@
+await Promise.all(['Regular','Medium','Bold'].map(style=>figma.loadFontAsync({family:'Noto Sans SC',style})));
+const vars={"nav/bg":"VariableID:8:18","nav/active":"VariableID:8:19","nav/hover":"VariableID:8:20","nav/text":"VariableID:8:21","nav/muted":"VariableID:8:22","nav/divider":"VariableID:8:23","surface/default":"VariableID:8:24","surface/canvas":"VariableID:8:25","surface/tint":"VariableID:8:26","text/primary":"VariableID:8:27","text/body":"VariableID:8:28","text/muted":"VariableID:8:29","text/inverse":"VariableID:8:30","brand/primary":"VariableID:8:31","border/default":"VariableID:8:32","space/4":"VariableID:8:33","space/8":"VariableID:8:34","space/12":"VariableID:8:35","space/16":"VariableID:8:36","space/20":"VariableID:8:37","space/24":"VariableID:8:38","space/32":"VariableID:8:39","space/40":"VariableID:8:40","radius/8":"VariableID:8:41","radius/12":"VariableID:8:42","radius/16":"VariableID:8:43","size/expanded":"VariableID:8:44","size/collapsed":"VariableID:8:45","size/item":"VariableID:8:46"};const styles={"Title":"S:270cd12b9f5253d2dade53bca02f765fcc9873b0,","Section":"S:0da0a8eb59ba7ebbb1dd14775a9d4a6dbd0f2457,","Body":"S:5b00ee7bac8fb554524a476a75955753ec16ad19,","Nav":"S:174e25e360b566c0a93268bb3c3cc1f9bb997633,","Small":"S:3f8a76f16ba5316896ab1a3e4bdb7bbae73ae293,","Label":"S:0b0459eca74c1ea2bc7da83457de3d9616f16ee0,"};const V=n=>$fig.getVar(vars[n]);const P=n=>[{type:'SOLID',color:V(n)}];const T=(s,style='Body',color='text/primary',extra={})=>$fig.text({characters:s,textStyle:$fig.getStyle(styles[style]),fills:P(color),...extra});const pad=n=>({paddingTop:V('space/'+n),paddingBottom:V('space/'+n),paddingLeft:V('space/'+n),paddingRight:V('space/'+n)});const H=(name,children,extra={})=>$fig.autoLayout({name,layoutMode:'HORIZONTAL',itemSpacing:V('space/16'),counterAxisAlignItems:'CENTER',fills:[],...extra},children);const L=(name,children,extra={})=>$fig.autoLayout({name,layoutMode:'VERTICAL',itemSpacing:V('space/16'),fills:[],...extra},children);
+const UI={"primary":"33:22","secondary":"33:24","link":"33:26","filter":"33:28","badge":"33:32","tab":"33:34","tabActive":"33:36","stat":"33:38","row3":"33:42","head3":"33:46","row4":"33:50","head4":"33:55","row5":"33:60","head5":"33:66","row6":"33:72","head6":"33:79","list":"33:86","field":"33:91","day":"33:95","phase":"33:103","message":"33:108","note":"33:111"};
+const I=(key,props={},extra={})=>$fig.instance(UI[key],{props,...extra});
+const btn=(s,primary=false)=>I(primary?'primary':'secondary',{Label:s});
+const link=s=>I('link',{Label:s});
+const badge=s=>I('badge',{Label:s});
+const filter=(s,w=168)=>I('filter',{Label:s},{width:w});
+const notice=(s,w=1136)=>I('note',{Label:s},{width:w});
+const stat=(label,value,meta,w=272)=>I('stat',{Label:label,Value:value,Meta:meta},{width:w});
+const list=(title,meta,action='查看',w=500)=>I('list',{Title:title,Meta:meta,Action:action},{width:w});
+const field=(label,value,w=440)=>I('field',{Label:label,Value:value},{width:w});
+const tabs=(a)=>H('页内标签',a.map((s,i)=>I(i?'tab':'tabActive',{Label:s})),{itemSpacing:V('space/8')});
+function panel(title,children,w=1136,action=null){return L(title,[H('区块标题',[T(title,'Section'),...(action?[link(action)]:[])],{width:w-48,layoutSizingHorizontal:'FIXED',primaryAxisAlignItems:'SPACE_BETWEEN'}),...children],{width:w,layoutSizingHorizontal:'FIXED',...pad(24),fills:P('surface/default'),cornerRadius:V('radius/16'),strokes:P('border/default'),strokeWeight:1});}
+function table(headers,rows,w=1088){const n=headers.length;return L('明细表',[I('head'+n,Object.fromEntries(headers.map((s,i)=>['C'+i,s])),{width:w}),...rows.map(row=>I('row'+n,Object.fromEntries(row.map((s,i)=>['C'+i,s])),{width:w}))],{width:w,layoutSizingHorizontal:'FIXED',itemSpacing:0});}
+function summary(cards){return H('数据概览',cards.map(c=>stat(c[0],c[1],c[2],(1136-(cards.length-1)*16)/cards.length)));}
+function two(left,right){return H('双栏内容',[left,right],{counterAxisAlignItems:'MIN',itemSpacing:V('space/24')});}
+async function finish(spec,sections){
+const page=await figma.getNodeByIdAsync(spec.pageId);await figma.setCurrentPageAsync(page);
+const side=$fig.instance('13:2',{name:'Sidebar · '+spec.title,props:{Mode:'Expanded',Group:spec.group},height:1000});
+const head=L('页面标题',[H('标题与操作',[T(spec.title,'Title'),...(spec.actions?.length?[H('主要操作',spec.actions.map((s,i)=>btn(s,i===(spec.actions.length-1))))]:[])],{width:1136,layoutSizingHorizontal:'FIXED',primaryAxisAlignItems:'SPACE_BETWEEN'}),T(spec.sub,'Small','text/muted',{width:1136,textAutoResize:'HEIGHT'})],{itemSpacing:V('space/8')});
+const main=L('主内容',[H('位置与身份',[T('店长工作台 / '+spec.title,'Small','text/muted'),T('全部门店 · 林店长','Small','text/body')],{width:1136,layoutSizingHorizontal:'FIXED',primaryAxisAlignItems:'SPACE_BETWEEN'}),head,...sections],{width:1200,height:1000,layoutSizingHorizontal:'FIXED',layoutSizingVertical:'FIXED',...pad(32),itemSpacing:V('space/24'),fills:P('surface/canvas'),clipsContent:true});
+const frame=H(spec.title+' · 简版 01',[side,main],{width:1440,height:1000,layoutSizingHorizontal:'FIXED',layoutSizingVertical:'FIXED',itemSpacing:0,counterAxisAlignItems:'MIN',fills:P('surface/canvas'),clipsContent:true});
+const note=T('简版设计 · 合成示例数据 · '+spec.route+'\n'+spec.rule,'Small','text/muted',{x:0,y:1040,width:1440,textAutoResize:'HEIGHT'});$fig.get(spec.pageId).append(frame,note);
+await $fig.done();
+const nav=side.node.children.find(n=>n.name==='导航滚动区');const home=nav.children.find(n=>n.name==='home');$fig.get(home.id).set({props:{State:spec.slug===''?'Active':'Default'}});
+const bottom=side.node.children.find(n=>n.name==='账号与退出');const account=bottom.children.find(n=>n.name==='account');$fig.get(account.id).set({props:{State:spec.slug==='account'?'Active':'Default'}});
+if(spec.group!=='none'){const section=nav.children.find(n=>n.name==='section/'+spec.group);const leaves=section.children.find(n=>n.name==='children/'+spec.group);if(leaves)for(const leaf of leaves.children){if(leaf.type==='INSTANCE')$fig.get(leaf.id).set({props:{State:leaf.name==='route'+spec.route?'Active':'Default'}});}}
+await $fig.done();return {pageId:spec.pageId,frameId:frame.node.id,sidebarId:side.node.id,noteId:note.node.id,mainId:main.node.id,route:spec.route,title:spec.title,contentBottom:Math.max(...main.node.children.map(n=>n.y+n.height)),height:frame.node.height};
+}
+

@@ -1,0 +1,1455 @@
+{
+  "schemaVersion": 1,
+  "purpose": "M5.5既有真实截图候选索引",
+  "newCaptures": 0,
+  "source": "已有M4/M5验收证据，只读整理，未修改原图",
+  "summary": {
+    "totalRoutes": 31,
+    "coveredRoutes": 14,
+    "missingRoutes": 17,
+    "screenshots": 28,
+    "m4": 16,
+    "m5": 12,
+    "synthetic": 17,
+    "internalOnly": 11
+  },
+  "screenshots": [
+    {
+      "id": "m4-05-cross-shop-reviews-complete",
+      "route": "/employer/reviews",
+      "group": "employer",
+      "title": "店长核对工作台：跨店核对完成",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 2426,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/05-cross-shop-reviews-complete.jpg",
+      "capturedAt": "2026-12-03T11:05:37.5835858Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成两店核对就绪，长页",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-42-mobile-proof",
+      "route": "/employer/reviews",
+      "group": "employer",
+      "title": "手机凭证查看弹窗",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/42-mobile-proof.jpg",
+      "capturedAt": "2026-12-03T11:32:26.1577024Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "凭证放大层",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-13-formula-versions",
+      "route": "/employer/formulas",
+      "group": "employer",
+      "title": "公式版本与默认状态",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 1422,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/13-formula-versions.jpg",
+      "capturedAt": "2026-12-03T11:09:37.856165Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成公式版本列表，长页",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-43-mobile-formulas",
+      "route": "/employer/formulas",
+      "group": "employer",
+      "title": "手机公式列表",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/43-mobile-formulas.jpg",
+      "capturedAt": "2026-12-03T11:32:35.8086692Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "公式列表与操作入口",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-14-payroll-1360-frozen",
+      "route": "/employer/payroll",
+      "group": "employer",
+      "title": "工资核算草稿与跨店冻结快照",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 2351,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/14-payroll-1360-frozen.jpg",
+      "capturedAt": "2026-12-03T11:10:48.7291164Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成跨店1360冻结结果，长页",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-46-mobile-payroll",
+      "route": "/employer/payroll",
+      "group": "employer",
+      "title": "手机工资核算草稿",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/46-mobile-payroll.jpg",
+      "capturedAt": "2026-12-03T11:33:49.7331625Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成班次工资与冻结状态",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-16-weekly-wage-display",
+      "route": "/employer/schedules",
+      "group": "employer",
+      "title": "全员排班周表",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/16-weekly-wage-display.jpg",
+      "capturedAt": "2026-12-03T11:11:13.1425265Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成排班、打卡与工资投影",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-25-adjustment-voided",
+      "route": "/employer/adjustments",
+      "group": "employer",
+      "title": "奖惩记录与已作废状态",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/25-adjustment-voided.jpg",
+      "capturedAt": "2026-12-03T11:15:45.5466942Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成200奖金作废记录",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-36-mobile-adjustments",
+      "route": "/employer/adjustments",
+      "group": "employer",
+      "title": "手机奖惩列表",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 1360,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/36-mobile-adjustments.jpg",
+      "capturedAt": "2026-12-03T11:29:45.2173236Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成奖惩记录，长页",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-37-mobile-continuous-form",
+      "route": "/employer/adjustments",
+      "group": "employer",
+      "title": "手机奖惩表单草稿",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/37-mobile-continuous-form.jpg",
+      "capturedAt": "2026-12-03T11:29:57.045011Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "未提交表单，金额和原因输入保留",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-38-mobile-manager-navigation",
+      "route": "/employer/adjustments",
+      "group": "employer",
+      "title": "手机店长导航抽屉",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/38-mobile-manager-navigation.jpg",
+      "capturedAt": "2026-12-03T11:30:37.1041542Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "奖惩页打开导航；M5在当时尚为导航占位标签",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-18-original-1000-published",
+      "route": "/employer/wages",
+      "group": "employer",
+      "title": "月度工资公布状态",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 1518,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/18-original-1000-published.jpg",
+      "capturedAt": "2026-12-03T11:12:01.2196424Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成1000首单已公布，长页",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-40-mobile-frozen-confirmation",
+      "route": "/employer/wages",
+      "group": "employer",
+      "title": "手机月结确认弹窗",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/40-mobile-frozen-confirmation.jpg",
+      "capturedAt": "2026-12-03T11:31:19.9149536Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "固定金额确认弹窗，仅查看后取消",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-48-mobile-employee-950",
+      "route": "/employee/wages",
+      "group": "employee",
+      "title": "手机员工月度工资",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 390,
+      "height": 844,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/48-mobile-employee-950.jpg",
+      "capturedAt": "2026-12-03T11:34:41.1527923Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成950已公布工资汇总",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-50-desktop-employee-950",
+      "route": "/employee/wages",
+      "group": "employee",
+      "title": "员工月度工资",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/50-desktop-employee-950.jpg",
+      "capturedAt": "2026-12-03T11:34:58.0217196Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "合成950已公布工资汇总",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m4-49-employee-manager-route-blocked",
+      "route": "/employee",
+      "group": "employee",
+      "title": "手机员工首页",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/49-employee-manager-route-blocked.jpg",
+      "capturedAt": "2026-12-03T11:34:48.5178679Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M4",
+      "displayState": "员工首页，开放计划和调班待办空态",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "M4报告明确全部为合成验收数据；截图可能仍显示当时M5导航占位标签，不能据此代表M5当前导航启用状态。"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m4-r5-20261203T101124Z-54e202/browser/screenshot-manifest.json"
+    },
+    {
+      "id": "m5-06-october-historical-calendar",
+      "route": "/employer/daily-ledgers",
+      "group": "employer",
+      "title": "历史经营流水月历",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/06-october-historical-calendar.jpg",
+      "capturedAt": "2026-12-04T06:03:17.695894Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "真实旧账10月日历及金额卡片",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "真实店名及历史经营金额",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "real-history",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-12-mobile-ledger-year-calendar",
+      "route": "/employer/daily-ledgers",
+      "group": "employer",
+      "title": "手机经营流水年历",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/12-mobile-ledger-year-calendar.jpg",
+      "capturedAt": "2026-12-04T06:12:23.1589687Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "全年日历顶部未录月份；本图不是全年的完整画面",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "基于真实历史数据的日历覆盖状态",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "real-history",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-08-other-expense-created",
+      "route": "/employer/expenses",
+      "group": "employer",
+      "title": "其他收支",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/08-other-expense-created.jpg",
+      "capturedAt": "2026-12-04T06:07:05.0820113Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "真实店名下的12.34合成测试支出",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "真实店名与合成测试金额混合",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-13-mobile-other-expense",
+      "route": "/employer/expenses",
+      "group": "employer",
+      "title": "手机其他收支",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 390,
+      "height": 844,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/13-mobile-other-expense.jpg",
+      "capturedAt": "2026-12-04T06:12:41.3432108Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "12.34测试支出卡片",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "真实店名与合成测试金额混合",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-22-restored-new-accounting-values",
+      "route": "/employer/profit-reports",
+      "group": "employer",
+      "title": "利润明细与数据不完整提示",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/22-restored-new-accounting-values.jpg",
+      "capturedAt": "2026-12-04T06:21:22.4504953Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "合成新账与旧历史工资混合；恢复后任务状态告警",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "含真实历史工资衍生汇总和合成新账",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-14-mobile-profit",
+      "route": "/employer/profit-reports",
+      "group": "employer",
+      "title": "手机利润报表",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/14-mobile-profit.jpg",
+      "capturedAt": "2026-12-04T06:12:59.9751892Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "缺失数据及历史工资未知提示",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "含真实历史工资衍生汇总和合成新账",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-23-restored-import-committed",
+      "route": "/employer/import",
+      "group": "employer",
+      "title": "历史迁移已导入批次",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/23-restored-import-committed.jpg",
+      "capturedAt": "2026-12-04T06:21:48.1275161Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "真实旧JSON批次已导入，无密码回执",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "真实备份文件名、规模、日期范围",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "real-history",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-15-mobile-seven-module-form",
+      "route": "/employer/import",
+      "group": "employer",
+      "title": "手机历史修订表单",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/15-mobile-seven-module-form.jpg",
+      "capturedAt": "2026-12-04T06:13:22.9262398Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "七模块修订表单顶部，未再次提交",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "含真实员工姓名、店名和历史公式；内部资料，不上传Figma",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "real-history",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-17-backup-created-diagnostic-passed",
+      "route": "/employer/backups",
+      "group": "employer",
+      "title": "完整备份成功状态",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/17-backup-created-diagnostic-passed.jpg",
+      "capturedAt": "2026-12-04T06:14:15.9285028Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "备份创建卡片、大小和未配置异地状态；页面中段",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "备份基于含真实旧账的独立验收库，仅显示元数据",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-16-mobile-backup-unconfigured",
+      "route": "/employer/backups",
+      "group": "employer",
+      "title": "手机备份与容量状态",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "width": 375,
+      "height": 812,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/16-mobile-backup-unconfigured.jpg",
+      "capturedAt": "2026-12-04T06:13:46.975965Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "异地及通知未配置、容量正常",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "含真实主机容量与验收库状态元数据",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-19-restore-preflight-passed",
+      "route": "/employer/backups",
+      "group": "employer",
+      "title": "预检后备份页上半部（预检区未入画）",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/19-restore-preflight-passed.jpg",
+      "capturedAt": "2026-12-04T06:20:03.6495918Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "预检后页面上半部，仅见备份创建/完整包区域；恢复预检区未入画，不能作为预检卡片视觉参考",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "含真实旧账验收包的快照时间、文件与表数量",
+        "内部资料：未经用户/总控选择，不嵌入外发资料、不上传Figma。",
+        "总控本地读图核实：恢复预检卡片未入画，文件名不代表截图包含预检结果。"
+      ],
+      "dataKind": "mixed",
+      "internalOnly": true,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    },
+    {
+      "id": "m5-25-restored-snapshot-after-account-absent",
+      "route": "/employer/staff",
+      "group": "employer",
+      "title": "人员筛选空态",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1425,
+      "height": 891,
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/25-restored-snapshot-after-account-absent.jpg",
+      "capturedAt": "2026-12-04T06:22:38.4642647Z",
+      "capturedAtSource": "file-last-write-time-utc",
+      "sourceStage": "M5",
+      "displayState": "合成测试员工搜索无结果；恢复后备份任务告警",
+      "notes": [
+        "既有验收截图，不是M5.5本轮新拍；原图未修改。",
+        "capturedAt取原文件LastWriteTimeUtc，属于文件时间依据，不伪造精确拍摄事件时间。",
+        "viewport来自原验收DOM测量/报告；width、height为原始JPEG像素，长页或工具输出尺寸可能不同。",
+        "可见画面仅测试店长/合成员工与空态；底层库曾含真实旧账"
+      ],
+      "dataKind": "synthetic",
+      "internalOnly": false,
+      "selectedForMainPackage": false,
+      "sourceManifest": ".local/m5-browser/run-20261204T052550Z/evidence-index.json"
+    }
+  ],
+  "coverage": [
+    {
+      "route": "/setup",
+      "group": "auth",
+      "title": "首次初始化",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/login",
+      "group": "auth",
+      "title": "账号登录",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/register",
+      "group": "auth",
+      "title": "新员工注册",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/account-status",
+      "group": "auth",
+      "title": "账号审核状态",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee",
+      "group": "employee",
+      "title": "员工首页",
+      "status": "existing-only",
+      "screenshotCount": 1,
+      "desktopCount": 0,
+      "mobileCount": 1,
+      "imageIds": [
+        "m4-49-employee-manager-route-blocked"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employee/grab",
+      "group": "employee",
+      "title": "三轮抢班中心",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/schedules",
+      "group": "employee",
+      "title": "我的排班与调班",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/work",
+      "group": "employee",
+      "title": "当班工作台",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/chat",
+      "group": "employee",
+      "title": "分店业务群聊",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/wages",
+      "group": "employee",
+      "title": "我的月度工资",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m4-48-mobile-employee-950",
+        "m4-50-desktop-employee-950"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employee/account",
+      "group": "employee",
+      "title": "员工账号设置",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer",
+      "group": "employer",
+      "title": "老板总览首页",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/schedules",
+      "group": "employer",
+      "title": "实时查班与排班周表",
+      "status": "existing-only",
+      "screenshotCount": 1,
+      "desktopCount": 1,
+      "mobileCount": 0,
+      "imageIds": [
+        "m4-16-weekly-wage-display"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/grab-plans",
+      "group": "employer",
+      "title": "三轮抢班管理",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/shift-changes",
+      "group": "employer",
+      "title": "退转换班记录",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/handoff",
+      "group": "employer",
+      "title": "当班记录全店查阅",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/chat",
+      "group": "employer",
+      "title": "店长分店群聊",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/reviews",
+      "group": "employer",
+      "title": "店长核对工作台",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m4-05-cross-shop-reviews-complete",
+        "m4-42-mobile-proof"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/formulas",
+      "group": "employer",
+      "title": "自定义计算公式",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m4-13-formula-versions",
+        "m4-43-mobile-formulas"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/payroll",
+      "group": "employer",
+      "title": "工资核算草稿",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m4-14-payroll-1360-frozen",
+        "m4-46-mobile-payroll"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/adjustments",
+      "group": "employer",
+      "title": "奖惩记录",
+      "status": "existing-only",
+      "screenshotCount": 4,
+      "desktopCount": 1,
+      "mobileCount": 3,
+      "imageIds": [
+        "m4-25-adjustment-voided",
+        "m4-36-mobile-adjustments",
+        "m4-37-mobile-continuous-form",
+        "m4-38-mobile-manager-navigation"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/wages",
+      "group": "employer",
+      "title": "月度工资结算发放",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m4-18-original-1000-published",
+        "m4-40-mobile-frozen-confirmation"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/daily-ledgers",
+      "group": "employer",
+      "title": "每日经营流水",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m5-06-october-historical-calendar",
+        "m5-12-mobile-ledger-year-calendar"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/expenses",
+      "group": "employer",
+      "title": "其他收支",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m5-08-other-expense-created",
+        "m5-13-mobile-other-expense"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/profit-reports",
+      "group": "employer",
+      "title": "月度年度利润报表",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m5-22-restored-new-accounting-values",
+        "m5-14-mobile-profit"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/shops",
+      "group": "employer",
+      "title": "店铺与班次管理",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/staff",
+      "group": "employer",
+      "title": "员工与店长管理",
+      "status": "existing-only",
+      "screenshotCount": 1,
+      "desktopCount": 1,
+      "mobileCount": 0,
+      "imageIds": [
+        "m5-25-restored-snapshot-after-account-absent"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/account",
+      "group": "employer",
+      "title": "店长账号设置",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/import",
+      "group": "employer",
+      "title": "旧版迁移与手工补录",
+      "status": "existing-only",
+      "screenshotCount": 2,
+      "desktopCount": 1,
+      "mobileCount": 1,
+      "imageIds": [
+        "m5-23-restored-import-committed",
+        "m5-15-mobile-seven-module-form"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/backups",
+      "group": "employer",
+      "title": "数据备份与完整性诊断",
+      "status": "existing-only",
+      "screenshotCount": 3,
+      "desktopCount": 2,
+      "mobileCount": 1,
+      "imageIds": [
+        "m5-17-backup-created-diagnostic-passed",
+        "m5-16-mobile-backup-unconfigured",
+        "m5-19-restore-preflight-passed"
+      ],
+      "reason": "只有M4/M5既有验收图，非本轮新拍"
+    },
+    {
+      "route": "/employer/audit-logs",
+      "group": "employer",
+      "title": "操作审计日志",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    }
+  ],
+  "missing": [
+    {
+      "route": "/setup",
+      "group": "auth",
+      "title": "首次初始化",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/login",
+      "group": "auth",
+      "title": "账号登录",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/register",
+      "group": "auth",
+      "title": "新员工注册",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/account-status",
+      "group": "auth",
+      "title": "账号审核状态",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/grab",
+      "group": "employee",
+      "title": "三轮抢班中心",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/schedules",
+      "group": "employee",
+      "title": "我的排班与调班",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/work",
+      "group": "employee",
+      "title": "当班工作台",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/chat",
+      "group": "employee",
+      "title": "分店业务群聊",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employee/account",
+      "group": "employee",
+      "title": "员工账号设置",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer",
+      "group": "employer",
+      "title": "老板总览首页",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/grab-plans",
+      "group": "employer",
+      "title": "三轮抢班管理",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/shift-changes",
+      "group": "employer",
+      "title": "退转换班记录",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/handoff",
+      "group": "employer",
+      "title": "当班记录全店查阅",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/chat",
+      "group": "employer",
+      "title": "店长分店群聊",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/shops",
+      "group": "employer",
+      "title": "店铺与班次管理",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/account",
+      "group": "employer",
+      "title": "店长账号设置",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    },
+    {
+      "route": "/employer/audit-logs",
+      "group": "employer",
+      "title": "操作审计日志",
+      "status": "missing",
+      "screenshotCount": 0,
+      "desktopCount": 0,
+      "mobileCount": 0,
+      "imageIds": [
+        null
+      ],
+      "reason": "所查两套既有证据没有合适且可安全采用的页面图；当前浏览器连接中断，未补拍"
+    }
+  ],
+  "exclusions": [
+    {
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/19-new-tab-bootstrap-error.jpg",
+      "reason": "历史工具/初始化故障大视口图，不作为页面设计资料"
+    },
+    {
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/39-tool-thumbnail-not-layout-evidence.jpg",
+      "reason": "工具故障缩略图"
+    },
+    {
+      "imagePath": ".local/m4-r5-20261203T101124Z-54e202/browser/41-tool-thumbnail-not-layout-evidence.jpg",
+      "reason": "工具故障缩略图"
+    },
+    {
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/03-import-committed.jpg",
+      "reason": "含新增账号密码回执区域，按任务要求排除，即使密码掩码也不使用"
+    },
+    {
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/20-restore-ended-session.jpg",
+      "reason": "本轮本地读图确认含自动填充姓名及密码掩码；不采用用户名密码填写登录图"
+    },
+    {
+      "imagePath": ".local/m5-browser/run-20261204T052550Z/screenshots/01-desktop-import-empty.jpg",
+      "reason": "异常窄截图，不优先作为页面设计资料；采用23已导入状态替代"
+    }
+  ],
+  "packageDecision": "全部仅候选，是否嵌入主包由用户/总控决定；内部资料不上传Figma。"
+}

@@ -1,0 +1,21 @@
+你担任PayDesk总控。项目根目录D:\Agent_project\chatgpt\PayDesk\new_paydesk。
+
+先依次完整阅读docs/01-PRD产品需求文档.md、02-系统设计方案与实施方法.md、03-项目交接与续跑总控手册.md，再只读git log --oneline --decorate -n 5和git status --short。
+
+M1～M5已完成，m5-verified指向dd77378，m4-verified指向bffa0c7。后续资料提交领先标签正常，不回退、不重做旧阶段。M5.5页面截图与接口资料已补齐，Figma、React改版及M6部署均未实施。
+
+本轮31个桌面页面（DOM1440×900）和10个手机重点页面（DOM390×844）全部补拍，另8张关键区域/深链接补图，共49张、31路由。新图位于.local/m55-handoff/screenshots/，screenshots.json为原始清单；docs/m55/screenshot-index.json记录新图及另列的旧28图历史索引。DOM视口、JPEG实际像素、拍摄事件时间和状态分别记录。
+
+交付入口为根目录PayDesk-M55-Design-Pack.html，.local/m55-handoff/保留同内容副本。HTML仅内嵌新合成截图、样式和脚本；登录4页、员工7页、店长20页，先截图后用途/操作结果/动线/状态/接口。结构校验通过，详见.orchestration/reviews/M55-design-pack-delivery.md。最后的真实file://浏览被工具URL协议策略明确拒绝且禁止绕过，中文/导航/放大/笔记往返未能实测，不得改写为验收通过；本机用户可直接双击文件阅读。不要把旧窗口的新截图0张或运行环境供给故障当成当前状态。
+
+继续读docs/05-M5.5界面设计交接包.md、docs/06-M5.5逐页设计工作表.md及docs04接口索引。用户已确定先看全站页面与动线，再决定Figma。拿到用户审阅意见后再确定页面优先级、保留/合并/调整哪些导航，并按确认范围做Figma；不要自行启动React重构或正式部署。按钮跳转、自动分流、业务顺序和设计建议分别说明；保留tab=changes、tab=defaults、status=pending三个深链接语义。
+
+HTML笔记保留v1导入导出格式及原页面键，新增待确认问题；移动文件或浏览器暂存不可用时，通过导出JSON和导入恢复。Markdown工作表人工区会被生成器保留；HTML笔记不会自动写回Markdown。
+
+严格执行团队分工矩阵。总控负责需求、派任务、审差异、交接、验收和本地提交，不手写业务代码。后端只写backend/与约定scripts/，Python只用backend/.venv/Scripts/python.exe；前端只写frontend/；必要只读审查和真实浏览器检查由独立Codex完成。全员Codex，CLI故障已有内置子Agent接续授权，不反复空跑。子Agent不提交，总控只本地提交，不推送，不移动旧标签。
+
+保留shadcn/ui、整数分/基点、角色隔离、提交幂等、版本冲突及M4补差规则。员工只看本人已公布月总额与公布时间。历史已录入不等于完成/公布/发薪；缺流水、明确零值和未知分别表达。恢复区分预检、确认、维护切换和重新登录；异地未配置据实显示。M2～M5已有Hook；M1仍有部分内联逻辑，不能声称全站已完全Headless。
+
+本轮未拍工资过期/补差卡片或恢复预检结果；规则在文字中保留，不把空态图当作这些状态的实拍证据。凭证为纯色合成小图。未执行导入、公布、付款或恢复，未重跑未受影响的M4/M5全量测试。
+
+本轮样例demo-20261204T112241Z位于.local/m55-handoff/，旧样例、真实旧JSON和M5验收库保持原样。12个自有父子进程已核对身份后关闭，四端口无监听；证据位于样例runtime/cleanup-evidence.json。再拍时按scripts/m55-demo/README.md检查日期、抢班时段和端口，不让用户手工运行前后端。凭据、数据库、截图及HTML均不提交Git，不上传真实旧账或旧图到外部设计服务。

@@ -1,0 +1,27 @@
+﻿# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+# Node
+frontend/node_modules/
+frontend/dist/
+# Runtime data (never commit real data)
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+data/
+proof-files/
+backups/
+!frontend/src/features/backups/
+!frontend/src/features/backups/**
+.local/
+/PayDesk-M55-Design-Pack.html
+.env
+.env.*
+!.env.example
+# Orchestration raw logs (task cards & reviews ARE tracked)
+.orchestration/logs/

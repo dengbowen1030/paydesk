@@ -1,0 +1,479 @@
+[
+  {
+    "file": "frontend/src/features/adjustments/useEmployerAdjustmentsData.ts",
+    "calls": [
+      "m1Api.listShops",
+      "m1Api.listUsers",
+      "m4Api.adjustments",
+      "m4Api.createAdjustment",
+      "m4Api.updateAdjustment",
+      "m4Api.voidAdjustment"
+    ],
+    "featureImports": [
+      "@/features/pay/shared",
+      "@/features/pay/useM4Mutation"
+    ]
+  },
+  {
+    "file": "frontend/src/features/chat/useShopChatData.ts",
+    "calls": [
+      "m3Api.getChatFileUrl",
+      "m3Api.getChatMessages",
+      "m3Api.getChatShops",
+      "m3Api.sendChatMessage",
+      "m3Api.uploadChatImage"
+    ],
+    "featureImports": [
+      "@/features/handoff/handoffMeta"
+    ]
+  },
+  {
+    "file": "frontend/src/features/exchanges/useEmployeeShiftChangesData.ts",
+    "calls": [
+      "m2Api.acceptShiftChange",
+      "m2Api.cancelShiftChange",
+      "m2Api.createShiftChange",
+      "m2Api.getColleagueEligibleShifts",
+      "m2Api.getShiftChanges",
+      "m2Api.rejectShiftChange"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/exchanges/useEmployerShiftChangesData.ts",
+    "calls": [
+      "m2Api.getShiftChanges"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/finance/shared.ts",
+    "calls": [],
+    "featureImports": [
+      "@/features/pay/shared"
+    ]
+  },
+  {
+    "file": "frontend/src/features/finance/useM5Mutation.ts",
+    "calls": [],
+    "featureImports": [
+      "@/features/pay/useM4Mutation"
+    ]
+  },
+  {
+    "file": "frontend/src/features/formulas/useEmployerFormulasData.ts",
+    "calls": [
+      "m4Api.createFormula",
+      "m4Api.evaluate",
+      "m4Api.formulaAction",
+      "m4Api.formulas"
+    ],
+    "featureImports": [
+      "@/features/pay/shared",
+      "@/features/pay/useM4Mutation"
+    ]
+  },
+  {
+    "file": "frontend/src/features/grab/grabClock.ts",
+    "calls": [],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/grab/useEmployeeGrabData.ts",
+    "calls": [
+      "m2Api.claimGrabShift",
+      "m2Api.getGrabPlans"
+    ],
+    "featureImports": [
+      "@/features/grab/grabClock"
+    ]
+  },
+  {
+    "file": "frontend/src/features/grab/useEmployerGrabPlansData.ts",
+    "calls": [
+      "m1Api.listManagerShops",
+      "m2Api.closeGrabPlan",
+      "m2Api.createGrabPlan",
+      "m2Api.getGrabPlans",
+      "m2Api.updateGrabPlan"
+    ],
+    "featureImports": [
+      "@/features/grab/grabClock"
+    ]
+  },
+  {
+    "file": "frontend/src/features/handoff/handoffMeta.ts",
+    "calls": [],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/handoff/useBusinessEntryEditor.ts",
+    "calls": [
+      "m3Api.getBusinessTargets",
+      "m3Api.saveBusinessEntry",
+      "m3Api.uploadBusinessImage"
+    ],
+    "featureImports": [
+      "@/features/handoff/handoffMeta"
+    ]
+  },
+  {
+    "file": "frontend/src/features/handoff/useEmployeeWorkData.ts",
+    "calls": [
+      "m1Api.listShops",
+      "m3Api.checkInWork",
+      "m3Api.getHandoffRecords",
+      "m3Api.getHandoffWorkspace",
+      "m3Api.getShiftBusinessEntries",
+      "m3Api.getShiftProofs",
+      "m3Api.saveProofBatch",
+      "m3Api.uploadProofImage"
+    ],
+    "featureImports": [
+      "@/features/grab/grabClock",
+      "@/features/handoff/handoffMeta",
+      "@/features/handoff/useBusinessEntryEditor"
+    ]
+  },
+  {
+    "file": "frontend/src/features/handoff/useEmployerHandoffData.ts",
+    "calls": [
+      "m1Api.listShops",
+      "m3Api.getHandoffRecords",
+      "m3Api.saveProofBatch",
+      "m3Api.uploadProofImage"
+    ],
+    "featureImports": [
+      "@/features/grab/grabClock",
+      "@/features/handoff/handoffMeta",
+      "@/features/handoff/useBusinessEntryEditor"
+    ]
+  },
+  {
+    "file": "frontend/src/features/overview/useEmployerOverviewData.ts",
+    "calls": [
+      "m1Api.approveUser",
+      "m1Api.getPayrollDefaults",
+      "m1Api.listManagerShops",
+      "m1Api.listUsers",
+      "m2Api.getGrabPlans",
+      "m2Api.getSchedules"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/pay/shared.ts",
+    "calls": [],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/pay/useM4Mutation.ts",
+    "calls": [],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/payroll/useEmployerPayrollData.ts",
+    "calls": [
+      "m1Api.listShops",
+      "m4Api.formulas",
+      "m4Api.payroll",
+      "m4Api.payrolls",
+      "m4Api.saveInputs",
+      "m4Api.snapshot"
+    ],
+    "featureImports": [
+      "@/features/pay/shared",
+      "@/features/pay/useM4Mutation"
+    ]
+  },
+  {
+    "file": "frontend/src/features/reviews/useEmployerReviewsData.ts",
+    "calls": [
+      "m1Api.listShops",
+      "m4Api.review",
+      "m4Api.reviewBusiness",
+      "m4Api.reviews",
+      "m4Api.saveReview"
+    ],
+    "featureImports": [
+      "@/features/pay/shared",
+      "@/features/pay/useM4Mutation"
+    ]
+  },
+  {
+    "file": "frontend/src/features/schedules/useEmployeeHomeData.ts",
+    "calls": [
+      "m2Api.getGrabPlans",
+      "m2Api.getSchedules",
+      "m2Api.getShiftChanges"
+    ],
+    "featureImports": [
+      "@/features/grab/grabClock"
+    ]
+  },
+  {
+    "file": "frontend/src/features/schedules/useEmployeeSchedulesData.ts",
+    "calls": [
+      "m1Api.listShops",
+      "m2Api.getScheduleHistory",
+      "m2Api.getWeekSchedules"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/schedules/useEmployerSchedulesData.ts",
+    "calls": [
+      "m1Api.listManagerShops",
+      "m1Api.listUsers",
+      "m2Api.cancelSchedule",
+      "m2Api.createSchedule",
+      "m2Api.getScheduleHistory",
+      "m2Api.getSchedules",
+      "m2Api.getWeekSchedules",
+      "m2Api.updateSchedule"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/wages/useEmployeeWagesData.ts",
+    "calls": [
+      "m4Api.wages"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/features/wages/useEmployerWagesData.ts",
+    "calls": [
+      "m1Api.getServerTime",
+      "m4Api.confirmWage",
+      "m4Api.pay",
+      "m4Api.statementAction",
+      "m4Api.voidPayment",
+      "m4Api.wage",
+      "m4Api.wages"
+    ],
+    "featureImports": [
+      "@/features/grab/grabClock",
+      "@/features/pay/shared",
+      "@/features/pay/useM4Mutation"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/auth/AccountStatusPage.tsx",
+    "calls": [],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/auth/LoginPage.tsx",
+    "calls": [
+      "m1Api.login"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/auth/RegisterPage.tsx",
+    "calls": [
+      "m1Api.registerEmployee"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/auth/SetupPage.tsx",
+    "calls": [
+      "m1Api.setupFirstManager"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/employee/EmployeeChatPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/chat/useShopChatData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employee/EmployeeGrabPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/grab/useEmployeeGrabData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employee/EmployeeHomePage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/schedules/useEmployeeHomeData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employee/EmployeeSchedulesPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/exchanges/useEmployeeShiftChangesData",
+      "@/features/schedules/useEmployeeSchedulesData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employee/EmployeeWagesPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/wages/useEmployeeWagesData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employee/EmployeeWorkPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/handoff/handoffMeta",
+      "@/features/handoff/useEmployeeWorkData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/AuditLogsPage.tsx",
+    "calls": [
+      "m1Api.listAuditLogs",
+      "m1Api.listUsers"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerAdjustmentsPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/adjustments/useEmployerAdjustmentsData",
+      "@/features/pay/shared"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerChatPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/chat/useShopChatData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerFormulasPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/formulas/useEmployerFormulasData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerGrabPlansPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/grab/useEmployerGrabPlansData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerHandoffPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/handoff/handoffMeta",
+      "@/features/handoff/useEmployerHandoffData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerOverviewPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/overview/useEmployerOverviewData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerPayrollPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/pay/shared",
+      "@/features/payroll/useEmployerPayrollData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerReviewsPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/reviews/useEmployerReviewsData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerSchedulesPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/schedules/useEmployerSchedulesData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerShiftChangesPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/exchanges/useEmployerShiftChangesData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/EmployerWagesPage.tsx",
+    "calls": [],
+    "featureImports": [
+      "@/features/pay/shared",
+      "@/features/wages/useEmployerWagesData"
+    ]
+  },
+  {
+    "file": "frontend/src/pages/employer/ShopsPage.tsx",
+    "calls": [
+      "m1Api.createShop",
+      "m1Api.disableShop",
+      "m1Api.enableShop",
+      "m1Api.getPayrollDefaults",
+      "m1Api.getShiftSlots",
+      "m1Api.getShopSettings",
+      "m1Api.listManagerShops",
+      "m1Api.updatePayrollDefaults",
+      "m1Api.updateShop",
+      "m1Api.updateShopSettings"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/employer/StaffPage.tsx",
+    "calls": [
+      "m1Api.approveUser",
+      "m1Api.changeUserRate",
+      "m1Api.changeUserRole",
+      "m1Api.createUser",
+      "m1Api.disableUser",
+      "m1Api.enableUser",
+      "m1Api.listUsers",
+      "m1Api.rejectUser",
+      "m1Api.resetUserPassword"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/shared/AccountPage.tsx",
+    "calls": [
+      "m1Api.changePassword"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/pages/shared/MilestonePlaceholderPage.tsx",
+    "calls": [],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/contexts/AuthContext.tsx",
+    "calls": [
+      "m1Api.getMe",
+      "m1Api.getSetupStatus",
+      "m1Api.logout"
+    ],
+    "featureImports": []
+  },
+  {
+    "file": "frontend/src/hooks/useServerTime.ts",
+    "calls": [
+      "m1Api.getServerTime"
+    ],
+    "featureImports": []
+  }
+]
