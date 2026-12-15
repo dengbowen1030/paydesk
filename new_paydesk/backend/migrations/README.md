@@ -1,9 +1,41 @@
-# M1 schema migrations
+# PayDesk 数据库迁移
+
+[文档索引](../../docs/README.md) · [店长端升级与回退](../../docs/boss-v1-acceptance.md) · [迁移器](../app/core/migrate.py)
+
+## 当前版本与顺序
+
+本仓库的迁移序列截至 `0011`。FastAPI 启动时在接收请求前自动执行待应用的版本。使用单 worker，先在隔离副本演练，再按升级说明切换。请勿手工逐条运行 SQL 或改写已登记的迁移。
+
+| 版本 | 主要变化 |
+|---|---|
+| [0001](0001_legacy_baseline.sql) | 建立旧系统的空库结构，不导入业务数据。 |
+| [0002](0002_m1_roles_auth.sql) | 迁移账号与角色，补充计薪设置、审计和幂等记录。 |
+| [0003](0003_m2_scheduling_grab_exchange.sql) | 增加排班、抢班与调班约束和查询索引。 |
+| [0004](0004_m2_seat_claim_round.sql) | 记录座位首次被抢到的轮次。 |
+| [0005](0005_m3_handoff_proofs_business_chat.sql) | 增加打卡、凭证、业务和群聊索引。 |
+| [0006](0006_m4_reviews_formulas_payroll_adjustments_wages.sql) | 保存公式版本、逐店核算输入与快照、奖惩及事件。 |
+| [0007](0007_m5_finance_legacy_backups.sql) | 支持历史导入、日账修订、备份作业和恢复预检。 |
+| [0008](0008_m55_public_weeks_conversations.sql) | 新增周排班公开记录和群聊会话，迁移聊天文件与消息。 |
+| [0009](0009_wecom_notifications.sql) | 新增企业微信通知发件箱和到期任务索引。 |
+| [0010](0010_manager_workflows.sql) | 新增逐店核对明细、业务退回原因、排班通知与日账关联。 |
+| [0011](0011_work_checkout.sql) | 在 `work_entries` 增加 `exited_at`。保留原上班记录，缺少下班证据时留空，不推测下班时间。 |
+
+## 执行与恢复
 
 `app.core.migrate.migrate(connection, migrations_dir=None, target_version=None)`
 按数字版本执行，每个 SQL 文件和对应 `schema_migrations` 记录在同一个
 `write_lock + BEGIN IMMEDIATE` 事务内提交。已执行版本重复调用跳过；校验和变化报错。
-连接必须没有活动事务。调用方拥有连接并负责关闭；不要在请求处理期间执行迁移。
+连接必须没有活动事务。调用方负责关闭连接。单个版本失败时回滚该版本，之前已成功提交的版本仍会保留。`target_version` 只限制向前执行的上限，不能降级。
+
+**旧 portal 数据库**先停旧服务，确认没有尚未合并的 WAL 或 journal，使用 [离线迁移工具](../../scripts/migrate_portal_db.py) 校验源库、登记基线并迁移副本。目标目录必须尚不存在且与源目录分离。工具不会切换运行中的服务。在应用目录 `new_paydesk/` 使用以下命令查看参数。
+
+```powershell
+backend/.venv/Scripts/python.exe scripts/migrate_portal_db.py --help
+```
+
+**备份包恢复**应使用版本匹配的服务。当前 `0011` 服务还允许通过严格校验的 `0010` 包，详见[升级与回退](../../docs/boss-v1-acceptance.md)。切换前必须保全原库及关联文件。
+
+## M1 历史设计（0001、0002）
 
 `0001_legacy_baseline.sql` 从旧 `server.initialize` 及 16 个具有建表逻辑的模块
 抽取全部 60 张业务表、5 个显式索引和 `grab_seats.retired` 的 ALTER，其余两个
@@ -11,7 +43,7 @@
 业务数据。测试逐表比较真实旧初始化结果的列、外键、索引和全部 sqlite_master
 定义（仅忽略排版空白），共 115 个对象一致。旧初始化的运行期迁移标记与数据搬运
 不属于 baseline DDL；已运行过的旧数据库不得直接当成空库套用 0001，后续离线
-导入工具需先验证和登记其 baseline。
+导入由上述离线迁移工具处理。
 
 `0002_m1_roles_auth.sql` 的取舍：
 
@@ -37,10 +69,10 @@
 - `idempotency_keys` 使用 `(user_id,request_id)` 复合主键，保存 endpoint、请求摘要与
   原响应；M2 起由业务事务一并写入。保存新表不会提前迁移旧业务模块的幂等逻辑。
 
-本轮旧 HTTP 回归夹具仍使用自己的旧初始化过程，不在 M1 schema 上运行。
+旧 HTTP 回归夹具保留自己的初始化过程，不在 M1 schema 上运行。
 
 
-## M2 schema migrations (`0003` & `0004`)
+## M2 历史设计（0003、0004）
 
 - `0003_m2_scheduling_grab_exchange.sql`：面向 M2 排班、三轮抢班、退转换班与 `work_entries` 分店真实打卡联表查询补齐 17 个专用唯一/复合查询索引（包括同人同日同班唯一 `active` 部分唯一索引、同班唯一 `pending` 调班申请约束、抢班占位与单元高频检索索引等）。
 - `0004_m2_seat_claim_round.sql`：在 `grab_seats` 表新增 `claim_round_number INTEGER` 列及 `AFTER INSERT` 触发器，在插入抢班座位时自动捕获所属首次抢占轮次。即使后续发生 `grab_units` 单元复用或员工之间转/换班移交座位（`charge_quota = 0`），原抢班轮次归属依然精确可溯，同时保持与旧 `legacy_harness` 写入语句 100% 兼容。
@@ -50,7 +82,7 @@
 - `0009_wecom_notifications.sql` 为增量迁移，只新增 `wecom_outbox` 及到期任务索引，不修改既有 SQL、设置表或历史业务金额。事件类型仅包括 `refund`、`daily_summary`；没有通知设置 API、管理页面或数据库开关。
 - outbox 保存唯一事件标识、消息快照及有序图片引用、发送进度、重试次数、下次重试时刻及最后错误。退款新建与 outbox 原子提交；每日汇总以日期唯一标识保证重复触发不重复入队。
 - Webhook 仅从 `PAYDESK_WECOM_WEBHOOK_URL` 读取，不存入任何表；未配置时不入队。后台在锁外发送，数据库状态更新沿用 `write_lock + BEGIN IMMEDIATE`，重启后继续处理未完成记录。
-- 图片只引用现有不可变 `proof_files`，完整备份已覆盖这些文件；不额外持久化压缩图片。恢复包继续按现有逻辑严格校验迁移集合及校验和，旧版本包不直接接受为当前版本包。
-- `0009` 尚未发布，本轮可调整该迁移。如果本地开发库已应用本分支早期版本的 `0009`，会因校验和不同而拒绝启动；不要伪改已执行的 `schema_migrations` 记录。按未发布迁移的开发流程重建隔离开发库，本轮不自动处理任何现有库。
+- 图片引用不可变的 `proof_files`，完整备份覆盖这些文件，不额外保存压缩图片。
+- 早期开发分支曾有不同内容的 `0009`。如已应用的版本校验和不同，先保留数据库并查明来源。仅在确认是可丢弃的开发数据时，才使用新的隔离目录重新建库。不要篡改 `schema_migrations` 记录。
 
 配置、汇总口径和发送限制见 [08-企业微信群通知](../../docs/08-企业微信群通知.md)。
