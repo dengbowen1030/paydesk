@@ -31,15 +31,28 @@ class M3World(M2World):
         return self.call(actor or shift["employeeId"], "POST", "/handoff/check-in",
                          {"shiftId": shift["id"], "shopIds": shops or shift["shopIds"]}, key)
 
-    def enter(self, actor="e0", shops=None, date=None, slot="morning"):
-        shift = self.schedule(actor, shops, date, slot)
-        response = self.checkin(shift)
-        assert response.status_code == 200, response.text
+    def _seed_existing_attendance(self, shift):
+        """Model pre-proof-rule check-ins for legacy records, including missing start proofs.
+
+        Use proof() followed by checkin() to exercise the actual attendance API.
+        """
+        for shop in shift["shopIds"]:
+            self.sql("INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)",
+                     (shift["id"], shop, shift["employeeId"], self.now))
+        self.sql("UPDATE schedules SET work_started=1,version=version+1 WHERE id=? AND work_started=0",
+                 (shift["id"],))
         return shift
 
+    def enter(self, actor="e0", shops=None, date=None, slot="morning"):
+        return self._seed_existing_attendance(self.schedule(actor, shops, date, slot))
+
+    def legacy_enter(self, actor, shops=None, date=None, slot="morning"):
+        return self._seed_existing_attendance(self.legacy_schedule(actor, shops, date, slot))
+
     def evict(self, shop="A", actors=("e1", "e2", "e3", "e4")):
+        # The access window may contain same-slot attendance saved before the one-person rule.
         for actor in actors:
-            self.enter(actor, [shop])
+            self.legacy_enter(actor, [shop])
 
     def upload(self, actor, kind, *, shift=None, shop="A", phase="start", entry_id=None, payload=None, query=""):
         data = {"shopId": shop}
@@ -58,8 +71,6 @@ class M3World(M2World):
 
     def proof(self, shift, actor=None, shop="A", phase="start"):
         actor = actor or shift["employeeId"]
-        # Material fixtures include the newly required per-shop attendance.
-        self.sql("INSERT OR IGNORE INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)", (shift["id"],shop,shift["employeeId"],self.now))
         upload = self.upload(actor, "proofs", shift=shift, shop=shop, phase=phase)
         assert upload.status_code == 201, upload.text
         body = self.proof_body(shift, upload.json()["fileId"], shop, phase)

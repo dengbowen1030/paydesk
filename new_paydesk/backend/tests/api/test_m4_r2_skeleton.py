@@ -47,7 +47,7 @@ def payment(w, statement, amount, method="bank", **extra):
 
 def test_review_daily_overview_reports_shop_and_business_readiness(client, monkeypatch):
     w = M4World(client, monkeypatch)
-    first, second = w.ready(shops=["A", "B"]), w.ready(actor="e1")
+    first, second = w.ready(shops=["A", "B"]), w.ready(actor="e1", legacy=True)
     entry = w.business(first, second)
     doc = ok(w.call("m0", "GET", f"/reviews/overview?date={w.date}&shopId=A"))
     rows = {row["shift"]["id"]: row for row in doc["items"]}
@@ -61,7 +61,7 @@ def test_review_daily_overview_reports_shop_and_business_readiness(client, monke
 
 def test_review_confirms_and_resets_each_attributed_business_entry(client, monkeypatch):
     w = M4World(client, monkeypatch)
-    source, target = w.ready(), w.ready(actor="e1")
+    source, target = w.ready(), w.ready(actor="e1", legacy=True)
     entry = w.business(source, target)
     assert not ok(w.call("m0", "GET", f"/shifts/{source['id']}/review"))["businessEntries"][0]["isAttributedToShift"]
     for action, state in (("confirm", "confirmed"), ("reset", "pending")):
@@ -180,7 +180,7 @@ def test_payroll_each_shop_uses_its_own_rate_ad_spend_and_formula(client, monkey
     ok(w.inputs(shift, shop="B", rate=6000, ad=3000, formula=f["id"]))
     doc = ok(w.snapshot(shift),201)
     assert [item["latestSnapshot"]["calculation"]["amountCents"] for item in doc["shops"]] == [68000,58000]
-    source = w.ready(actor="e1")
+    source = w.ready(actor="e1", legacy=True)
     entry = w.business(source, shift)
     ok(w.call("m0", "POST", f"/business-entries/{entry['id']}/review", {"action":"confirm","version":1,"reason":"代录核对"}))
     assert ok(w.snapshot(source),201)["totalSnapshotCents"] == 68000
@@ -222,7 +222,7 @@ def test_payroll_frozen_snapshot_survives_employee_shop_and_default_formula_chan
     assert not doc["stale"] and doc["totalPreviewCents"] == 68000
     assert doc["shops"][0]["rateSource"] == "frozen_snapshot"
     assert before == w.sql("SELECT * FROM payroll_shop_snapshots")
-    assert w.payroll(w.ready(actor="e1"))["totalPreviewCents"] == 12300
+    assert w.payroll(w.ready(actor="e1", legacy=True))["totalPreviewCents"] == 12300
 
 
 def test_upstream_proof_or_business_change_marks_weekly_wage_display_stale(client, monkeypatch):

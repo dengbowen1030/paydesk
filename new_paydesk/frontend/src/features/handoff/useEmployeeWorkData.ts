@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { invalidatePayViews } from "@/features/pay/invalidatePayViews";
 import { ApiClientError } from "@/api/client";
 import { m1Api } from "@/api/m1";
 import { m3Api } from "@/api/m3";
@@ -14,7 +15,6 @@ import type {
   ProofPhase,
   SaveProofShopItem,
   SaveProofBatchRequest,
-  WorkCheckInRequest,
 } from "@/api/types";
 import {
   isEmployeeHandoffRecordsResponse,
@@ -55,20 +55,11 @@ function makeProofDraftKey(
   return `${shiftId}__${phase}__${shopId}`;
 }
 
-export function useEmployeeWorkData() {
+export function useEmployeeWorkData(requestedShiftId?: string | null) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  // 1) 上班打卡幂等意图
-  const checkInIntent = useSubmitIntent();
-  const {
-    resetIntent: resetCheckInIntent,
-    execute: executeCheckIn,
-    isSubmitting: isCheckingIn,
-    requestId: activeCheckInRequestId,
-  } = checkInIntent;
-
-  // 2) 上下班凭证批量保存幂等意图
+  // 凭证提交失败后，重试沿用同一请求编号和内容。
   const proofBatchIntent = useSubmitIntent();
   const {
     resetIntent: resetProofBatchIntent,
@@ -98,29 +89,7 @@ export function useEmployeeWorkData() {
   const nowMs = useCalibratedNowMs(serverNowEpochMs);
   const todayBeijing = getBeijingTodayYmd(nowMs);
   const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false);
-  const pendingCheckIn = React.useRef<WorkCheckInRequest | null>(null);
-  const checkInIntentShift = React.useRef("");
   const pendingProofBatch = React.useRef<SaveProofBatchRequest | null>(null);
-  const canCheckInShop = React.useCallback(
-    (shopId: string) =>
-      shopsQuery.data?.items.find((shop) => shop.id === shopId)?.status !==
-      "inactive",
-    [shopsQuery.data],
-  );
-  const canCheckInShift = React.useCallback(
-    (shift: EmployeeHandoffShiftItem) =>
-      shift.status === "active" &&
-      !shift.isHistorical &&
-      nowMs >= Date.parse(shift.startsAt) &&
-      nowMs < Date.parse(shift.endsAt) &&
-      shift.shopIds.some(
-        (id) =>
-          !shift.startedShopIds.includes(id) &&
-          shopsQuery.data?.items.find((shop) => shop.id === id)?.status !==
-            "inactive",
-      ),
-    [nowMs, shopsQuery.data],
-  );
   const artifactEditWindow = React.useCallback(
     (expiresAt: string) => computeArtifactEditWindow(expiresAt, nowMs),
     [nowMs],
@@ -143,154 +112,36 @@ export function useEmployeeWorkData() {
     [workspaceData],
   );
 
-  // 各排班待打卡门店勾选状态
-  const [checkInSelectionByShift, setCheckInSelectionByShift] = React.useState<
-    Record<string, string[]>
-  >({});
-  const [checkInRetryError, setCheckInRetryError] = React.useState<{
-    shiftId: string;
-    message: string;
-  } | null>(null);
-
-  React.useEffect(() => {
-    if (workspaceShifts.length === 0 || pendingCheckIn.current) return;
-    setCheckInSelectionByShift((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const s of workspaceShifts) {
-        if (next[s.id] === undefined) {
-          const unchecked = s.shopIds.filter(
-            (id) => !s.startedShopIds.includes(id) && canCheckInShop(id),
-          );
-          next[s.id] = unchecked;
-          changed = true;
-        } else {
-          const available = next[s.id].filter(
-            (id) =>
-              s.shopIds.includes(id) &&
-              !s.startedShopIds.includes(id) &&
-              canCheckInShop(id),
-          );
-          if (available.length !== next[s.id].length) {
-            next[s.id] = available;
-            changed = true;
-          }
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [workspaceShifts, canCheckInShop]);
-
-  const toggleCheckInShop = React.useCallback(
-    (shiftId: string, shopId: string) => {
-      if (isCheckingIn || checkInRetryError) return;
-      setCheckInSelectionByShift((prev) => {
-        const current = prev[shiftId] ?? [];
-        const exists = current.includes(shopId);
-        const updated = exists
-          ? current.filter((id) => id !== shopId)
-          : [...current, shopId];
-        return {
-          ...prev,
-          [shiftId]: updated,
-        };
-      });
-      setCheckInRetryError(null);
-      resetCheckInIntent();
-    },
-    [isCheckingIn, checkInRetryError, resetCheckInIntent],
-  );
-
-  const submitCheckIn = React.useCallback(
-    async (shift: EmployeeHandoffShiftItem) => {
-      if (
-        isCheckingIn ||
-        (pendingCheckIn.current && pendingCheckIn.current.shiftId !== shift.id)
-      )
-        return;
-      const selectedShopIds = checkInSelectionByShift[shift.id] ?? [];
-      if (!pendingCheckIn.current && selectedShopIds.length === 0) {
-        toast.error("请至少勾选 1 家负责门店后再点击上班打卡");
-        return;
-      }
-
-      try {
-        if (checkInIntentShift.current !== shift.id) resetCheckInIntent();
-        checkInIntentShift.current = shift.id;
-        const body = pendingCheckIn.current ?? {
-          shiftId: shift.id,
-          shopIds: [...selectedShopIds],
-        };
-        pendingCheckIn.current = body;
-        const res = await executeCheckIn((reqId) =>
-          m3Api.checkInWork(body, reqId),
-        );
-        pendingCheckIn.current = null;
-        setCheckInRetryError(null);
-        toast.success(
-          `上班打卡成功（已打卡 ${res.checkedInShopIds.length} 家门店）`,
-        );
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["handoff"] }),
-          queryClient.invalidateQueries({ queryKey: ["schedules"] }),
-          queryClient.invalidateQueries({ queryKey: ["chat"] }),
-        ]);
-      } catch (err) {
-        const isBusiness4xx =
-          err instanceof ApiClientError &&
-          err.status >= 400 &&
-          err.status < 500;
-        const msg =
-          err instanceof Error
-            ? err.message
-            : "上班打卡请求失败，请检查网络重试";
-        if (isBusiness4xx) {
-          pendingCheckIn.current = null;
-          setCheckInRetryError(null);
-          toast.error(msg);
-          await queryClient.invalidateQueries({ queryKey: ["handoff"] });
-        } else {
-          setCheckInRetryError({ shiftId: shift.id, message: msg });
-          toast.error(msg, {
-            description: "已锁定本次打卡请求编号，点击重试不会重复刷新窗口排序",
-          });
-        }
-      }
-    },
-    [
-      checkInSelectionByShift,
-      executeCheckIn,
-      queryClient,
-      isCheckingIn,
-      resetCheckInIntent,
-    ],
-  );
-
   // 当前在工作台选中的班次（支持今日当班排班，也支持从下方关联记录打开本人历史未满24h班次）
   const [selectedShiftId, setSelectedShiftId] = React.useState<string>("");
   const [externalShiftMap, setExternalShiftMap] = React.useState<
     Record<string, EmployeeScheduleItem>
   >({});
   const [activePhase, setActivePhase] = React.useState<ProofPhase>("start");
-  const [workbenchTab, setWorkbenchTab] = React.useState("proofs");
+  const appliedLink = React.useRef<string | null>(null);
 
   React.useEffect(() => {
-    if (selectedShiftId) return;
-    if (workspaceShifts.length > 0) {
-      const preferred =
-        workspaceShifts.find(
-          (s) =>
-            s.status === "active" &&
-            !s.isHistorical &&
-            (s.canStartWork || s.startedShopIds.length > 0 || s.workStarted),
-        ) ??
-        workspaceShifts.find((s) => s.status === "active" && !s.isHistorical) ??
-        workspaceShifts[0];
-      if (preferred) {
-        setSelectedShiftId(preferred.id);
-      }
+    if (!requestedShiftId) appliedLink.current = null;
+    if (!workspaceShifts.length) return;
+    const linked = workspaceShifts.find((shift) => shift.id === requestedShiftId);
+    if (linked && appliedLink.current !== linked.id) {
+      appliedLink.current = linked.id;
+      setSelectedShiftId(linked.id);
+      return;
     }
-  }, [selectedShiftId, workspaceShifts]);
+    if (externalShiftMap[selectedShiftId] || workspaceShifts.some((s) => s.id === selectedShiftId)) return;
+    const shifts = workspaceShifts
+      .filter((s) => s.status === "active" && !s.isHistorical)
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    // 第一次拿到工作台数据时，校准时钟可能还未完成首轮渲染。
+    const at = serverNowEpochMs ?? nowMs;
+    const preferred =
+      shifts.find((s) => at >= Date.parse(s.startsAt) && at < Date.parse(s.endsAt)) ??
+      shifts.find((s) => s.shopCheckins.some((item) => item.checkedIn && !item.checkedOut)) ??
+      shifts.find((s) => Date.parse(s.startsAt) > at) ??
+      shifts.at(-1) ?? workspaceShifts[0];
+    setSelectedShiftId(preferred.id);
+  }, [selectedShiftId, workspaceShifts, externalShiftMap, requestedShiftId, serverNowEpochMs, nowMs]);
 
   const activeShift: (EmployeeHandoffShiftItem | EmployeeScheduleItem) | null =
     React.useMemo(() => {
@@ -333,6 +184,8 @@ export function useEmployeeWorkData() {
   >(null);
 
   React.useEffect(() => {
+    // 轮询也可能移走上一班。不得让上一班的待重试请求跟到下一班。
+    pendingProofBatch.current = null;
     setProofFormError(null);
     setProofRetryableError(null);
     resetProofBatchIntent();
@@ -424,12 +277,8 @@ export function useEmployeeWorkData() {
       const canSubmitFirstTime =
         !serverProof &&
         isMyShift &&
-        (workspaceShifts
-          .find((shift) => shift.id === activeShift.id)
-          ?.startedShopIds.includes(shopId) ??
-          activeShift.shopCheckins.some(
-            (checkin) => checkin.shopId === shopId && checkin.checkedIn,
-          )) &&
+        (activePhase === "start" ||
+          activeShift.shopCheckins.some((item) => item.shopId === shopId && item.checkedIn)) &&
         activeShift.status === "active" &&
         !activeShift.isHistorical &&
         shiftProofsQuery.isSuccess;
@@ -461,7 +310,6 @@ export function useEmployeeWorkData() {
     shiftProofsQuery.isError,
     shiftProofsQuery.isSuccess,
     user,
-    workspaceShifts,
   ]);
 
   const mutateShopProofDraft = React.useCallback(
@@ -552,28 +400,6 @@ export function useEmployeeWorkData() {
     ],
   );
 
-  const toggleShopSelectedForSave = React.useCallback(
-    (shopId: string, checked: boolean) => {
-      mutateShopProofDraft(shopId, (prev) => ({
-        ...prev,
-        selectedForSave: checked,
-      }));
-    },
-    [mutateShopProofDraft],
-  );
-
-  const updateShopProofNote = React.useCallback(
-    (shopId: string, note: string) => {
-      mutateShopProofDraft(shopId, (prev) => ({
-        ...prev,
-        note,
-        dirty: true,
-        selectedForSave: Boolean(prev.mainFileId) || prev.selectedForSave,
-      }));
-    },
-    [mutateShopProofDraft],
-  );
-
   const updateShopProofReason = React.useCallback(
     (shopId: string, reason: string) => {
       mutateShopProofDraft(shopId, (prev) => ({
@@ -643,7 +469,7 @@ export function useEmployeeWorkData() {
             selectedForSave: true,
           };
         });
-        toast.success(kind === "main" ? "主图上传成功" : "补充图上传成功");
+        toast.success("截图已添加，点击箭头提交凭证");
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "凭证图片上传失败，请重试",
@@ -691,21 +517,34 @@ export function useEmployeeWorkData() {
   );
 
   const submitProofBatch = React.useCallback(
-    async (shopId?: string) => {
+    async (shopId: string) => {
       if (!activeShift || isSavingProofs || uploadingProofKey) return;
 
+      const pending = pendingProofBatch.current;
+      if (pending && (
+        pending.shiftId !== activeShift.id ||
+        pending.phase !== activePhase ||
+        pending.items.length !== 1 ||
+        pending.items[0].shopId !== shopId
+      )) {
+        pendingProofBatch.current = null;
+        resetProofBatchIntent();
+        setProofRetryableError(null);
+        setProofFormError("门店或班次已变化，请核对截图后重新提交");
+        return;
+      }
       const editableCards = currentPhaseShopCards.filter((c) => c.isEditable);
       const chosenCards = editableCards.filter(
-        (c) => c.draft.selectedForSave && (!shopId || c.shopId === shopId),
+        (c) => c.draft.selectedForSave && c.shopId === shopId,
       );
 
-      if (!pendingProofBatch.current && chosenCards.length === 0) {
-        setProofFormError("请先上传凭证主图或修改内容后再点击批量保存");
+      if (!pending && chosenCards.length === 0) {
+        setProofFormError("请先添加凭证截图再保存");
         return;
       }
 
       const itemsPayload: SaveProofShopItem[] = [];
-      for (const card of pendingProofBatch.current ? [] : chosenCards) {
+      for (const card of pending ? [] : chosenCards) {
         if (!card.draft.mainFileId) {
           setProofFormError(`请先为「${card.shopName}」上传 1 张必传主图`);
           return;
@@ -751,12 +590,12 @@ export function useEmployeeWorkData() {
 
       setProofFormError(null);
 
+      const body = pending ?? {
+        shiftId: activeShift.id,
+        phase: activePhase,
+        items: itemsPayload,
+      };
       try {
-        const body = pendingProofBatch.current ?? {
-          shiftId: activeShift.id,
-          phase: activePhase,
-          items: itemsPayload,
-        };
         pendingProofBatch.current = body;
         const res = await executeProofBatch((reqId) =>
           m3Api.saveProofBatch(body, reqId),
@@ -792,13 +631,13 @@ export function useEmployeeWorkData() {
             activePhase === "start" ? "上班" : "下班"
           }凭证`,
         );
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["handoff"] }),
-          queryClient.invalidateQueries({ queryKey: ["schedules"] }),
-          queryClient.invalidateQueries({ queryKey: ["m4"] }),
-        ]);
+        await invalidatePayViews(queryClient);
         return true;
       } catch (err) {
+        if (pendingProofBatch.current !== body) {
+          resetProofBatchIntent();
+          return false;
+        }
         const isBusiness4xx =
           err instanceof ApiClientError &&
           err.status >= 400 &&
@@ -824,7 +663,7 @@ export function useEmployeeWorkData() {
         } else {
           setProofRetryableError(msg);
           toast.error(msg, {
-            description: "已为您锁定本次批量保存请求编号，点击重试安全重放",
+            description: "点击重试会沿用原请求，不会重复提交",
           });
         }
       }
@@ -834,6 +673,7 @@ export function useEmployeeWorkData() {
       activeShift,
       currentPhaseShopCards,
       executeProofBatch,
+      resetProofBatchIntent,
       queryClient,
       isSavingProofs,
       uploadingProofKey,
@@ -894,7 +734,6 @@ export function useEmployeeWorkData() {
       }));
       setSelectedShiftId(shift.id);
       setActivePhase(phase);
-      setWorkbenchTab("proofs");
     },
     [isSavingProofs, uploadingProofKey, proofRetryableError],
   );
@@ -909,9 +748,11 @@ export function useEmployeeWorkData() {
   const [previewImage, setPreviewImage] =
     React.useState<PreviewImageState | null>(null);
 
-  const recordsForbidden =
-    handoffRecordsQuery.error instanceof ApiClientError &&
-    handoffRecordsQuery.error.status === 403;
+  const recordsError = handoffRecordsQuery.error;
+  const recordsForbidden = recordsError instanceof ApiClientError && recordsError.status === 403;
+  // 单店筛选无关联记录时，接口沿用 403。保留缓存清理，只展示空状态。
+  const noShopRecords =
+    recordsShopId !== "all" && recordsForbidden && recordsError.code === "SHOP_WINDOW_FORBIDDEN";
   const proofsForbidden =
     shiftProofsQuery.error instanceof ApiClientError &&
     shiftProofsQuery.error.status === 403;
@@ -997,8 +838,6 @@ export function useEmployeeWorkData() {
   return {
     mobileFilterOpen,
     setMobileFilterOpen,
-    canCheckInShift,
-    canCheckInShop,
     canEditBusiness,
     artifactEditWindow,
     user,
@@ -1011,18 +850,11 @@ export function useEmployeeWorkData() {
     windowShops,
     shops: shopsQuery.data?.items ?? [],
 
-    // 点击上班打卡
-    checkInSelectionByShift,
-    toggleCheckInShop,
-    submitCheckIn,
-    isCheckingIn,
-    activeCheckInRequestId,
-    checkInRetryError,
-
-    // 当前班次工作区（凭证 + 业务）
+    refreshWork: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["handoff"] }, { throwOnError: true }),
+      queryClient.invalidateQueries({ queryKey: ["shops"] }, { throwOnError: true }),
+    ]),
     selectedShiftId,
-    workbenchTab,
-    setWorkbenchTab,
     isProofLocked:
       isSavingProofs ||
       Boolean(uploadingProofKey) ||
@@ -1035,8 +867,10 @@ export function useEmployeeWorkData() {
     openShiftInWorkbench,
     activePhase,
     setActivePhase: (phase: ProofPhase) => {
-      if (!isSavingProofs && !uploadingProofKey && !proofRetryableError)
-        setActivePhase(phase);
+      if (isSavingProofs || uploadingProofKey || proofRetryableError) return;
+      resetProofBatchIntent();
+      setProofFormError(null);
+      setActivePhase(phase);
     },
     isLoadingShiftProofs: shiftProofsQuery.isLoading,
     isLoadingShiftBusiness: shiftBusinessQuery.isLoading,
@@ -1047,8 +881,11 @@ export function useEmployeeWorkData() {
     shiftBusinessError: shiftBusinessQuery.error,
     currentPhaseShopCards,
     uploadingProofKey,
-    toggleShopSelectedForSave,
-    updateShopProofNote,
+    hasProofDraft: (shopId: string, phase: ProofPhase) => {
+      if (!activeShift || shiftProofsQuery.isError) return false;
+      const draft = proofDraftsByKey[makeProofDraftKey(activeShift.id, phase, shopId)];
+      return Boolean(draft?.dirty && draft.mainFileId);
+    },
     updateShopProofReason,
     resetShopProofDraft,
     uploadShopProofImage,
@@ -1073,7 +910,7 @@ export function useEmployeeWorkData() {
     recordsShopId,
     setRecordsShopId,
     isLoadingRecords: handoffRecordsQuery.isLoading,
-    recordsError: handoffRecordsQuery.error,
+    recordsError: noShopRecords ? null : recordsError,
     refetchRecords: handoffRecordsQuery.refetch,
     recordBundles,
     recordsWindowShopIds: recordsData?.windowShopIds ?? [],

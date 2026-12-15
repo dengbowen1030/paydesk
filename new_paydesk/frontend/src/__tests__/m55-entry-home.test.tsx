@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/App";
@@ -34,13 +35,17 @@ describe("M5.5 公开入口与认证", () => {
   it("后端故障不会遮住公开展示页和登录注册入口", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     render(<App />);
-    expect(screen.getByRole("link", { name: "开始" })).toHaveAttribute(
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByRole("link", { name: "登录工作台" })).toHaveAttribute(
       "href",
       "/login",
     );
     await act(async () => {});
-    expect(screen.getByRole("heading", { name: /让排班有序/ })).toBeVisible();
-    expect(screen.getByRole("link", { name: "注册" })).toHaveAttribute(
+    expect(
+      screen.getByRole("heading", { level: 1, name: /从排班到算薪\s*，\s*每一班都\s*清楚/ }),
+    ).toBeVisible();
+    expect(header.getByRole("link", { name: "登录工作台" })).toBeVisible();
+    expect(header.getByRole("link", { name: "员工注册" })).toHaveAttribute(
       "href",
       "/register",
     );

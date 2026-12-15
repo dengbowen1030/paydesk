@@ -1,0 +1,182 @@
+.pd-manager-home {
+  display: grid;
+  gap: 16px;
+}
+.pd-manager-home h2 {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.pd-month-summary {
+  background: #290052;
+  padding: 24px;
+  min-height: 236px;
+  color: white;
+  border-radius: 16px;
+}
+.pd-summary-heading,
+.pd-summary-amounts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pd-summary-heading span,
+.pd-summary-amounts small,
+.pd-home-calendar p {
+  font-size: 12px;
+  opacity: 0.8;
+  font-weight: 500;
+}
+.pd-summary-range {
+  margin-left: auto;
+}
+.pd-summary-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pd-ink);
+  background: white;
+  height: 40px;
+  border-radius: 8px;
+  padding: 0 16px;
+}
+.pd-summary-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.pd-summary-picker:focus-within {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.pd-summary-amounts {
+  margin-top: 24px;
+  gap: 24px;
+}
+.pd-summary-amounts > div {
+  flex: 0 0 27%;
+  display: grid;
+  gap: 8px;
+}
+.pd-summary-amounts strong {
+  font-size: 34px;
+  line-height: 44px;
+}
+.pd-summary-amounts dl {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: white;
+  border-radius: 12px;
+  align-items: center;
+  min-height: 124px;
+  padding: 20px;
+}
+.pd-summary-amounts dl div {
+  color: var(--pd-muted);
+  padding-inline: 16px;
+  border-left: 1px solid var(--pd-border);
+}
+.pd-summary-amounts dl div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.pd-summary-amounts dd {
+  font-size: clamp(19px, 1.95vw, 28px);
+  line-height: 38px;
+  color: var(--pd-ink);
+  font-weight: 700;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.pd-home-missing {
+  display: block;
+  font-size: 12px;
+  margin: 4px 0 -20px;
+  line-height: 16px;
+  color: #dfcfef;
+}
+.pd-home-missing:hover {
+  text-decoration: underline;
+}
+.pd-manager-home .pd-home-calendar {
+  padding: 20px;
+}
+.pd-home-calendar h2 {
+  color: var(--pd-ink);
+}
+.pd-home-calendar .pd-toolbar {
+  margin-bottom: 16px;
+}
+.pd-home-calendar .pd-grid-scroll {
+  max-height: 398px;
+}
+.pd-home-name {
+  display: block;
+  border-radius: 8px;
+  background: var(--pd-bg);
+  line-height: 32px;
+  padding-inline: 4px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.pd-home-name:hover,
+.pd-week-grid [data-today="true"] .pd-home-name {
+  background: var(--pd-tint);
+}
+@media (max-width: 1150px) {
+  .pd-summary-amounts {
+    gap: 12px;
+  }
+  .pd-summary-amounts strong {
+    font-size: 26px;
+  }
+  .pd-summary-amounts dl {
+    padding: 12px;
+  }
+  .pd-summary-amounts dl div {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .pd-summary-amounts {
+    display: grid;
+    margin-top: 16px;
+  }
+  .pd-summary-amounts dl {
+    min-height: 96px;
+  }
+  .pd-summary-amounts dl div {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .pd-summary-amounts dd {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .pd-summary-range {
+    display: none;
+  }
+  .pd-summary-picker {
+    margin-left: auto;
+    padding: 0 8px;
+  }
+  .pd-summary-heading {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pd-month-summary,
+  .pd-manager-home .pd-home-calendar {
+    padding: 14px;
+  }
+  .pd-home-missing {
+    margin: 8px 0 0;
+  }
+  .pd-manager-home h2 {
+    font-size: 16px;
+  }
+}

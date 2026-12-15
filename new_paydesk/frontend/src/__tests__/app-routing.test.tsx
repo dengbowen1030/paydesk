@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, resolveRouterBasename } from "@/App";
 import { resetAllCsrfTokens } from "@/api/client";
@@ -44,9 +44,10 @@ describe("启动路由守卫、VITE_BASE_PATH basename 与三段式角色硬隔�
 
     render(<App />);
 
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: "开始" })).toBeInTheDocument();
-    });
+    const header = within(await screen.findByRole("banner"));
+    expect(header.getByRole("link", { name: "登录工作台" })).toHaveAttribute("href", "/login");
+    expect(header.getByRole("link", { name: "员工注册" })).toHaveAttribute("href", "/register");
+    expect(screen.getByRole("link", { name: "看看怎么用" })).toHaveAttribute("href", "#demo");
     expect(
       screen.queryByLabelText(/服务器初始化令牌/)
     ).not.toBeInTheDocument();
@@ -165,7 +166,7 @@ describe("启动路由守卫、VITE_BASE_PATH basename 与三段式角色硬隔�
     await waitFor(() => {
       expect(window.location.pathname).toBe("/employee");
     });
-    expect(await screen.findByText("你好，赵六")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /^(早上好|中午好|下午好|晚上好|夜班辛苦了)，赵六$/ })).toBeVisible();
     expect(screen.queryByText("老板总览首页")).not.toBeInTheDocument();
   });
 
@@ -498,8 +499,9 @@ describe("启动路由守卫、VITE_BASE_PATH basename 与三段式角色硬隔�
                       shopId: "s1",
                       shopName: "一店旗舰",
                       shopActive: true,
-                      capacity: 2,
-                      remaining: 2,
+                      capacity: 1,
+                      used: 0,
+                      remaining: 1,
                       mine: false,
                     },
                   ],
@@ -541,8 +543,9 @@ describe("启动路由守卫、VITE_BASE_PATH basename 与三段式角色硬隔�
     expect(
       await screen.findByText("跨标签防护抢班计划")
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /2026-12-03 早班/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "选择 一店旗舰" }));
+    fireEvent.click(screen.getByRole("button", { name: "一店旗舰 2026-12-03 早班 可抢" }));
+    expect(screen.getByRole("checkbox", { name: "选择 一店旗舰" })).toBeChecked();
+    expect(claimPostCalls).toBe(0);
 
     // 模拟在点击提交前，浏览器已在标签页 2 切换登录为张店长
     sessionSwitchedToManager = true;

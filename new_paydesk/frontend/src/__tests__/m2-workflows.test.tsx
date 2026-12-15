@@ -120,8 +120,8 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
         return new Response(
           JSON.stringify({
             role: "employee",
-            weekStart: "2026-11-30",
-            weekEnd: "2026-12-06",
+            startDate: "2026-11-30",
+            endDate: "2026-12-06",
             items: [
               {
                 id: "sch-locked-uncheck",
@@ -132,11 +132,11 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
                 shopIds: ["s1"],
                 shopNames: ["小婵租号"],
                 status: "active",
-                source: "manual",
                 workStarted: true,
                 isHistorical: false,
                 version: 2,
-                updatedAt: "2026-12-01T06:00:00+08:00",
+                startsAt: "2026-12-01T06:00:00+08:00",
+                endsAt: "2026-12-01T13:00:00+08:00",
                 shopCheckins: [
                   {
                     shopId: "s1",
@@ -166,7 +166,7 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
     });
 
     const empView = renderPageWithAuth(
-      "/employee/schedules",
+      "/employee/schedules?date=2026-12-01",
       "/employee/schedules",
       <EmployeeSchedulesPage />
     );
@@ -362,74 +362,82 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
         }
         if (url.includes("/api/v1/grab-plans")) {
           grabReadCount += 1;
-          return new Response(
-            JSON.stringify({
-              role: "employee",
-              serverNowEpochMs: Date.parse("2026-12-01T10:00:00+08:00"),
-              items: [
-                {
-                  id: "plan-dec-w1",
-                  name: "12月首周三轮抢班",
-                  startDate: "2026-12-03",
-                  endDate: "2026-12-05",
-                  closed: false,
-                  version: planVersion,
-                  currentRound: 1,
-                  rounds: [
-                    {
-                      opens: "2026-12-01T09:30:00+08:00",
-                      closes: "2026-12-01T12:00:00+08:00",
-                      quota: 2,
-                    },
-                    {
-                      opens: "2026-12-01T14:00:00+08:00",
-                      closes: "2026-12-01T16:00:00+08:00",
-                      quota: 2,
-                    },
-                    {
-                      opens: "2026-12-01T18:00:00+08:00",
-                      closes: "2026-12-01T20:00:00+08:00",
-                      quota: 3,
-                    },
-                  ],
-                  myUsedByRound: [0, 0, 0],
-                  cells: [
-                    {
-                      date: "2026-12-03",
-                      slot: "morning",
-                      shopId: "s1",
-                      shopName: "小婵租号",
-                      shopActive: true,
-                      capacity: 2,
-                      remaining: 2,
-                      mine: false,
-                    },
-                    {
-                      date: "2026-12-03",
-                      slot: "morning",
-                      shopId: "s2",
-                      shopName: "二店旗舰",
-                      shopActive: true,
-                      capacity: 1,
-                      remaining: 1,
-                      mine: false,
-                    },
-                    {
-                      date: "2026-12-03",
-                      slot: "morning",
-                      shopId: "s3",
-                      shopName: "三店满员",
-                      shopActive: true,
-                      capacity: 1,
-                      remaining: 0,
-                      mine: false,
-                    },
-                  ],
-                },
-              ],
-            }),
-            { status: 200 }
-          );
+          const response = {
+            role: "employee",
+            serverNowEpochMs: Date.parse("2026-12-01T10:00:00+08:00"),
+            items: [
+              {
+                id: "plan-dec-w1",
+                name: "12月首周三轮抢班",
+                startDate: "2026-12-03",
+                endDate: "2026-12-05",
+                closed: claimCallCount > 0,
+                version: planVersion,
+                currentRound: claimCallCount > 0 ? null : 1,
+                rounds: [
+                  {
+                    opens: "2026-12-01T09:30:00+08:00",
+                    closes: "2026-12-01T12:00:00+08:00",
+                    quota: 2,
+                  },
+                  {
+                    opens: "2026-12-01T14:00:00+08:00",
+                    closes: "2026-12-01T16:00:00+08:00",
+                    quota: 2,
+                  },
+                  {
+                    opens: "2026-12-01T18:00:00+08:00",
+                    closes: "2026-12-01T20:00:00+08:00",
+                    quota: 3,
+                  },
+                ],
+                myUsedByRound: [0, 0, 0],
+                cells: [
+                  {
+                    date: "2026-12-03",
+                    slot: "morning",
+                    shopId: "s1",
+                    shopName: "小婵租号",
+                    shopActive: true,
+                    capacity: 1,
+                    used: 0,
+                    remaining: 1,
+                    mine: false,
+                  },
+                  {
+                    date: "2026-12-03",
+                    slot: "morning",
+                    shopId: "s2",
+                    shopName: "二店旗舰",
+                    shopActive: true,
+                    capacity: 1,
+                    used: 0,
+                    remaining: 1,
+                    mine: false,
+                  },
+                  {
+                    date: "2026-12-03",
+                    slot: "morning",
+                    shopId: "s3",
+                    shopName: "三店满员",
+                    shopActive: true,
+                    capacity: 1,
+                    used: 1,
+                    remaining: 0,
+                    mine: false,
+                  },
+                ],
+              },
+            ],
+          };
+          if (claimCallCount > 0) {
+            response.items.unshift({
+              ...response.items[0], id: "refill", name: "补发 · 12月首周三轮抢班",
+              closed: false, currentRound: 1, version: 1,
+              cells: [{ ...response.items[0].cells[2], remaining: 1, used: 0 }],
+            });
+          }
+          return Response.json(response);
         }
         return new Response(JSON.stringify({ items: [] }), { status: 200 });
       }
@@ -439,17 +447,20 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
 
     // 校验第 1 轮开放中与满员禁用按钮
     expect(await screen.findByText("12月首周三轮抢班")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /2026-12-03 早班/ }));
+    fireEvent.click(screen.getByRole("button", { name: "日视图" }));
+    fireEvent.click(screen.getByRole("button", { name: "小婵租号 2026-12-03 早班 可抢" }));
     const fullShopBtn = screen.getByRole("checkbox", { name: "选择 三店满员" });
     expect(fullShopBtn).toBeDisabled();
 
-    // 勾选同日同班两家有余位的在营门店
+    // 点格预选第一家，再加选同日同班的第二家。
     const shop1Btn = screen.getByRole("checkbox", { name: "选择 小婵租号" });
     const shop2Btn = screen.getByRole("checkbox", { name: "选择 二店旗舰" });
-    fireEvent.click(shop1Btn);
+    expect(shop1Btn).toBeChecked();
+    expect(shop2Btn).not.toBeChecked();
     fireEvent.click(shop2Btn);
 
     expect(screen.getByText(/已选 2 家门店/)).toBeInTheDocument();
+    expect(capturedClaimRequests).toHaveLength(0);
 
     // 第一次点击「一键提交抢班」：遭遇网络错误
     fireEvent.click(screen.getByRole("button", { name: "提交抢班" }));
@@ -459,10 +470,16 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
       screen.getByText(/发送结果待确认/)
     ).toBeInTheDocument();
     expect(capturedClaimRequests).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "小婵租号 2026-12-03 早班 已选" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "筛选抢班门店" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "后一天" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "提交抢班" })).toBeDisabled();
 
-    // 即使轮询刷新拿到新版计划，未知结果重试仍须重放原版本与原请求体。
+    // 旧计划已关闭且有新补发时，仍须先向旧计划重放原版本与原请求体。
     fireEvent.click(screen.getByRole("button", { name: "刷新" }));
     await waitFor(() => expect(grabReadCount).toBeGreaterThanOrEqual(2));
+    expect(await screen.findByRole("heading", { name: "12月首周三轮抢班" })).toBeVisible();
+    expect(await screen.findByRole("combobox", { name: "选择抢班计划" })).toBeDisabled();
     fireEvent.click(retryBtn);
 
     await waitFor(() => {
@@ -473,12 +490,14 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
     const secondReq = capturedClaimRequests[1];
     expect(firstReq.requestId).toBeTruthy();
     expect(secondReq.requestId).toBe(firstReq.requestId);
+    expect(secondReq.body).toEqual(firstReq.body);
     expect(secondReq.body).toEqual({
       version: 1,
       date: "2026-12-03",
       slot: "morning",
       shopIds: ["s1", "s2"],
     });
+    expect(await screen.findByRole("heading", { name: "补发 · 12月首周三轮抢班" })).toBeVisible();
   });
 
   it("退转换班与店长只读：员工发起退班/换班、接收方同意时返回 200 status='invalid' 友好提示，以及店长端严格只读无代审批按钮", async () => {
@@ -860,13 +879,11 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
       <EmployerShiftChangesPage />
     );
 
-    expect(
-      await screen.findByText("退转/换班只读记录")
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/临时调休转给李四/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/退\/转\/换班由员工之间自主发起与确认，店长端实时只读留痕监管/)
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "退转/换班只读记录" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "查看" }));
+    expect(await screen.findByRole("dialog", { name: "转班详情" })).toBeInTheDocument();
+    expect(screen.getByText(/临时调休转给李四/)).toBeInTheDocument();
+    expect(screen.getByText("等待接收人确认")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /同意/ })
     ).not.toBeInTheDocument();
@@ -875,7 +892,156 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
     ).not.toBeInTheDocument();
   });
 
-  it("受控表单防坑回归：排班新建弹窗与抢班计划新建弹窗连续输入文字绝不被 useEffect 重置清空", async () => {
+  it("周表深链接定位到周一，旧多人班逐人取消后用单次请求换人，冲突时回到最新排班", async () => {
+    window.innerWidth = 1440;
+    const date = "2026-12-02";
+    const requests: Record<string,unknown>[] = [];
+    const reads: string[] = [];
+    const roster = ["甲", "乙"].map((employeeName, index) => ({
+      employeeName, employeeId: "old-" + index, id: "sch-" + index, date, slot: "morning", status: "active",
+      shopIds: ["s1"], shopNames: ["一店"], isHistorical: false, workStarted: false, version: 7, shopCheckins: [],
+    }));
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input),"http://localhost");
+      if (url.pathname.endsWith("/setup/status")) return json({ initialized: true, setupTokenRequired: false });
+      if (url.pathname.endsWith("/auth/me")) return json({user: MANAGER_USER, csrfToken: "sess-cell"});
+      if (url.pathname.endsWith("/shops")) return json({items:[{id:"s1",name:"一店",status:"active"}]});
+      if (url.pathname.endsWith("/users")) return json({items:STAFF_USERS_LIST});
+      if (url.pathname.endsWith("/schedules/week")) {
+        reads.push(url.searchParams.get("date") ?? "");
+        return json({role:"manager",items:roster});
+      }
+      if (url.pathname.endsWith("/schedules/public-week")) return json({ published:true });
+      if (url.pathname.endsWith("/schedules/cell")) {
+        requests.push(JSON.parse(String(init?.body)));
+        if (requests.length === 1) {
+          roster.shift();
+          return json({published:true,notified:1});
+        }
+        return json({error:{code:"VERSION_CONFLICT", message:"排班已变更，请刷新后重试"}},409);
+      }
+      return json({items:[]});
+    });
+    renderPageWithAuth("/employer/schedules?date=" + date, "/employer/schedules", <EmployerSchedulesPage />);
+    fireEvent.click(await screen.findByRole("button", {name:"甲"}));
+    expect(reads[0]).toBe("2026-11-30");
+    expect(screen.queryByRole("button", {name:"换人"})).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", {name:"取消班次"}));
+    const cancel = await screen.findByRole("button", {name:"确认取消并通知"});
+    expect(cancel).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("取消原因"), {target:{value:" 历史排班重复 "}});
+    fireEvent.click(cancel);
+    await waitFor(() => expect(screen.queryByRole("button", {name:"甲"})).not.toBeInTheDocument());
+    fireEvent.click(await screen.findByRole("button", {name:"乙"}));
+    fireEvent.click(await screen.findByRole("button", {name:"换人"}));
+    fireEvent.click(await screen.findByRole("button", {name:EMPLOYEE_USER.name}));
+    fireEvent.click(await screen.findByRole("button", {name:"返回查看最新排班"}));
+    expect(requests).toEqual([
+      {date, slot:"morning", shopId:"s1", employeeId:null, previousId:"sch-0", previousVersion:7, reason:"历史排班重复"},
+      {date, slot:"morning", shopId:"s1", employeeId:EMPLOYEE_USER.id, previousId:"sch-1", previousVersion:7},
+    ]);
+    expect(reads.length).toBeGreaterThanOrEqual(3);
+    fireEvent.click(screen.getByRole("button", {name:"查看历史"}));
+    expect(await screen.findByRole("dialog", {name:"全店排班变更历史"})).toBeInTheDocument();
+  });
+
+  it("抢班表尊重服务端已占用标记，停用门店不计入待抢，真实动态关联店铺和班次", async () => {
+    const day = "2026-12-14";
+    const vacancy = {date:day, shopId:"s1", shopName:"一店", capacity:1, used:0, remaining:1, shopActive:true, assignees:[]};
+    const plan = {
+      id:"plan", name:"本期计划", startDate:day, endDate:day, closed:false, currentRound:1, version:1,
+      rounds:[9,11,13].map(hour => ({
+        opens:"2026-12-01T" + String(hour).padStart(2,"0") + ":00",
+        closes:"2026-12-01T" + (hour + 1) + ":00", quota:2,
+      })),
+      cells:[
+        {...vacancy,slot:"morning",remaining:0},
+        {...vacancy,slot:"afternoon",remaining:0,used:1,assignees:[{employeeName:"小东",employeeId:"a",roundNumber:1}]},
+        {...vacancy,slot:"evening"},
+        {...vacancy,slot:"overnight",shopId:"s2",shopName:"二店",shopActive:false},
+      ],
+      events:[{id:1,actorName:"小东",action:"claim",createdAt:"2026-12-01T09:12:00+08:00",shopIds:["s1"],slot:"afternoon",date:day}],
+    };
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/setup/status")) return Response.json({ initialized:true,setupTokenRequired:false });
+      if (url.includes("/auth/me")) return Response.json({user: MANAGER_USER, csrfToken: "sess-grab"});
+      if (url.includes("/grab-plans")) return Response.json({role:"manager",items:[plan],serverNowEpochMs:Date.parse("2026-12-01T09:26:00+08:00")});
+      return Response.json({items:[{id:"s1",name:"一店",status:"active"},{id:"s2",name:"二店",status:"inactive"}]});
+    });
+    renderPageWithAuth("/employer/grab-plans", "/employer/grab-plans", <EmployerGrabPlansPage />);
+    expect(await screen.findByText("已占用")).toBeInTheDocument();
+    expect(screen.getByText("已抢 1 班 · 待抢 1 班")).toBeInTheDocument();
+    expect(screen.getByText("已抢 0 班 · 待抢 0 班")).toBeInTheDocument();
+    expect(screen.getByText("抢得").parentElement).toHaveTextContent("09:12小东抢得12月14日一店下午班");
+    fireEvent.click(screen.getByRole("button",{name:/二店/}));
+    expect(screen.getByText("停用")).toBeInTheDocument();
+  });
+
+  it.each([
+    { closed: false, full: false },
+    { closed: true, full: true },
+  ])("补发按最新排班跳过已安排的门店班次，不改原计划 %o", async ({ closed, full }) => {
+    const day = "2026-12-15";
+    const now = Date.parse("2026-12-14T11:00:00+08:00");
+    const shop = { id: "s1", name: "云杉体验店", status: "active" };
+    const plan = {
+      id: "original", name: "下周抢班", closed, currentRound: null, version: 2,
+      startDate: day, endDate: day, events: [],
+      rounds: [1, 2, 3].map((hour) => ({
+        opens: `2026-12-13T0${hour}:00`, closes: `2026-12-13T0${hour}:30`, quota: 2,
+      })),
+      cells: ["morning", "afternoon", "evening"].map((slot) => ({
+        date: day, shopId: shop.id, shopName: shop.name, slot, shopActive: true, used: 0,
+        capacity: slot === "evening" ? 0 : 1, remaining: slot === "evening" ? 0 : 1, assignees: [],
+      })),
+    };
+    const requests: Array<{method: string; path: string; body: {cells: Array<{slot: string; capacity: number}>}}> = [];
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname.endsWith("/auth/me")) return Response.json({ user: MANAGER_USER, csrfToken: "csrf" });
+      if (url.pathname.endsWith("/setup/status")) return Response.json({ initialized: true, setupTokenRequired: false });
+      if (url.pathname.endsWith("/shops")) return Response.json({ items: [shop] });
+      if (url.pathname.endsWith("/schedules")) {
+        expect(url.searchParams.get("startDate")).toBe(day);
+        expect(url.searchParams.get("endDate")).toBe(day);
+        const slots = full ? ["morning", "afternoon"] : ["morning"];
+        return Response.json({ role: "manager", items: slots.map((slot) => ({
+          date: day, slot, status: "active", isHistorical: false, employeeName: "小禾", shopIds: [shop.id],
+        })) });
+      }
+      if (init?.method && init.method !== "GET") {
+        requests.push({ method: init.method, path: url.pathname, body: JSON.parse(String(init.body)) });
+        return Response.json({ plan: { ...plan, id: "new" } }, { status: 201 });
+      }
+      return Response.json({ role: "manager", serverNowEpochMs: now, items: [plan] });
+    });
+    renderPageWithAuth("/employer/grab-plans", "/employer/grab-plans", <EmployerGrabPlansPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "补发空班" }));
+    const publish = await screen.findByRole("button", { name: "发布抢班计划" });
+    fireEvent.click(await screen.findByText(/开放班次/));
+    const taken = await screen.findByRole("checkbox", { name: /早班.*已排班.*小禾/ });
+    expect(taken).toBeDisabled();
+    expect(taken).not.toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: /晚班/ })).toBeNull();
+    if (full) {
+      expect(screen.getByText(/所选范围内没有空缺班次/)).toBeVisible();
+      expect(publish).toBeDisabled();
+      expect(requests).toHaveLength(0);
+    } else {
+      expect(screen.getByRole("checkbox", { name: /下午班/ })).toBeChecked();
+      fireEvent.click(publish);
+      await waitFor(() => expect(requests).toHaveLength(1));
+      expect(requests[0]).toMatchObject({ method: "POST", path: "/api/v1/grab-plans" });
+      expect(requests[0].body.cells.filter((cell) => cell.capacity > 0)).toEqual([
+        { date: day, slot: "afternoon", shopId: shop.id, capacity: 1 },
+      ]);
+    }
+  });
+
+  it("受控表单防坑回归：空班搜索与新建计划不丢失输入，单格保存断网后复用同一请求", async () => {
+    const cellRequests: { body: unknown; id: string | null }[] = [];
     let createdPlanPayload: unknown = null;
     let createdPlanReqId: string | null = null;
 
@@ -916,6 +1082,11 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
             JSON.stringify({ items: STAFF_USERS_LIST }),
             { status: 200 }
           );
+        }
+        if (url.endsWith("/api/v1/schedules/cell")) {
+          cellRequests.push({ body: JSON.parse(String(init?.body)), id: new Headers(init?.headers).get("X-Request-Id") });
+          if (cellRequests.length === 1) throw new TypeError("连接中断");
+          return new Response(JSON.stringify({ published: false, notified: 0 }), { status: 200 });
         }
         if (url.includes("/api/v1/schedules")) {
           return new Response(
@@ -981,12 +1152,18 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
       <EmployerSchedulesPage />
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "新增排班" }));
-    const schedReasonInput = await screen.findByLabelText(/操作原因/);
-    fireEvent.change(schedReasonInput, { target: { value: "日" } });
-    expect(schedReasonInput).toHaveValue("日");
-    fireEvent.change(schedReasonInput, { target: { value: "日常早班排班安排" } });
-    expect(schedReasonInput).toHaveValue("日常早班排班安排");
+    fireEvent.click(await screen.findByRole("button", { name: /小婵租号 .* 早班 添加员工/ }));
+    const search = await screen.findByLabelText("搜索员工姓名");
+    fireEvent.change(search, { target: { value: "赵" } });
+    fireEvent.change(search, { target: { value: "赵六" } });
+    expect(search).toHaveValue("赵六");
+    fireEvent.click(screen.getByRole("button", { name: "赵六" }));
+    fireEvent.click(await screen.findByRole("button", { name: "重试本次操作" }));
+    await waitFor(() => expect(cellRequests).toHaveLength(2));
+    expect(cellRequests[0].id).toBeTruthy();
+    expect(cellRequests[0].body).toMatchObject({ shopId: "s1", employeeId: "u-emp-1", slot: "morning" });
+    expect(cellRequests[1]).toEqual(cellRequests[0]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     schedView.unmount();
 
@@ -1021,16 +1198,21 @@ describe("M2 核心工作流、红线 4 打卡解耦、幂等抢班、退转换�
     });
     expect(planReasonInput).toHaveValue("发布12月中旬三轮抢班名额");
 
-    fireEvent.click(screen.getByRole("button", { name: "一键生成名额格" }));
+    expect(screen.getByText(/开放班次/)).toBeInTheDocument();
     expect(planNameInput).toHaveValue("12月中旬抢班计划");
     expect(planReasonInput).toHaveValue("发布12月中旬三轮抢班名额");
 
-    fireEvent.click(screen.getByRole("button", { name: "发布抢班计划" }));
+    const publish = screen.getByRole("button", { name: "发布抢班计划" });
+    await waitFor(() => expect(publish).toBeEnabled());
+    fireEvent.click(publish);
 
     await waitFor(() => {
       expect(createdPlanPayload).not.toBeNull();
     });
     expect(createdPlanReqId).toBeTruthy();
+    const cells = (createdPlanPayload as { cells: Array<{capacity: number}> }).cells;
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.every(cell => cell.capacity === 1)).toBe(true);
     expect(
       (createdPlanPayload as { name: string; reason: string }).name
     ).toBe("12月中旬抢班计划");

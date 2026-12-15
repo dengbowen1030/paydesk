@@ -23,9 +23,11 @@ export function useM5Mutation(scope: string) {
     retry.current = task; setError(null);
     try {
       const result = await execute(task.action);
-      if (!mounted.current || task.epoch !== epoch.current.epoch) return;
-      retry.current = null; setRetryable(false); setConflict(false); task.success(result); toast.success(task.label);
-      await Promise.all(["m5", "m4", "schedules", "shops", "users"].map(key => qc.invalidateQueries({ queryKey: [key] })));
+      if (mounted.current && task.epoch === epoch.current.epoch) {
+        retry.current = null; setRetryable(false); setConflict(false); task.success(result); toast.success(task.label);
+      }
+      // A submitted ledger can finish saving after the manager has switched to a report.
+      await Promise.all(["m5", "m4", "schedules", "shops", "users", "audit-logs"].map(key => qc.invalidateQueries({ queryKey: [key] })));
     } catch (err) {
       if (!mounted.current || task.epoch !== epoch.current.epoch) return;
       const message = err instanceof Error ? err.message : "操作失败，请重试";

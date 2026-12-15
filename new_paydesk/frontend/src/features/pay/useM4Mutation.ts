@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiClientError } from "@/api/client";
 import { useSubmitIntent } from "@/hooks/useSubmitIntent";
+import { invalidatePayViews } from "./invalidatePayViews";
 
 /** A retry stores the exact request closure, including object identity and versions. */
 export function useScopeEpoch(scope: string) {
@@ -37,11 +38,13 @@ export function useM4Mutation(scope: string) {
     setError(null);
     try {
       const result = await execute(task.action);
-      if (!mounted.current || epoch.current.epoch !== task.epoch || scopeRef.current !== task.scope) { resetIntent(); return; }
-      retryRef.current = null; setRetryable(false); setConflict(false);
-      task.success(result);
-      toast.success(task.label);
-      await Promise.all(["m4", "m5", "schedules", "handoff"].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+      if (mounted.current && epoch.current.epoch === task.epoch && scopeRef.current === task.scope) {
+        retryRef.current = null; setRetryable(false); setConflict(false);
+        task.success(result);
+        toast.success(task.label);
+      }
+      // The server can commit after navigation. Refresh dependent views without filling another form.
+      await invalidatePayViews(queryClient);
     } catch (err) {
       if (!mounted.current || epoch.current.epoch !== task.epoch || scopeRef.current !== task.scope) { resetIntent(); return; }
       const message = err instanceof Error ? err.message : "提交失败，请重试";

@@ -16,14 +16,15 @@ def _image():
     return buffer.getvalue()
 
 
-def _grant(world, actor="e0", shops=("A",)):
+def _grant(world, actor="e0", shops=("A",), *, legacy=False):
     rows = world.sql("SELECT id,shop_ids_json FROM schedules WHERE employee_id=? AND date=?", (actor, world.date))
     if rows:
         shift_id = rows[0]["id"]
         merged = sorted(set(json.loads(rows[0]["shop_ids_json"])) | set(shops))
         world.sql("UPDATE schedules SET shop_ids_json=? WHERE id=?", (json.dumps(merged), shift_id))
     else:
-        shift_id = world.schedule(actor=actor, shops=list(shops))["id"]
+        schedule = world.legacy_schedule if legacy else world.schedule
+        shift_id = schedule(actor=actor, shops=list(shops))["id"]
     for shop in shops:
         world.sql("INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)",
                   (shift_id, shop, actor, int(datetime.now(BEIJING).timestamp())))
@@ -32,7 +33,7 @@ def _grant(world, actor="e0", shops=("A",)):
 
 def _evict(world, shop="A"):
     for actor in ("e1", "e2", "e3", "e4"):
-        _grant(world, actor, (shop,))
+        _grant(world, actor, (shop,), legacy=True)
 
 
 def _upload(world, actor="e0", shop="A", suffix=""):
@@ -80,7 +81,7 @@ def test_chat_sends_text_and_images_using_beijing_date_and_protected_reads(clien
     instant = int(datetime.fromisoformat("2026-12-01T16:01:00+00:00").timestamp())
     monkeypatch.setattr(m3_common, "now_epoch", lambda: instant)
     _grant(world)
-    _grant(world, "e1")
+    _grant(world, "e1", legacy=True)
     uploaded = _upload(world)
     assert uploaded.status_code == 201, uploaded.text
     file_id = uploaded.json()["fileId"]

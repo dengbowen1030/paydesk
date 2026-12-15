@@ -7,6 +7,9 @@ from m3_helpers import M3World, assert_error, assert_private, image_bytes
 def test_check_in_own_shift_creates_per_shop_work_entries_and_schedule_checkins(client, monkeypatch):
     w = M3World(client, monkeypatch)
     shift = w.schedule(shops=["A", "B"])
+    for shop in shift["shopIds"]:
+        w.proof(shift, shop=shop)
+    assert w.sql("SELECT * FROM work_entries") == []
     response = w.checkin(shift)
     assert response.status_code == 200, response.text
     assert response.json()["checkedInShopIds"] == ["A", "B"]
@@ -25,6 +28,7 @@ def test_overnight_check_in_remains_available_after_beijing_midnight(client, mon
     w = M3World(client, monkeypatch)
     w.at("2026-12-02T01:00:00+08:00")
     shift = w.schedule(date="2026-12-01", slot="overnight")
+    w.proof(shift)
     response = w.call("e0", "GET", "/handoff/workspace")
     assert response.status_code == 200, response.text
     assert [(s["id"], s["canStartWork"]) for s in response.json()["shifts"]] == [(shift["id"], True)]
@@ -33,12 +37,16 @@ def test_overnight_check_in_remains_available_after_beijing_midnight(client, mon
     assert result.json()["shift"]["date"] == "2026-12-01"
     assert result.json()["shift"]["endsAt"] == "2026-12-02T06:00:00+08:00"
     w.at("2026-12-02T06:00:00+08:00")
+    unfinished = w.call("e0", "GET", "/handoff/workspace").json()["shifts"]
+    assert [(s["id"], s["canStartWork"]) for s in unfinished] == [(shift["id"], False)]
+    w.at("2026-12-03T00:00:00+08:00")
     assert w.call("e0", "GET", "/handoff/workspace").json()["shifts"] == []
 
 
 def test_repeated_check_in_never_refreshes_window_order_or_entry_time(client, monkeypatch):
     w = M3World(client, monkeypatch)
     shift, key = w.schedule(), uuid4().hex
+    w.proof(shift)
     first = w.checkin(shift, key=key)
     assert first.status_code == 200, first.text
     before = w.sql("SELECT * FROM work_entries")
@@ -69,6 +77,8 @@ def test_cancelled_shift_or_inactive_shop_check_in_rolls_back_all_shops(client, 
     w.sql("UPDATE schedules SET status='cancelled' WHERE id=?", (cancelled["id"],))
     assert_error(w.checkin(cancelled), "WORK_ENTRY_OUT_OF_WINDOW")
     shift = w.schedule(shops=["A", "B"])
+    for shop in shift["shopIds"]:
+        w.proof(shift, shop=shop)
     w.sql("UPDATE shops SET status='inactive' WHERE id='B'")
     before = {table: w.sql(f"SELECT * FROM {table}") for table in ("schedules", "schedule_history", "idempotency_keys", "audit_logs")}
     assert_error(w.checkin(shift), "WORK_ENTRY_OUT_OF_WINDOW")
@@ -198,7 +208,7 @@ def test_manager_can_edit_expired_existing_artifacts_with_a_reason(client, monke
 def test_same_shop_window_peer_cannot_read_unsaved_draft_images(client, monkeypatch):
     w = M3World(client, monkeypatch)
     own = w.enter()
-    w.enter("e1")
+    w.legacy_enter("e1")
     entry_id = uuid4().hex
     uploads = {kind: w.upload("e0", kind, shift=own, entry_id=entry_id) for kind in ("proofs", "business-entries", "chat")}
     for kind, response in uploads.items():
@@ -218,7 +228,7 @@ def test_same_shop_window_peer_cannot_read_unsaved_draft_images(client, monkeypa
 def test_protected_images_send_private_no_store_nosniff_and_reauthorize_each_get(client, monkeypatch):
     w = M3World(client, monkeypatch)
     peer = w.enter("e1")
-    w.enter("e0")
+    w.legacy_enter("e0")
     proof, entry = w.proof(peer), w.business(peer)
     upload = w.upload("e1", "chat")
     assert upload.status_code == 201, upload.text

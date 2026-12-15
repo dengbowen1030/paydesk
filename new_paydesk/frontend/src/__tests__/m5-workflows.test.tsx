@@ -78,6 +78,18 @@ describe("M5 金额、文件与提交保护", () => {
 });
 
 describe("M5 核心表单与未知历史状态", () => {
+  it("离开流水页后完成保存仍刷新首页与工资，不把结果回填到其他页面", async () => {
+    const { wrapper, client } = queryWrapper();
+    const invalidate = vi.spyOn(client,"invalidateQueries");
+    const { result, unmount } = renderHook(() => useM5Mutation("ledger-save"), { wrapper });
+    const deferredSave = deferred<boolean>(), done = vi.fn();
+    let task!: Promise<void>;
+    act(() => { task = result.current.run(() => deferredSave.promise, "已录入", done); });
+    unmount();
+    await act(async () => { deferredSave.resolve(true); await task; });
+    expect(done).not.toHaveBeenCalled();
+    for (const key of ["m4","m5","audit-logs"]) expect(invalidate).toHaveBeenCalledWith({ queryKey:[key] });
+  });
   it("导入奖惩允许显式历史修订，先确认再提交版本和原因", async () => {
     const item = { id: "adjustment-old", shopId: "a", employeeId: "employee-a", date: "2026-11-20", type: "临时奖惩", nature: "deduction", amountCents: 100, note: "旧账", version: 3, voided: false, isHistorical: true, legacyLocked: true } as Adjustment;
     const writes: Record<string, unknown>[] = [];
@@ -92,7 +104,7 @@ describe("M5 核心表单与未知历史状态", () => {
     const writes: Record<string, unknown>[] = [];
     mockFetch((path, init) => { if (path === "/api/v1/daily-ledgers" && init.method === "POST") { writes.push(JSON.parse(String(init.body))); return json({ ledger }); } });
     const { wrapper } = queryWrapper(), { result } = renderHook(useEmployerDailyLedgersData, { wrapper });
-    act(() => result.current.open()); act(() => result.current.patch({ shopId: "a", revenueCents: "0.29", reason: "核对后录入" }));
+    act(() => result.current.open()); act(() => result.current.patch({ shopId: "a", revenueCents: "0.29", adSpendCents: "0", reason: "核对后录入" }));
     expect(result.current.draft?.revenueCents).toBe("0.29"); act(() => result.current.save());
     await waitFor(() => expect(writes).toHaveLength(1)); expect(writes[0]).toMatchObject({ revenueCents: 29, shopId: "a", reason: "核对后录入" }); expect(writes[0]).not.toHaveProperty("version");
   });
@@ -130,7 +142,7 @@ describe("M5 核心表单与未知历史状态", () => {
     expect(fetch.mock.calls.some(call => String(call[0]).includes("payments"))).toBe(false);
   });
   it("日历区分已录0与未录入日期", () => {
-    render(<LedgerCalendar month="2026-12" items={[{ ...ledger, revenueCents: 0 }]} missing={[{ shopId: "a", shopName: "甲店", date: "2026-12-02", state: "not_recorded" }]} selected="2026-12-01" onSelect={() => {}} />);
+    render(<LedgerCalendar month="2026-12" items={[{ ...ledger, revenueCents: 0 }]} missing={[{ shopId: "a", shopName: "甲店", date: "2026-12-02", state: "not_recorded", referenceCostCents: 0, referenceRefundCents: 0, referenceTransferCents: 0 }]} selected="2026-12-01" onSelect={() => {}} />);
     expect(screen.getByRole("button", { name: "2026-12-01 已录1店" })).toBeInTheDocument(); expect(screen.getByRole("button", { name: "2026-12-02 未录入" })).toBeInTheDocument();
   });
   it("净利润null显示未齐，五张图保留缺值，旧对账值独立标注", async () => {
@@ -138,6 +150,9 @@ describe("M5 核心表单与未知历史状态", () => {
     mockFetch(path => path === "/api/v1/profit-reports" ? json(withPeriod) : undefined);
     render(<EmployerProfitReportsPage />, { wrapper: queryWrapper().wrapper });
     expect(await screen.findByText("数据未齐，暂不形成完整净利润")).toBeInTheDocument(); expect(screen.getByText("旧程序计算值（仅同份备份对账）")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "营收与净利" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "计算口径" }));
+    fireEvent.click(screen.getByRole("button", { name: "查看分项图表" }));
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(5));
     const profitOption = chartData.mock.calls.map(call => call[0]).find(option => option.series?.[0]?.name === "净利润");
     expect(profitOption.series[0].data).toEqual([null]);
@@ -150,9 +165,11 @@ describe("M5 核心表单与未知历史状态", () => {
   it("恢复ZIP只预检不自动apply，异地未配置如实展示", async () => {
     const fetch = mockFetch(path => path.endsWith("/restore/preview") ? json(restorePreview) : undefined);
     render(<EmployerBackupsPage />, { wrapper: queryWrapper().wrapper });
-    expect(await screen.findByText("未配置异地目标")).toBeInTheDocument();
+    expect(await screen.findByText("未配置")).toBeInTheDocument();
+    expect(screen.getByText("当前仅在本地保留备份")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "上传 ZIP 预检" }));
     fireEvent.change(screen.getByLabelText("完整 ZIP 恢复包"), { target: { files: [new File(["zip"], "restore.zip", { type: "application/zip" })] } });
-    fireEvent.click(screen.getByRole("button", { name: "上传并校验恢复包" })); expect(await screen.findByText("预检通过")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "开始预检" })); expect(await screen.findByText("预检通过")).toBeInTheDocument();
     expect(fetch.mock.calls.filter(call => String(call[0]).endsWith("/apply"))).toHaveLength(0);
   });
   it("未通过恢复校验时不能请求apply", async () => {

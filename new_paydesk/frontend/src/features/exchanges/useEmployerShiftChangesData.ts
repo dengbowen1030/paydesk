@@ -9,15 +9,8 @@ import {
 } from "@/api/types";
 
 export function useEmployerShiftChangesData() {
-  const [statusFilter, setStatusFilter] = React.useState<
-    "all" | ShiftChangeStatus
-  >("all");
-  const [kindFilter, setKindFilter] = React.useState<"all" | ShiftChangeKind>(
-    "all"
-  );
-  const [expandedIds, setExpandedIds] = React.useState<Record<string, boolean>>(
-    {}
-  );
+  const [statusFilter, setStatusFilter] = React.useState<"all" | ShiftChangeStatus>("all");
+  const [kindFilter, setKindFilter] = React.useState<"all" | ShiftChangeKind>("all");
 
   const listQuery = useQuery({
     queryKey: [
@@ -42,10 +35,6 @@ export function useEmployerShiftChangesData() {
     return listQuery.data.items;
   }, [listQuery.data]);
 
-  const toggleExpanded = React.useCallback((id: string) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
-
   const resetFilters = React.useCallback(() => {
     setStatusFilter("all");
     setKindFilter("all");
@@ -59,7 +48,7 @@ export function useEmployerShiftChangesData() {
     setKindFilter,
     resetFilters,
     items,
-    expandedIds,
-    toggleExpanded,
+    error: listQuery.error,
+    refetch: listQuery.refetch,
   };
 }

@@ -35,10 +35,10 @@ def draft(world, source, target, shop="A"):
 
 def test_three_shifts_before_dedup_excludes_future_cancelled_and_other_shops(client, monkeypatch):
     w, source, recent, repeated, outside = world_with_history(client, monkeypatch)
-    w.schedule("e4", slot="afternoon")  # simultaneous is not before this shift
+    w.legacy_schedule("e4", slot="afternoon")  # simultaneous is not before this shift
     w.schedule("e5", slot="evening")
     w.schedule("e6", ["C"], slot="morning")
-    cancelled = w.schedule("e7", slot="morning")
+    cancelled = w.legacy_schedule("e7", slot="morning")
     w.sql("UPDATE schedules SET status='cancelled' WHERE id=?", (cancelled["id"],))
     result = candidates(w, source)
     assert result.status_code == 200, result.text
@@ -103,7 +103,7 @@ def test_roster_refresh_retains_saved_target_and_retry_but_rejects_new_stale_tar
     first = saved.json()["entry"]
     # Add 3 nearer morning assignments; old target is now outside the fresh window.
     for actor in ["e3", "e4", "e5"]:
-        w.schedule(actor, slot="morning")
+        w.legacy_schedule(actor, slot="morning")
     assert repeated["id"] not in [r["targetShiftId"] for r in candidates(w, source).json()["recentEmployeeTargets"]]
     assert repeated["id"] in [r["targetShiftId"] for r in candidates(w, source, entry_id=entry_id).json()["recentEmployeeTargets"]]
     assert w.call("e0", "PUT", f"/business-entries/{entry_id}", body, key).json() == saved.json()

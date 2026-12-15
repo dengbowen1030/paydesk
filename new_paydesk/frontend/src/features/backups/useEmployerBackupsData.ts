@@ -14,10 +14,11 @@ export function useEmployerBackupsData() {
   const [kind, setKind] = React.useState<"full" | "snapshot">("full"), [reason, setReason] = React.useState("手动备份");
   const [file, setFileValue] = React.useState<File | null>(null), [preview, setPreview] = React.useState<M5["RestorePreviewResponse"] | null>(null), [restoreOpen, setRestoreOpen] = React.useState(false);
   const [diagnostics, setDiagnostics] = React.useState<M5["DiagnosticsResponse"] | null>(null);
+  const [createdJob, setCreatedJob] = React.useState<M5["BackupJobItem"] | null>(null);
   const mutation = useM5Mutation("backups");
   function create() {
     if (mutation.locked) return;
-    try { const body = { kind, reason: requireReason(reason) }; void mutation.run(requestId => m5Api.createBackup(body, requestId), "备份任务已建立，请等待完成"); }
+    try { const body = { kind, reason: requireReason(reason) }; void mutation.run(requestId => m5Api.createBackup(body, requestId), "备份任务已建立，请等待完成", result => setCreatedJob(result.job)); }
     catch (error) { mutation.setError((error as Error).message); }
   }
   function download(job: M5["BackupJobItem"]) { if (!mutation.locked && job.downloadable) void mutation.run(() => m5Api.downloadBackup(job.id), "完整备份已下载", blob => saveDownload(blob, `paydesk-backup-${job.id}.zip`)); }
@@ -35,6 +36,10 @@ export function useEmployerBackupsData() {
       });
     } catch (error) { mutation.setError((error as Error).message); }
   }
-  function diagnose() { if (!mutation.locked) void mutation.run(() => m5Api.diagnostics(), "只读诊断已完成", setDiagnostics); }
-  return { query, kind, setKind, reason, setReason, create, download, file, setFile: (value: File | null) => { setFileValue(value); setPreview(null); setRestoreOpen(false); }, preview, prepareRestore, restoreOpen, setRestoreOpen, restore, diagnostics, diagnose, mutation };
+  function diagnose() {
+    if (mutation.locked) return;
+    setDiagnostics(null);
+    void mutation.run(() => m5Api.diagnostics(), "只读诊断已完成", setDiagnostics);
+  }
+  return { query, kind, setKind, reason, setReason, createdJob, setCreatedJob, create, download, file, setFile: (value: File | null) => { setFileValue(value); setPreview(null); setRestoreOpen(false); }, preview, prepareRestore, restoreOpen, setRestoreOpen, restore, diagnostics, diagnose, mutation };
 }

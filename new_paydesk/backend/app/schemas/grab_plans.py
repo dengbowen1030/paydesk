@@ -21,7 +21,7 @@ LocalMinute = Annotated[
     AfterValidator(valid_local_minute),
 ]
 Quota = Annotated[int, Field(strict=True, ge=0, le=1000, description="每轮每人可抢额度，整数 0..1000。", examples=[1])]
-Capacity = Annotated[int, Field(strict=True, ge=0, le=1000, description="店铺班次名额，整数 0..1000；0 表示不开放。", examples=[1])]
+Capacity = Annotated[int, Field(strict=True, ge=0, le=1, description="单店单班最多一人，0 表示不开放。", examples=[1])]
 Count = Annotated[int, Field(strict=True, ge=0, description="非负整数数量。", examples=[0])]
 
 
@@ -106,6 +106,9 @@ class ManagerGrabCell(EmployeeGrabCell):
 
 
 class GrabEventItem(ContractModel):
+    date: IsoDate | None = None
+    slot: ShiftKey | None = None
+    shop_ids: list[Identifier] | None = None
     id: int = Field(strict=True, ge=1, description="抢班事件递增 ID。", examples=[1])
     actor_id: Identifier = Field(description="操作者 ID。")
     actor_name: str = Field(description="操作者姓名。", examples=["张三"])

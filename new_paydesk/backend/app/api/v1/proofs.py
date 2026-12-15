@@ -25,7 +25,7 @@ def shift_proofs(request: Request, shift_id: Annotated[Identifier, Path(alias="s
         return proofs.shift_proofs(conn, require_session(request), shift_id)
 
 
-@router.post("/proofs/upload", response_model=UploadedFileResponse, status_code=201, dependencies=[Depends(csrf_contract)], summary="上传凭证图片", description=APPROVED_DESCRIPTION + "multipart/form-data 总请求最多 10 MiB；单图最多 8 MiB，真实 PNG/JPEG/WebP 且不超过 20,000,000 像素。按班次/店铺/阶段/上传人及内容哈希去重。首次上传和保存须完成同班同店打卡；原提交记录修订不追加打卡门槛，员工首次提交后24小时内可修改。")
+@router.post("/proofs/upload", response_model=UploadedFileResponse, status_code=201, dependencies=[Depends(csrf_contract)], summary="上传凭证图片", description=APPROVED_DESCRIPTION + "multipart/form-data 总请求最多 10 MiB；单图最多 8 MiB，真实 PNG/JPEG/WebP 且不超过 20,000,000 像素。按班次/店铺/阶段/上传人及内容哈希去重。上班凭证先于上班打卡提交，下班凭证须在本班本店上班打卡后首次上传和保存。仅上传图片不算提交。原提交记录修订不追加打卡门槛，员工首次提交后24小时内可修改。")
 def upload_proof(
     request: Request,
     shift_id: Annotated[str, Form(alias="shiftId", min_length=1, max_length=128)],

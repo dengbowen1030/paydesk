@@ -36,7 +36,7 @@ def grab_plans(request: Request) -> GrabPlansResponse:
     with request_db(request) as connection:
         shops = {row["id"]: row for row in connection.execute("SELECT id,name,status FROM shops")}
         plans = [service.plan_item(connection, row, actor, now_ms / 1000, shops=shops)
-                 for row in connection.execute("SELECT * FROM grab_plans ORDER BY start_date DESC,id")]
+                 for row in connection.execute("SELECT * FROM grab_plans ORDER BY start_date DESC,created_at DESC,rowid DESC")]
     model = ManagerGrabPlansResponse if actor["role"] == "manager" else EmployeeGrabPlansResponse
     return model.model_validate({"role": actor["role"], "serverNowEpochMs": now_ms,
                                 "serverNowIso": datetime.fromtimestamp(now_ms / 1000, BEIJING).isoformat(timespec="milliseconds"),
@@ -45,7 +45,7 @@ def grab_plans(request: Request) -> GrabPlansResponse:
 
 @router.post("/grab-plans", response_model=ManagerGrabPlanResponse, status_code=201,
              dependencies=manager_write, summary="创建抢班计划",
-             description=MANAGER_DESCRIPTION + "覆盖 1..31 天、严格三轮与 1..2000 个名额格；第一轮须在当前时间之后开始，三轮不重叠且不晚于排班首日 00:00 结束。日期范围重叠返回 GRAB_PLAN_OVERLAP。X-Request-Id 通过公共幂等存储同号重放，正文不含 requestId。")
+             description=MANAGER_DESCRIPTION + "覆盖 1..31 天、严格三轮与 1..2000 个名额格；第一轮须在当前时间之后开始，三轮不重叠且不晚于排班首日 00:00 结束。已公开周和已结束或已关闭的计划可再次发布空班，日期与未结束计划重叠返回 GRAB_PLAN_OVERLAP。自动排除已有负责人的门店班次，无可开放空班返回 GRAB_CAPACITY_FULL。X-Request-Id 通过公共幂等存储同号重放，正文不含 requestId。")
 def create_grab_plan(body: SaveGrabPlanRequest, request: Request,
                      request_id: Annotated[str, Depends(request_id_contract)]) -> ManagerGrabPlanResponse:
     with request_db(request) as connection, write_lock, write_tx(connection):

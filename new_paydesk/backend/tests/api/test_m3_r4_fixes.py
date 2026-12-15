@@ -167,7 +167,7 @@ def test_draft_quota_is_per_employee_and_managers_are_exempt(client, monkeypatch
     shift = world.enter()
     world.proof(shift)
     uploaded(world, "chat")
-    world.enter("e1")
+    world.legacy_enter("e1")
     first_other = world.upload("e1", "chat", payload=image_bytes(color="green"))
     assert first_other.status_code == 201, first_other.text
     assert_quota(world.upload("e1", "chat", payload=image_bytes(color="blue")))

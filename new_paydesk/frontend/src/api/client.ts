@@ -14,7 +14,7 @@ const PUBLIC_WRITE_PATHS = new Set<string>([
 ]);
 
 const ERROR_FALLBACK_MESSAGES: Record<ErrorCode, string> = {
-  WEEK_ALREADY_PUBLISHED: "该周排班已公开，不能重新开启抢班计划",
+  WEEK_ALREADY_PUBLISHED: "该周排班已公开",
   WEEK_GRAB_NOT_FINISHED: "该周仍有未结束的抢班计划，结束后才能公开排班",
   AUTH_REQUIRED: "登录状态已失效，请重新登录",
   FINANCE_CONFLICT: "经营记录已变化或存在同日记录，请刷新后检查",
@@ -35,7 +35,7 @@ const ERROR_FALLBACK_MESSAGES: Record<ErrorCode, string> = {
   VERSION_CONFLICT: "数据已被其他人更新，已为您刷新最新数据",
   SCHEDULE_CONFLICT: "该员工在同一日同一班次已有排班或负责门店冲突",
   SCHEDULE_LOCKED: "该排班已被使用锁定，不可改派、退改或取消",
-  GRAB_PLAN_OVERLAP: "抢班计划的排班日期范围与现有计划重叠",
+  GRAB_PLAN_OVERLAP: "所选日期有未结束的抢班计划，请等待结束或先关闭原计划",
   GRAB_PLAN_LOCKED: "抢班计划已开抢或已关闭，当前不可编辑",
   GRAB_NOT_OPEN: "当前不在抢班开放时段内或计划已关闭",
   GRAB_QUOTA_EXCEEDED: "您在本轮的可抢班次额度已用完",

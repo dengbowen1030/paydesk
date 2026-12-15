@@ -1,0 +1,281 @@
+.pd-employee-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid white;
+  background: #b30825;
+}
+.pd-employee-inbox .pd-employee-dot {
+  margin-right: 6px;
+}
+body[data-paydesk-theme="employee"] :is(.pd-employee-inbox, .pd-employee-account-menu) {
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  border: 1px solid #e7dfed;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px #29005215;
+  color: #493953;
+  background: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pd-employee-inbox {
+  width: 480px;
+  padding: 24px;
+}
+.pd-employee-inbox h2 {
+  font-size: 20px;
+  line-height: 30px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.pd-employee-inbox .pd-employee-inbox-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  height: auto;
+  border-radius: 10px;
+  background: #f7f6f8;
+}
+.pd-employee-inbox-tabs [role="tab"] {
+  padding: 8px 0;
+  border-radius: 8px;
+  color: #493953;
+  line-height: 21px;
+}
+.pd-employee-inbox-tabs [role="tab"][data-state="active"] {
+  background: #f2eafd;
+  box-shadow: none;
+  color: #7c2ee6;
+  font-weight: 600;
+}
+.pd-employee-inbox-list {
+  margin-top: 0;
+}
+.pd-employee-inbox-list > :is(a, button, p) {
+  display: block;
+  width: 100%;
+  padding: 16px 0;
+  text-align: left;
+  border-bottom: 1px solid #e7dfed;
+}
+.pd-employee-inbox-list > :is(a, button):hover {
+  color: #7c2ee6;
+}
+.pd-employee-inbox-list :is(a, button) > span {
+  display: block;
+  color: #6f5e7b;
+  margin-top: 4px;
+}
+.pd-employee-inbox-list p {
+  color: #6f5e7b;
+}
+.pd-employee-account-menu {
+  width: 244px;
+}
+.pd-employee-account-menu > * {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+}
+.pd-employee-account-menu :is(a, button):hover {
+  background: #f2eafd;
+}
+:is(.pd-employee-tools, .pd-employee-inbox, .pd-employee-account-menu) :is(button, a):focus-visible {
+  outline: 2px solid #7c2ee6;
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .pd-employee-tools {
+    gap: 2px;
+  }
+  .pd-employee-inbox {
+    padding: 16px;
+  }
+  .pd-employee-inbox-tabs [role="tab"] {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .pd-employee-inbox {
+    padding: 12px;
+  }
+  .pd-employee-inbox-tabs [role="tab"] {
+    font-size: 12px;
+    white-space: normal;
+  }
+}
+
+.pd-employee-overview .pd-employee-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.pd-employee-overview .pd-employee-tools .pd-home-calendar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  height: 36px;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #554564;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pd-employee-overview .pd-home-calendar svg:first-child {
+  width: 18px;
+  height: 18px;
+}
+
+.pd-employee-overview .pd-home-calendar svg:last-of-type {
+  width: 15px;
+  height: 15px;
+}
+
+.pd-employee-overview .pd-employee-tools > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: #62536e;
+}
+
+.pd-employee-overview .pd-employee-tools > button:is(:hover, [data-state="open"]),
+.pd-employee-overview .pd-employee-tools .pd-home-calendar:is(:hover, :focus-within) {
+  color: var(--ink);
+  background: #efeaf5;
+}
+
+.pd-employee-overview .pd-employee-tools .pd-employee-avatar {
+  width: 37px;
+  height: 37px;
+  margin: 0;
+  border-radius: 50%;
+  color: #6d26c4;
+  background: #ece1ff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pd-employee-overview .pd-employee-avatar:hover {
+  box-shadow: 0 0 0 3px #e5d3fd;
+}
+
+.pd-employee-overview .pd-employee-dot {
+  width: 7px;
+  height: 7px;
+  background: #e94961;
+  border: none;
+}
+
+.pd-employee-overview .pd-employee-tools .pd-employee-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.pd-employee-overview .pd-reminder-row,
+.pd-employee-overview .pd-reminder-outgoing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+
+.pd-employee-overview .pd-reminder-row {
+  flex: 1;
+  min-height: 63px;
+  gap: 13px;
+}
+
+.pd-employee-overview .pd-reminder-row + .pd-reminder-row {
+  border-top: 1px solid #f0ecf4;
+}
+
+.pd-employee-overview .pd-reminder-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pd-employee-overview .pd-reminder-copy :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-employee-overview .pd-reminder-copy strong {
+  font-size: 16px;
+  font-weight: 620;
+}
+
+.pd-employee-overview .pd-reminder-copy small {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pd-employee-overview .pd-reminder-copy .pd-employee-dot {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.pd-employee-overview .pd-reminder-timer {
+  margin-left: 5px;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.pd-employee-overview .pd-reminder-outgoing {
+  min-height: clamp(53px, 6.6vh, 68px);
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pd-employee-overview .pd-reminder-outgoing span {
+  margin-left: auto;
+  color: var(--text);
+}
+
+.pd-employee-overview :is(.pd-reminder-row, .pd-reminder-outgoing) > svg {
+  width: 17px;
+  color: #9b8ba8;
+}
+
+.pd-employee-overview .pd-reminder-row:hover strong,
+.pd-employee-overview .pd-reminder-outgoing:hover {
+  color: var(--link);
+}
+
+@media (max-width: 1190px) {
+  .pd-employee-overview .pd-reminder-row,
+  .pd-employee-overview .pd-employee-tools {
+    gap: 9px;
+  }
+
+  .pd-employee-overview .pd-reminder-copy small {
+    font-size: 13px;
+  }
+}

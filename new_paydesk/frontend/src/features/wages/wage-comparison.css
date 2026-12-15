@@ -1,0 +1,79 @@
+.wage-compare {
+  font-size: 13px;
+  color: #493953;
+  line-height: 1.6;
+}
+.wage-compare h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  color: #200936;
+  font-weight: 700;
+}
+.wage-compare .wc-bar {
+  display: grid;
+  grid-template-columns: auto minmax(30px, 1fr) minmax(88px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+}
+.wage-compare .wc-bar + .wc-bar {
+  border-top: 1px solid #efeaf4;
+}
+.wage-compare .wc-bar > span:first-child {
+  min-width: 64px;
+}
+.wage-compare .wc-track,
+.wage-compare .wc-track i {
+  height: 8px;
+  border-radius: 6px;
+  display: block;
+  background: #f2eef8;
+}
+.wage-compare .wc-track i {
+  background: #c29bec;
+}
+.wage-compare .wc-track i[data-current="true"] {
+  background: #7c2ee6;
+}
+.wage-compare .wc-track i[data-negative="true"] {
+  background: #cf3854;
+}
+.wage-compare b,
+.wage-compare strong {
+  display: block;
+  font:
+    700 14px/1.5 Manrope,
+    "Noto Sans SC",
+    sans-serif;
+  overflow-wrap: anywhere;
+  color: #200936;
+}
+.wage-compare .wc-bar b {
+  text-align: right;
+}
+.wage-compare small {
+  color: #6f5e7b;
+  font-size: 12px;
+}
+.wage-compare .wc-total {
+  padding: 13px 16px;
+  background: #f8f5fc;
+  border-radius: 11px;
+  margin-bottom: 8px;
+}
+.wage-compare .wc-total strong {
+  font-size: 24px;
+  font-weight: 800;
+}
+.wage-compare .wc-total > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  border-top: 1px solid #eae2f3;
+  padding-top: 10px;
+}
+.wage-compare .wc-total > div span {
+  min-width: 0;
+}

@@ -1,8 +1,5 @@
 import * as React from "react";
-import {
-  WeekTimeline,
-  type TimelineItem,
-} from "@/components/schedules/WeekTimeline";
+import { EmployeeRoster } from "@/components/schedules/EmployeeRoster";
 import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -50,10 +47,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import {
-  ScheduleLockBadges,
   ShiftChangeKindBadge,
   ShiftChangeStatusBadge,
-  ShopCheckinList,
 } from "@/components/shared/ShopCheckinBadges";
 import { useEmployeeShiftChangesData } from "@/features/exchanges/useEmployeeShiftChangesData";
 import { useEmployeeSchedulesData } from "@/features/schedules/useEmployeeSchedulesData";
@@ -78,50 +73,17 @@ export function EmployeeSchedulesPage() {
   const activeTab =
     searchParams.get("tab") === "changes" ? "changes" : "schedules";
 
-  const schedulesData = useEmployeeSchedulesData();
+  const schedulesData = useEmployeeSchedulesData(searchParams.get("date") ?? "");
   const changesData = useEmployeeShiftChangesData();
-  const [selectedShiftId, setSelectedShiftId] = React.useState<string | null>(
-    null,
-  );
   const [detailId, setDetailId] = React.useState<string | null>(null);
-  const selectedShift = selectedShiftId
-    ? schedulesData.weekItems.find((s) => s.id === selectedShiftId)
-    : schedulesData.weekItems[0];
-  const selectedPublicShift =
-    selectedShiftId && !selectedShift
-      ? schedulesData.publicItems.find((s) => s.id === selectedShiftId)
-      : undefined;
-  React.useEffect(
-    () => setSelectedShiftId(null),
-    [schedulesData.mondayYmd, schedulesData.shopFilter],
-  );
   const detailItem = changesData.allItems.find((item) => item.id === detailId);
-  const timelineItems: TimelineItem[] = React.useMemo(() => {
-    const mine = new Set(schedulesData.weekItems.map((s) => s.id));
-    return [
-      ...schedulesData.publicItems
-        .filter((s) => !mine.has(s.id) && s.employeeId !== changesData.user?.id)
-        .map((s) => ({
-          id: s.id,
-          date: s.date,
-          slot: s.slot,
-          title: `${s.employeeName} · ${SHIFT_META[s.slot].label}`,
-          subtitle: `${s.shopNames.join("、")} · ${SHIFT_META[s.slot].timeRange}`,
-        })),
-      ...schedulesData.weekItems.map((s) => ({
-        id: s.id,
-        date: s.date,
-        slot: s.slot,
-        title: `我的班次 · ${SHIFT_META[s.slot].label}`,
-        subtitle: `${s.shopNames.join("、")} · ${SHIFT_META[s.slot].timeRange}`,
-        mine: true,
-      })),
-    ];
-  }, [
-    schedulesData.weekItems,
-    schedulesData.publicItems,
-    changesData.user?.id,
-  ]);
+  const setSelectedDate = (date: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (date) next.set("date", date);
+    else next.delete("date");
+    setSearchParams(next, { replace: true });
+  };
+
   const viewDetail = (id: string) => {
     setDetailId(id);
     if (!changesData.expandedIds[id]) changesData.toggleExpanded(id);
@@ -348,187 +310,11 @@ export function EmployeeSchedulesPage() {
 
         {/* 面板一：我的排班 */}
         <TabsContent value="schedules" className="pt-0">
-          <section className="pd-card space-y-3 p-4 sm:px-[22px] sm:py-[22px]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={schedulesData.goThisWeek}
-                  className="bg-[#f2eafd] text-[#6423c6]"
-                >
-                  本周
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="上一周"
-                  onClick={schedulesData.goPrevWeek}
-                >
-                  <span className="rotate-180">
-                    <img
-                      src={`${import.meta.env.BASE_URL}figma/schedules/chevron.svg`}
-                      alt=""
-                    />
-                  </span>
-                </Button>
-                <label className="pd-schedule-week-control pd-type-secondary pd-numeric relative flex min-h-10 items-center gap-2 rounded-[10px] border border-[#e7dfed] px-3 py-2">
-                  <img
-                    src={`${import.meta.env.BASE_URL}figma/schedules/calendar.svg`}
-                    alt=""
-                  />
-                  <span>
-                    {schedulesData.mondayYmd.slice(0, 4)}年{Number(schedulesData.mondayYmd.slice(5, 7))}月{Number(schedulesData.mondayYmd.slice(8))}日 – {schedulesData.mondayYmd.slice(0, 4) !== schedulesData.sundayYmd.slice(0, 4) ? `${schedulesData.sundayYmd.slice(0, 4)}年` : ""}{Number(schedulesData.sundayYmd.slice(5, 7))}月{Number(schedulesData.sundayYmd.slice(8))}日
-                  </span>
-                  <input
-                    aria-label="选择排班日期"
-                    type="date"
-                    className="absolute inset-0 cursor-pointer opacity-0"
-                    value={schedulesData.mondayYmd}
-                    onClick={(event) => {
-                      try { event.currentTarget.showPicker?.(); } catch { /* Native date editing remains available. */ }
-                    }}
-                    onChange={(e) =>
-                      e.target.value &&
-                      schedulesData.setAnchorDate(e.target.value)
-                    }
-                  />
-                </label>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="下一周"
-                  onClick={schedulesData.goNextWeek}
-                >
-                  <img
-                    src={`${import.meta.env.BASE_URL}figma/schedules/chevron.svg`}
-                    alt=""
-                  />
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Select
-                  value={schedulesData.shopFilter}
-                  onValueChange={schedulesData.setShopFilter}
-                >
-                  <SelectTrigger aria-label="筛选负责门店" className="w-44">
-                    <SelectValue placeholder="全部门店" />
-                  </SelectTrigger>
-                  <SelectContent className="pd-employee-select-content">
-                    <SelectItem value="all">全部门店</SelectItem>
-                    {schedulesData.shops.map((shop) => (
-                      <SelectItem key={shop.id} value={shop.id}>
-                        {shop.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    schedulesData.openHistoryDrawer(
-                      selectedShift?.date ?? schedulesData.mondayYmd,
-                    )
-                  }
-                >
-                  变更记录
-                </Button>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="pd-type-section-title">公共周排班</h2>
-              <div className="pd-grab-legend pd-type-secondary pd-numeric">
-                <span>
-                  <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-[#e9f6ee]" />
-                  我的班次
-                </span>
-                <span>
-                  <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-[#f2eafd]" />
-                  同事班次
-                </span>
-                <span>北京时间 · 06:00 至次日 06:00</span>
-              </div>
-            </div>
-            {(schedulesData.weekError || schedulesData.publicError) && (
-              <div
-                role="alert"
-                className="flex items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900"
-              >
-                <span>
-                  {schedulesData.weekError
-                    ? "本人排班加载失败"
-                    : "公开排班加载失败，当前仅显示已读取的本人排班"}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void schedulesData.refetch()}
-                >
-                  重新加载
-                </Button>
-              </div>
-            )}
-            {!schedulesData.published &&
-              !schedulesData.isLoadingPublic &&
-              !schedulesData.publicError && (
-                <p className="pd-type-secondary">
-                  本周尚未公开，当前只显示我的排班。
-                </p>
-              )}
-            {schedulesData.isLoadingWeek ? (
-              <Skeleton className="h-[420px] w-full" />
-            ) : (
-              <>
-                <WeekTimeline
-                  dates={schedulesData.weekDates}
-                  today={schedulesData.todayYmd}
-                  items={timelineItems}
-                  selectedId={selectedShiftId ?? selectedShift?.id}
-                  onSelect={(item) => setSelectedShiftId(item.id)}
-                />
-                {timelineItems.length === 0 && (
-                  <p className="pd-type-body py-3 text-center text-[color:var(--pd-muted)]">
-                    本周暂无排班
-                  </p>
-                )}
-                {selectedPublicShift && (
-                  <div className="rounded-lg bg-[#f7f6f8] px-[14px] py-3 text-sm">
-                    <strong className="pd-type-label pd-numeric">
-                      {selectedPublicShift.employeeName} ·{" "}
-                      {selectedPublicShift.date} ·{" "}
-                      {SHIFT_META[selectedPublicShift.slot].label}
-                    </strong>
-                    <p className="pd-type-secondary pd-numeric mt-1">
-                      {selectedPublicShift.shopNames.join("、")} ·{" "}
-                      {SHIFT_META[selectedPublicShift.slot].timeRange}
-                    </p>
-                  </div>
-                )}
-                {selectedShift && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#f7f6f8] px-[14px] py-3">
-                    <div className="space-y-1">
-                      <h3 className="pd-type-label pd-numeric">
-                        {formatYmdWithWeekday(selectedShift.date)} ·{" "}
-                        {SHIFT_META[selectedShift.slot].label}{" "}
-                        {SHIFT_META[selectedShift.slot].timeRange}
-                      </h3>
-                      <ShopCheckinList
-                        shopCheckins={selectedShift.shopCheckins}
-                        shopIds={selectedShift.shopIds}
-                        shopNames={selectedShift.shopNames}
-                        isHistorical={selectedShift.isHistorical}
-                      />
-                    </div>
-                    <ScheduleLockBadges
-                      workStarted={selectedShift.workStarted}
-                      isHistorical={selectedShift.isHistorical}
-                      status={selectedShift.status}
-                      viewerRole="employee"
-                    />
-                  </div>
-                )}
-              </>
-            )}
-          </section>
+          <EmployeeRoster
+            data={schedulesData}
+            userId={changesData.user?.id}
+            setSelectedDate={setSelectedDate}
+          />
         </TabsContent>
 
         {/* 面板二：退 / 转 / 换班 */}

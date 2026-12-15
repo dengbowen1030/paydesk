@@ -1,0 +1,86 @@
+.pd-employer .pda-expenses > .pda-bar {
+  gap: 16px;
+}
+.pd-employer .pda-expenses > .pda-bar :is(button, input) {
+  height: 40px;
+  border-radius: 8px;
+  font-weight: 400;
+}
+.pd-employer .pda-expenses > .pda-bar :is(.pda-month, [role="combobox"]) {
+  width: 168px;
+}
+.pd-employer .pda-expenses > .pda-bar button[aria-pressed="true"] {
+  border-color: var(--admin-brand);
+  background: var(--admin-tint);
+  color: var(--admin-brand);
+}
+.pd-employer .pda-month {
+  position: relative;
+}
+.pd-employer .pda-month img {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pd-employer .pda-month input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+}
+.pd-employer .pda-expenses .pda-metric {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.pd-employer .pda-expenses .pda-metric h2 {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+  color: var(--admin-muted);
+}
+.pd-employer .pda-expenses .pda-metric strong {
+  font-size: 30px;
+  line-height: 42px;
+  overflow-wrap: anywhere;
+}
+.pd-employer .pda-expenses .pda-metric p {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--admin-muted);
+}
+.pd-employer .pda-expenses .pda-table {
+  --row: 56px;
+  min-width: 798px;
+}
+.pd-employer .pda-expenses .pda-table :is(th, td) {
+  text-align: left;
+  border-radius: 0;
+  border-bottom: 1px solid var(--admin-line);
+}
+.pd-employer .pda-expenses .pda-table th {
+  height: 42px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.pd-employer .pda-expenses .pda-table :is(th, td):last-child {
+  text-align: left;
+  width: 18.5%;
+  border-radius: 0;
+  color: var(--admin-brand);
+}
+.pd-employer .pda-expenses .pda-table th:last-child {
+  color: var(--admin-muted);
+}
+.pd-employer .pda-expenses .pda-table tr + tr td {
+  border-top: 0;
+}
+@media (max-width: 680px) {
+  .pd-employer .pda-expenses > .pda-bar {
+    gap: 8px;
+  }
+  .pd-employer .pda-expenses > .pda-bar :is(.pda-month, [role="combobox"]) {
+    min-width: 0;
+    flex: 1 1 calc(50% - 4px);
+  }
+}

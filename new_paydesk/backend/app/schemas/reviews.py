@@ -23,6 +23,7 @@ class ShopReviewAction(StrEnum):
 class BusinessReviewAction(StrEnum):
     CONFIRM = "confirm"
     RESET = "reset"
+    REJECT = "reject"
 
 
 def safe_review_history(value: dict[str, Any]) -> dict[str, Any]:
@@ -59,7 +60,15 @@ class ReviewEventItem(ContractModel):
     after: ReviewHistorySnapshot
 
 
-class ReviewShopItem(ContractModel):
+class ReviewAmountParts(ContractModel):
+    """Old reviews only have totals. An absent breakdown never means zero."""
+    start_shipped_cents: Cents | None = None
+    start_traded_cents: Cents | None = None
+    end_shipped_cents: Cents | None = None
+    end_traded_cents: Cents | None = None
+
+
+class ReviewShopItem(ReviewAmountParts):
     shop_id: Identifier
     shop_name: str
     proofs: list[ProofItem]
@@ -80,6 +89,12 @@ class ReviewBusinessItem(BusinessEntryItem):
     review_history: list[ReviewEventItem]
 
 
+class ReviewShopSummaryItem(ContractModel):
+    shop_id: Identifier
+    checked: bool = Field(description="本店上下班凭证已按当前版本核对，且计薪归属本班本店的业务全部通过。")
+    needs_resubmit: bool = Field(description="有计薪归属本班本店的业务已退回，等待重交。")
+
+
 class ReviewShiftSummaryItem(ContractModel):
     shift: ManagerScheduleItem
     ready: bool
@@ -87,6 +102,7 @@ class ReviewShiftSummaryItem(ContractModel):
     total_shop_count: int = Field(ge=0)
     pending_business_count: int = Field(ge=0)
     confirmed_business_count: int = Field(ge=0)
+    shop_statuses: list[ReviewShopSummaryItem] = Field(default_factory=list)
 
 
 class ReviewOverviewResponse(ContractModel):
@@ -102,7 +118,7 @@ class ShiftReviewDetailResponse(ContractModel):
     business_entries: list[ReviewBusinessItem]
 
 
-class SaveShopReviewRequest(ContractModel):
+class SaveShopReviewRequest(ReviewAmountParts):
     action: ShopReviewAction
     version: int = Field(strict=True, ge=0)
     start_cents: Cents | None = None
@@ -112,6 +128,19 @@ class SaveShopReviewRequest(ContractModel):
 
     @model_validator(mode="after")
     def confirm_requires_amounts(self) -> Self:
+        for phase in ("start", "end"):
+            shipped = getattr(self, phase + "_shipped_cents")
+            traded = getattr(self, phase + "_traded_cents")
+            total = getattr(self, phase + "_cents")
+            if shipped is None and traded is None:
+                continue  # Legacy totals or a blank draft.
+            if shipped is None or traded is None:
+                if self.action == ShopReviewAction.CONFIRM or total is not None:
+                    raise ValueError("发货和交易金额不完整，不能确认或提交合计")
+                continue
+            if total is not None and total != shipped + traded:
+                raise ValueError("凭证合计与发货、交易金额之和不一致")
+            setattr(self, phase + "_cents", shipped + traded)
         if self.action == ShopReviewAction.CONFIRM and (self.start_cents is None or self.end_cents is None):
             raise ValueError("确认核对须填写上下班两个金额")
         return self

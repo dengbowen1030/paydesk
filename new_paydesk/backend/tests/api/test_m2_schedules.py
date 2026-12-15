@@ -66,8 +66,10 @@ def test_checkin_is_batched_and_independent_from_work_lock(client, roster):
             (shift['id'], shops[0], employees[0]['id']))
     result = client.get('/api/v1/schedules?date=2030-12-01').json()['items'][0]
     assert result['shopCheckins'] == [
-        {'shopId': shops[1], 'shopName': '排班门店1', 'checkedIn': False, 'enteredAt': None},
-        {'shopId': shops[0], 'shopName': '排班门店0', 'checkedIn': True, 'enteredAt': '1970-01-01T08:00:00+08:00'},
+        {'shopId': shops[1], 'shopName': '排班门店1', 'checkedIn': False, 'enteredAt': None,
+         'checkedOut': False, 'exitedAt': None},
+        {'shopId': shops[0], 'shopName': '排班门店0', 'checkedIn': True, 'enteredAt': '1970-01-01T08:00:00+08:00',
+         'checkedOut': False, 'exitedAt': None},
     ]
     for path, body in [(f"/schedules/{shift['id']}", edit_body(shift)),
                        (f"/schedules/{shift['id']}/cancel", {'version': 1, 'reason': '锁定测试'})]:

@@ -119,6 +119,8 @@ export type HandoffWorkspaceResponse =
   | ManagerHandoffWorkspaceResponse;
 export type WorkCheckInRequest = Schemas["WorkCheckInRequest"];
 export type WorkCheckInResponse = Schemas["WorkCheckInResponse"];
+export type WorkCheckOutRequest = Schemas["WorkCheckOutRequest"];
+export type WorkCheckOutResponse = Schemas["WorkCheckOutResponse"];
 export type HandoffShiftBundle = Schemas["HandoffShiftBundle"];
 export type EmployeeHandoffRecordsResponse =
   Schemas["EmployeeHandoffRecordsResponse"];

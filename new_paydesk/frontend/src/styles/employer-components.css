@@ -1,0 +1,119 @@
+.pd-employer .pd-card,
+.pd-employer .pd-panel {
+  background: white;
+  min-width: 0;
+  border: 1px solid var(--pd-border);
+  border-radius: 16px;
+}
+.pd-employer .pd-panel {
+  padding: 20px;
+}
+.pd-employer .pd-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+body[data-paydesk-theme="employer"] :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--pd-purple);
+  outline-offset: 2px;
+}
+body[data-paydesk-theme="employer"] .pd-manager-nav :focus-visible {
+  outline-color: white;
+  outline-offset: -3px;
+}
+body[data-paydesk-theme="employer"] :where(button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+body[data-paydesk-theme="employer"] :where(.bg-primary) {
+  background-color: var(--pd-purple);
+}
+body[data-paydesk-theme="employer"]
+  :where(.pd-toolbar, .pd-panel, .pd-card, .pd-shop-menu)
+  :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  color: var(--pd-body);
+  border: 1px solid var(--pd-border);
+  background: white;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+body[data-paydesk-theme="employer"] .pd-tabs {
+  display: flex;
+  background: var(--pd-bg);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  overflow: auto;
+}
+body[data-paydesk-theme="employer"] .pd-tabs button {
+  flex: 1;
+  padding: 8px 12px;
+  white-space: nowrap;
+  color: var(--pd-body);
+  border-radius: 8px;
+}
+body[data-paydesk-theme="employer"] .pd-tabs [aria-pressed="true"] {
+  color: var(--pd-purple);
+  background: var(--pd-tint);
+  font-weight: 600;
+}
+.pd-employer .pd-shop-trigger {
+  height: 40px;
+  color: var(--pd-body);
+  border-color: var(--pd-border);
+  gap: 8px;
+}
+.pd-shop-trigger strong {
+  color: var(--pd-purple);
+}
+.pd-shop-menu input[type="search"] {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.pd-shop-menu label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+}
+.pd-shop-menu input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pd-purple);
+}
+body[data-paydesk-theme="employer"] :is(button, a).bg-slate-900 {
+  background: #7c2ee6;
+  border-radius: 8px;
+  color: white;
+  box-shadow: none;
+}
+body[data-paydesk-theme="employer"] :is(button, a).bg-slate-900:hover {
+  background: #6920d3;
+}
+body[data-paydesk-theme="employer"] :is(button, a).border-slate-200 {
+  color: var(--pd-body);
+  border-color: var(--pd-border);
+  box-shadow: none;
+  border-radius: 8px;
+}
+body[data-paydesk-theme="employer"] :is(button, a).border-slate-200:hover {
+  background: var(--pd-tint);
+}
+body[data-paydesk-theme="employer"] :is(input, textarea, select, [role="combobox"]).border-slate-200 {
+  border-color: var(--pd-border);
+  color: var(--pd-body);
+  border-radius: 8px;
+}
+body[data-paydesk-theme="employer"] :is([role="alertdialog"], [role="dialog"]):not(.pd-mobile-sidebar) {
+  color: var(--pd-body);
+  border-color: var(--pd-border);
+}
+@media (max-width: 640px) {
+  .pd-employer .pd-panel {
+    padding: 12px;
+  }
+}

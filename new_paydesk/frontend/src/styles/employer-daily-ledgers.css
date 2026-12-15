@@ -1,0 +1,1986 @@
+.pd-employer[data-page="经营流水"] .pd-manager-header {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: var(--pd-bg);
+  margin-top: -28px;
+  padding-top: 28px;
+  padding-bottom: 16px;
+  margin-bottom: 0;
+}
+.pd-ledger {
+  --ink: #200936;
+  --body: #493953;
+  --muted: #6f5e7b;
+  --cta: #7022d4;
+  --line: #e7dfed;
+  --tint: #f2eafd;
+  --green: #08755b;
+  --red: #b42339;
+  --amber: #995507;
+  --edge: #efeaf4;
+  --soft: #f6f0ff;
+  --purple: #7c2ee6;
+  --row: 51px;
+  --header: 84px;
+  color: var(--ink);
+  font:
+    14px/1.5 "Noto Sans SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.pd-ledger.ledgerPage {
+  display: grid;
+  gap: 16px;
+}
+.pd-ledger :where(button) {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.pd-ledger :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+.pd-ledger button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pd-ledger button:focus-visible,
+.pd-ledger input:focus-visible,
+.pd-ledger select:focus-visible {
+  outline: 2px solid #9757ed;
+  outline-offset: 2px;
+}
+.pd-ledger :where(h2) {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 28px;
+}
+.pd-ledger .heading h2 svg,
+.pd-ledger .sideHead h2 svg {
+  color: var(--purple);
+  width: 20px;
+  height: 20px;
+}
+.pd-ledger :where(h3) {
+  font-size: 15px;
+  font-weight: 650;
+}
+.pd-ledger :where(small) {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.pd-ledger :where(svg) {
+  flex: none;
+  vertical-align: middle;
+}
+.pd-ledger :where(button svg) {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+.pd-ledger .num {
+  font-family: Manrope, "Noto Sans SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.pd-ledger .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pd-ledger .grow {
+  flex: 1;
+}
+.pd-ledger .bare {
+  width: 32px;
+  min-height: 32px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.pd-ledger .bare:hover {
+  background: var(--tint);
+  color: var(--cta);
+}
+.pd-ledger .btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--body);
+  background: white;
+  font-size: 14px;
+  font-weight: 540;
+}
+.pd-ledger .btn:hover {
+  border-color: #cbadee;
+  background: #f9f5ff;
+  color: var(--cta);
+}
+.pd-ledger .btn.primary {
+  background: var(--cta);
+  color: white;
+  border-color: var(--cta);
+}
+.pd-ledger .btn.primary:hover {
+  background: #5919aa;
+}
+.pd-ledger.ledgerDialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 530px;
+  max-width: calc(100vw - 22px);
+  max-height: 92dvh;
+  background: white;
+  border: none;
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 16px 90px #17033333;
+}
+.pd-ledger.ledgerSheet {
+  display: block;
+  inset: 0 0 0 auto;
+  transform: none;
+  border: 0;
+  padding: 0;
+  border-radius: 15px 0 0 15px;
+  width: min(420px, 100%);
+  max-width: none;
+  max-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pd-ledger .jumpTo {
+  display: grid;
+  gap: 7px;
+  color: var(--body);
+}
+.pd-ledger .jumpTo input {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 11px;
+  width: 100%;
+  background: white;
+}
+.pd-ledger .shopBtn b {
+  max-width: 13em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pd-ledger .storeGrid b,
+.pd-ledger .storeContext > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-ledger .shopMeta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pd-ledger .shopOption label {
+  padding-block: 9px;
+}
+.pd-ledger .storeBreakdown {
+  max-height: 330px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pd-ledger .scopeSummary {
+  overflow-wrap: anywhere;
+}
+.pd-ledger .sideHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pd-ledger .detail {
+  min-width: 0;
+}
+.pd-ledger .panel {
+  background: white;
+  border: 1px solid #ede8f1;
+  border-radius: 14px;
+  min-width: 0;
+}
+.pd-ledger .segment {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: #f5f3f7;
+  max-width: 100%;
+}
+.pd-ledger .segment button {
+  flex: 1;
+  padding: 0 13px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 7px;
+  color: var(--muted);
+  gap: 6px;
+}
+.pd-ledger .segment button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #29005214;
+  color: var(--cta);
+  font-weight: 600;
+}
+.pd-ledger .segment button:hover {
+  color: var(--cta);
+}
+.pd-ledger .dhead,
+.pd-ledger .dfoot {
+  padding: 16px 22px;
+  flex: none;
+  gap: 9px;
+}
+.pd-ledger .dhead {
+  padding-bottom: 12px;
+}
+.pd-ledger .dhead h2 {
+  flex: 1;
+}
+.pd-ledger .dbody {
+  overflow: auto;
+  padding: 4px 22px 21px;
+  min-height: 0;
+}
+.pd-ledger .dfoot {
+  justify-content: end;
+  border-top: 1px solid var(--edge);
+}
+.pd-ledger .dfoot .btn {
+  min-height: 40px;
+}
+.pd-ledger .dbody p {
+  color: var(--body);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.pd-ledger .dbody p + p {
+  margin-top: 10px;
+}
+.pd-ledger .dbody .note {
+  margin-block: 10px 0;
+}
+.pd-ledger .link {
+  color: var(--cta);
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 31px;
+  border-radius: 6px;
+}
+.pd-ledger .link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pd-ledger .link svg {
+  width: 15px;
+  height: 15px;
+}
+.pd-ledger .muted {
+  color: var(--muted);
+}
+.pd-ledger .pending {
+  color: #a25a0c;
+}
+.pd-ledger .neg,
+.pd-ledger .num.neg {
+  color: var(--red) !important;
+}
+.pd-ledger .tag {
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 22px;
+  border-radius: 6px;
+  padding: 0 8px;
+  background: #f1e8ff;
+  color: var(--cta);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pd-ledger .tag.amber {
+  background: #fff2d9;
+  color: #9d5509;
+}
+.pd-ledger .tag.green {
+  background: #e3f6ee;
+  color: var(--green);
+}
+.pd-ledger .gray {
+  background: #efeef2;
+  color: var(--muted);
+}
+.pd-ledger .topbar {
+  padding: 14px 21px;
+  gap: 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.pd-ledger .topbar .segment button {
+  min-height: 30px;
+  font-size: 13px;
+  padding: 0 14px;
+}
+.pd-ledger .scope {
+  gap: 18px;
+}
+.pd-ledger .shopBtn {
+  font-size: 16px;
+  min-height: 36px;
+  gap: 9px;
+}
+.pd-ledger .shopBtn svg:first-child {
+  color: var(--cta);
+  width: 19px;
+  height: 19px;
+}
+.pd-ledger .shopBtn svg:last-child {
+  color: var(--muted);
+}
+.pd-ledger .shopBtn b {
+  font-weight: 650;
+}
+.pd-ledger .periodName {
+  font-size: 15px;
+  font-weight: 620;
+  min-height: 36px;
+  gap: 6px;
+}
+.pd-ledger .periodName svg {
+  color: var(--muted);
+  width: 14px;
+}
+.pd-ledger .dates {
+  gap: 4px;
+}
+.pd-ledger .dates .bare {
+  color: var(--body);
+}
+.pd-ledger .dates .today {
+  min-height: 31px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.pd-ledger .progress {
+  gap: 17px;
+}
+.pd-ledger .progress > div {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pd-ledger .progress b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.pd-ledger .bar {
+  display: block;
+  width: 90px;
+  height: 6px;
+  border-radius: 3px;
+  background: #eee8f7;
+  overflow: hidden;
+}
+.pd-ledger .bar i {
+  height: 100%;
+  display: block;
+  border-radius: 3px;
+  background: #8651d8;
+}
+.pd-ledger .queue {
+  font-size: 13px;
+  gap: 6px;
+  padding: 0 10px;
+  min-height: 35px;
+  color: var(--cta);
+  border-color: #e1d1f5;
+  background: #fcfaff;
+}
+.pd-ledger .queue svg:last-child {
+  width: 14px;
+}
+.pd-ledger .done {
+  font-size: 13px;
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-ledger .metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 18px 23px 21px;
+}
+.pd-ledger .metric {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.pd-ledger .metric:not(:first-child) {
+  padding-left: clamp(40px, 4vw, 72px);
+}
+.pd-ledger .metric > div {
+  min-width: 0;
+}
+.pd-ledger .metric strong {
+  display: block;
+  font-size: clamp(23px, 1.85vw, 32px);
+  font-weight: 780;
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.pd-ledger .metric .caption {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 4px;
+  font-weight: 500;
+  min-height: 23px;
+}
+.pd-ledger .metric .bare {
+  min-height: 22px;
+  width: 22px;
+  height: 22px;
+}
+.pd-ledger .caption svg {
+  width: 15px;
+}
+.pd-ledger .math {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f7f4fa;
+  color: #947da5;
+  top: calc(50% - 5px);
+}
+.pd-ledger .math svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.1;
+}
+.pd-ledger .metric:nth-child(4) strong,
+.pd-ledger .metric:nth-child(4) .caption {
+  color: var(--cta);
+}
+.pd-ledger .desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(352px, 26.6vw, 418px);
+  gap: 16px;
+  align-items: start;
+}
+.pd-ledger .book {
+  padding: 17px 18px 10px;
+  min-width: 0;
+}
+.pd-ledger .heading {
+  gap: 9px;
+}
+.pd-ledger .heading small {
+  font-size: 12px;
+}
+.pd-ledger .heading .segment button {
+  padding: 0 12px;
+  font-size: 13px;
+  min-height: 31px;
+  gap: 6px;
+}
+.pd-ledger .heading .segment svg {
+  width: 15px;
+}
+.pd-ledger .filterbar {
+  margin: 13px 0 12px;
+  min-height: 31px;
+}
+.pd-ledger .filterline {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pd-ledger .filterline button {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 31px;
+  padding: 0 10px;
+  border-radius: 7px;
+  gap: 6px;
+  font-weight: 500;
+}
+.pd-ledger .filterline b {
+  font-size: 12px;
+  font-weight: 650;
+}
+.pd-ledger .filterline button:hover {
+  background: #faf7fc;
+}
+.pd-ledger .filterline button[aria-pressed="true"] {
+  color: var(--cta);
+  background: #f1e8ff;
+  font-weight: 600;
+}
+.pd-ledger .columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.02fr 1.05fr 1.17fr 1fr 1.19fr 19px;
+  gap: 10px;
+  padding: 0 10px;
+  align-items: center;
+  text-align: right;
+}
+.pd-ledger .columns > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pd-ledger .columns > span:first-child {
+  text-align: left;
+}
+.pd-ledger .gridHead {
+  background: #f7f5f9;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  min-height: 38px;
+  border-radius: 7px;
+}
+.pd-ledger .scrollRows {
+  overflow: auto;
+  max-height: clamp(300px, calc(100dvh - var(--header) - 351px), 655px);
+  scrollbar-width: thin;
+  scrollbar-color: #e2d9ec transparent;
+  overscroll-behavior: contain;
+  padding-top: 3px;
+}
+.pd-ledger .ledgerRow {
+  position: relative;
+  min-height: var(--row);
+  border-bottom: 1px solid #f2edf6;
+  padding-block: 7px;
+  font-size: 14px;
+  color: var(--body);
+}
+.pd-ledger .ledgerRow:last-child {
+  border-bottom-color: transparent;
+}
+.pd-ledger .ledgerRow .num {
+  font-weight: 570;
+}
+.pd-ledger .ledgerRow .profit .num,
+.pd-ledger .after .num {
+  font-weight: 720;
+  color: var(--ink);
+}
+.pd-ledger .ledgerRow .day {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pd-ledger .day b {
+  font:
+    680 14px Manrope,
+    "Noto Sans SC",
+    sans-serif;
+  color: var(--ink);
+}
+.pd-ledger .day small {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pd-ledger .ledgerRow > svg {
+  color: #a494b4;
+  justify-self: end;
+}
+.pd-ledger .ledgerRow .muted {
+  font-size: 12px;
+}
+.pd-ledger .ledgerRow:hover {
+  background: #fcf9ff;
+  border-radius: 7px;
+}
+.pd-ledger .ledgerRow[aria-pressed="true"] {
+  background: #f5efff;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #e7d7fc;
+  border-color: transparent;
+}
+.pd-ledger .ledgerRow[aria-pressed="true"] :is(.day, .day b, .day small),
+.pd-ledger .ledgerRow[aria-pressed="true"] > svg {
+  color: var(--cta);
+}
+.pd-ledger .ledgerRow.gap .num:not(.neg) {
+  color: #9485a2;
+}
+.pd-ledger .fall {
+  color: #b84b4b;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.pd-ledger .fall svg {
+  width: 14px;
+  height: 14px;
+}
+.pd-ledger .ledgerRow:focus-visible {
+  outline-offset: -2px;
+}
+.pd-ledger .empty {
+  min-height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pd-ledger .detail {
+  padding: 19px 20px 20px;
+  position: sticky;
+  top: var(--header);
+}
+.pd-ledger .sideHead {
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 16px;
+}
+.pd-ledger .sideHead h2 {
+  font-size: 18px;
+}
+.pd-ledger .sideHead small {
+  font-size: 13px;
+}
+.pd-ledger .detail .hideDetail {
+  display: none;
+}
+.pd-ledger .sideHead svg {
+  width: 19px;
+}
+.pd-ledger .pair {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--body);
+}
+.pd-ledger .pair > span:first-child {
+  flex: none;
+}
+.pd-ledger .pair .num {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.pd-ledger .stack .total {
+  border-top: 1px solid var(--edge);
+  font-weight: 650;
+  color: var(--ink);
+  margin-top: 4px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.pd-ledger .total .num {
+  font-size: 16px;
+  font-weight: 750;
+}
+.pd-ledger .pair.emphasis {
+  padding: 12px 13px;
+  background: #f6f0ff;
+  border-radius: 8px;
+  border: none;
+  align-items: center;
+}
+.pd-ledger .emphasis .num {
+  font-size: 20px;
+  color: var(--cta);
+  font-weight: 800;
+}
+.pd-ledger .subtle {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0;
+}
+.pd-ledger .subtle .num {
+  font-size: 13px;
+  color: inherit;
+}
+.pd-ledger .full {
+  width: 100%;
+  margin-top: 12px;
+}
+.pd-ledger .yearSummary {
+  font-size: 14px;
+  color: var(--body);
+  margin-bottom: 9px;
+}
+.pd-ledger .voidText,
+.pd-ledger .notice {
+  padding: 12px 13px;
+  background: #faf6ff;
+  font-size: 13px;
+  border-radius: 9px;
+  line-height: 1.75;
+  margin-bottom: 9px;
+  color: var(--body);
+}
+.pd-ledger .calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.pd-ledger .calGrid.byMonth {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pd-ledger .calGrid small {
+  text-align: center;
+  padding: 4px 0;
+}
+.pd-ledger .calDay,
+.pd-ledger .future {
+  min-width: 0;
+  min-height: 74px;
+  background: #f9f7fb;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  padding: 9px 8px;
+  font-size: 13px;
+  color: var(--body);
+  border: 1px solid transparent;
+}
+.pd-ledger .calDay b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.pd-ledger .calDay > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.pd-ledger .calDay i {
+  width: 5px;
+  height: 5px;
+  border-radius: 100%;
+  background: var(--cta);
+}
+.pd-ledger .calDay:hover {
+  border-color: #dfc4ff;
+}
+.pd-ledger .calDay[aria-pressed="true"] {
+  color: var(--cta);
+  background: #f3ebff;
+  border: 1px solid #b784f5;
+}
+.pd-ledger .calDay.gap b {
+  color: var(--amber);
+  font-size: 12px;
+}
+.pd-ledger .future {
+  background: #fff;
+  color: #b5aabc;
+  border: 1px solid #f3eff6;
+}
+.pd-ledger .calHint {
+  display: block;
+  margin: 12px 0 3px;
+}
+.pd-ledger .legend {
+  font-size: 13px;
+  color: var(--body);
+  gap: 17px;
+  padding: 5px 0;
+  flex-wrap: wrap;
+}
+.pd-ledger .legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-ledger .legend span:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--cta);
+  border-radius: 50%;
+}
+.pd-ledger .legend span:nth-child(2):before {
+  background: #138768;
+}
+.pd-ledger .legend small {
+  margin-left: auto;
+}
+.pd-ledger .dbody {
+  font-size: 14px;
+}
+.pd-ledger .dbody .note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pd-ledger .dbody .note:first-child {
+  margin-top: 0;
+}
+.pd-ledger .dbody .chooseShop {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--edge);
+  min-height: 54px;
+  padding: 10px 9px;
+  text-align: left;
+  color: var(--body);
+}
+.pd-ledger .chooseShop .num {
+  font-weight: 680;
+}
+.pd-ledger .chooseShop svg {
+  color: var(--cta);
+}
+.pd-ledger .chooseShop[aria-pressed="true"],
+.pd-ledger .chooseShop:hover {
+  background: #f7f2ff;
+  border-radius: 8px;
+  color: var(--cta);
+}
+.pd-ledger .chooseShop small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.pd-ledger .storeTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  padding: 9px 0;
+}
+.pd-ledger .chooseShop + .storeTitle {
+  margin-top: 10px;
+}
+.pd-ledger .sourceRows {
+  margin: 14px 0;
+}
+.pd-ledger .rules p {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-block: 7px;
+}
+.pd-ledger .rules b {
+  min-width: 77px;
+}
+.pd-ledger .jumpGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 10px 0 19px;
+}
+.pd-ledger .jumpGrid button {
+  min-height: 44px;
+  border-radius: 7px;
+  background: #f7f4fb;
+}
+.pd-ledger .jumpGrid button[aria-pressed="true"] {
+  background: var(--cta);
+  color: white;
+}
+@media (max-height: 810px) and (min-width: 1061px) {
+  .pd-ledger .book {
+    padding-top: 14px;
+  }
+  .pd-ledger .topbar {
+    padding-block: 11px;
+  }
+  .pd-ledger .metrics {
+    padding-block: 14px;
+  }
+  .pd-ledger .sideHead {
+    margin-bottom: 13px;
+  }
+  .pd-ledger .detail {
+    padding-block: 15px;
+  }
+  .pd-ledger .scrollRows {
+    max-height: clamp(260px, calc(100dvh - 381px), 655px);
+  }
+}
+@media (max-width: 1320px) and (min-width: 1061px) {
+  .pd-ledger .book {
+    padding-inline: 13px;
+  }
+  .pd-ledger .desk {
+    grid-template-columns: minmax(0, 1fr) 337px;
+    gap: 13px;
+  }
+  .pd-ledger .detail {
+    padding-inline: 15px;
+  }
+  .pd-ledger .columns {
+    gap: 6px;
+    padding-inline: 7px;
+    grid-template-columns: 0.96fr 1.07fr 1.2fr 0.99fr 1.19fr 15px;
+  }
+  .pd-ledger .ledgerRow,
+  .pd-ledger .day b {
+    font-size: 13px;
+  }
+  .pd-ledger .ledgerRow .day {
+    gap: 4px;
+  }
+  .pd-ledger .day small,
+  .pd-ledger .gridHead {
+    font-size: 12px;
+  }
+  .pd-ledger .heading .segment button {
+    padding-inline: 10px;
+  }
+  .pd-ledger .bar {
+    width: 65px;
+  }
+  .pd-ledger .topbar {
+    gap: 12px;
+    padding-inline: 16px;
+  }
+  .pd-ledger .filterline button {
+    font-size: 12px;
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .pd-ledger .filterline {
+    gap: 3px;
+  }
+  .pd-ledger .calGrid {
+    gap: 4px;
+  }
+  .pd-ledger .calDay {
+    padding: 7px 5px;
+  }
+  .pd-ledger .calDay b {
+    font-size: 12px;
+  }
+}
+@media (min-width: 1061px) and (max-width: 1170px) {
+  .pd-ledger .columns {
+    grid-template-columns: 50px repeat(4, minmax(0, 1fr)) 14px;
+  }
+  .pd-ledger .ledgerRow .day {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .pd-ledger .day small {
+    font-size: 11px;
+  }
+  .pd-ledger .heading .segment button {
+    padding-inline: 8px;
+  }
+  .pd-ledger .calDay b {
+    font-size: 11px;
+  }
+  .pd-ledger .progress .bar {
+    display: none;
+  }
+  .pd-ledger .metric strong {
+    font-size: 22px;
+  }
+}
+@media (max-width: 1060px) {
+  .pd-ledger .desk {
+    display: block;
+  }
+  .pd-ledger .detail .hideDetail {
+    display: flex;
+  }
+  .pd-ledger .detail .sideHead {
+    margin-bottom: 12px;
+  }
+  .pd-ledger .scrollRows {
+    max-height: none;
+    overflow: visible;
+  }
+  .pd-ledger .progress {
+    gap: 9px;
+  }
+  .pd-ledger .progress .bar {
+    width: 55px;
+  }
+  .pd-ledger .topbar {
+    gap: 10px;
+    padding-inline: 15px;
+  }
+  .pd-ledger .metrics {
+    padding-inline: 16px;
+  }
+  .pd-ledger .scope {
+    gap: 12px;
+  }
+  .pd-ledger .topbar .segment button {
+    padding-inline: 10px;
+  }
+  .pd-ledger .metric strong {
+    font-size: 22px;
+  }
+  .pd-ledger .metric:not(:first-child) {
+    padding-left: 37px;
+  }
+}
+@media (max-width: 860px) {
+  .pd-ledger .bar {
+    display: none;
+  }
+  .pd-ledger .progress > div {
+    gap: 5px;
+  }
+  .pd-ledger .progress .queue {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .pd-ledger .progress .queue svg:first-child {
+    display: none;
+  }
+  .pd-ledger .metric strong {
+    font-size: 20px;
+  }
+  .pd-ledger .topbar {
+    gap: 6px;
+  }
+  .pd-ledger .metric:not(:first-child) {
+    padding-left: 29px;
+  }
+  .pd-ledger .math {
+    width: 20px;
+    height: 20px;
+  }
+  .pd-ledger .dates {
+    gap: 0;
+  }
+  .pd-ledger .periodName {
+    font-size: 14px;
+  }
+  .pd-ledger .shopBtn {
+    font-size: 15px;
+  }
+  .pd-ledger .book {
+    padding-inline: 13px;
+  }
+  .pd-ledger .columns {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .pd-ledger .ledgerRow,
+  .pd-ledger .day b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .pd-ledger .bare,
+  .pd-ledger .btn,
+  .pd-ledger .link,
+  .pd-ledger .segment button,
+  .pd-ledger .dfoot .btn,
+  .pd-ledger .periodName,
+  .pd-ledger .shopBtn,
+  .pd-ledger .topbar .segment button,
+  .pd-ledger .heading .segment button,
+  .pd-ledger .filterline button,
+  .pd-ledger .dates .today,
+  .pd-ledger .progress .queue {
+    min-height: 44px;
+  }
+  .pd-ledger .bare {
+    width: 44px;
+  }
+  .pd-ledger.ledgerPage {
+    gap: 12px;
+  }
+  .pd-ledger .panel {
+    border-radius: 12px;
+  }
+  .pd-ledger .topbar {
+    padding: 9px 12px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .pd-ledger .scope {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pd-ledger .dates {
+    margin-left: -9px;
+  }
+  .pd-ledger .dates .today {
+    padding: 0 7px;
+    border: 0;
+    color: var(--cta);
+  }
+  .pd-ledger .dates .bare {
+    width: 44px;
+  }
+  .pd-ledger .periodName {
+    gap: 2px;
+  }
+  .pd-ledger .progress .queue {
+    border: 0;
+    background: none;
+    padding: 0;
+    gap: 2px;
+  }
+  .pd-ledger .progress > div {
+    font-size: 11px;
+  }
+  .pd-ledger .progress b {
+    font-size: 12px;
+  }
+  .pd-ledger .metrics {
+    padding: 13px 15px 15px;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+  }
+  .pd-ledger .math {
+    display: none;
+  }
+  .pd-ledger .metric:not(:first-child) {
+    padding-left: 0;
+  }
+  .pd-ledger .metric .caption {
+    font-size: 12px;
+    min-height: 20px;
+  }
+  .pd-ledger .metric strong {
+    font-size: 21px;
+    margin-top: 2px;
+  }
+  .pd-ledger .caption .bare {
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    margin: -12px 0 -12px -9px;
+  }
+  .pd-ledger .metric:nth-child(even) {
+    border-left: 1px solid var(--edge);
+    padding-left: 17px;
+  }
+  .pd-ledger .book {
+    padding: 13px 11px 9px;
+  }
+  .pd-ledger .heading {
+    gap: 6px;
+  }
+  .pd-ledger .heading h2 {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .pd-ledger .heading h2 svg {
+    width: 18px;
+  }
+  .pd-ledger .heading .segment button {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .pd-ledger .filterbar {
+    margin: 4px 0 5px;
+  }
+  .pd-ledger .filterline {
+    overflow: auto;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  .pd-ledger .filterline button {
+    padding-inline: 9px;
+    font-size: 12px;
+    gap: 4px;
+    flex: none;
+  }
+  .pd-ledger .filterline button[aria-pressed="true"] {
+    background: none;
+    position: relative;
+  }
+  .pd-ledger .filterline button[aria-pressed="true"]:after {
+    content: "";
+    height: 2px;
+    inset: auto 8px 3px;
+    background: currentColor;
+    position: absolute;
+  }
+  .pd-ledger .columns {
+    grid-template-columns: 55px 1fr 1.18fr 0.94fr 1.14fr 14px;
+    gap: 5px;
+  }
+  .pd-ledger .gridHead {
+    font-size: 12px;
+  }
+  .pd-ledger .ledgerRow .day {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .pd-ledger .ledgerRow {
+    min-height: 56px;
+  }
+  .pd-ledger .day small {
+    font-size: 11px;
+  }
+  .pd-ledger .dhead,
+  .pd-ledger .dfoot {
+    padding: 12px 15px;
+  }
+  .pd-ledger .dbody {
+    padding: 3px 15px 15px;
+  }
+  .pd-ledger .dhead h2 {
+    font-size: 17px;
+  }
+  .pd-ledger .legend {
+    font-size: 12px;
+    gap: 10px;
+  }
+  .pd-ledger .calDay {
+    padding: 7px 4px;
+    min-height: 66px;
+  }
+  .pd-ledger .calDay b {
+    font-size: 11px;
+  }
+  .pd-ledger .calGrid {
+    gap: 4px;
+  }
+  .pd-ledger .calGrid.byMonth {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pd-ledger .sideHead h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 590px) {
+  .pd-ledger .columns {
+    grid-template-columns: 44px 1fr 1.12fr 1.15fr 11px;
+    padding-inline: 6px;
+  }
+  .pd-ledger .columns > span:nth-child(4) {
+    display: none;
+  }
+  .pd-ledger .gridHead {
+    font-size: 11.5px;
+  }
+  .pd-ledger .ledgerRow,
+  .pd-ledger .day b {
+    font-size: 12px;
+  }
+  .pd-ledger .ledgerRow .num {
+    font-weight: 620;
+  }
+  .pd-ledger .fall svg {
+    width: 12px;
+  }
+  .pd-ledger .fall {
+    margin-right: 0;
+  }
+  .pd-ledger .tag {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .pd-ledger .ledgerRow > svg {
+    width: 13px;
+  }
+  .pd-ledger .heading > small,
+  .pd-ledger .heading .segment button svg {
+    display: none;
+  }
+  .pd-ledger .heading .segment button {
+    padding-inline: 12px;
+  }
+  .pd-ledger .heading h2 {
+    white-space: nowrap;
+  }
+  .pd-ledger .progress > div {
+    display: none;
+  }
+  .pd-ledger .legend small {
+    font-size: 11px;
+  }
+  .pd-ledger .calGrid:not(.byMonth) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .pd-ledger .calDay {
+    padding: 6px 2px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .pd-ledger .calDay b,
+  .pd-ledger .calDay.gap b {
+    font-size: 10px;
+  }
+  .pd-ledger .calGrid:not(.byMonth) .calDay b {
+    display: none;
+  }
+  .pd-ledger .calGrid:not(.byMonth) .calDay {
+    min-height: 53px;
+    justify-content: center;
+    gap: 4px;
+  }
+  .pd-ledger .calGrid:not(.byMonth) .calDay:after {
+    content: "";
+    height: 5px;
+    width: 5px;
+    border-radius: 50%;
+    background: #208961;
+  }
+  .pd-ledger .calGrid:not(.byMonth) .gap:after {
+    background: #de9329;
+  }
+  .pd-ledger .calGrid:not(.byMonth) .unrecorded:after {
+    background: var(--line);
+  }
+  .pd-ledger .calGrid:not(.byMonth) .future {
+    min-height: 53px;
+    align-items: center;
+  }
+  .pd-ledger .calGrid:not(.byMonth) + .calHint {
+    font-size: 0;
+  }
+  .pd-ledger .calGrid:not(.byMonth) + .calHint:after {
+    content: "绿点已录入，橙点待补录。点日期查看流水";
+    font-size: 12px;
+  }
+  .pd-ledger .metric strong {
+    font-size: clamp(17px, 4.8vw, 21px);
+  }
+  .pd-ledger .metrics {
+    gap: 10px 12px;
+  }
+}
+@media (max-width: 390px) {
+  .pd-ledger .topbar {
+    gap: 1px;
+    padding-inline: 9px;
+  }
+  .pd-ledger .periodName {
+    font-size: 13px;
+  }
+  .pd-ledger .scope {
+    gap: 5px;
+  }
+  .pd-ledger .scope .shopBtn {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .pd-ledger .heading .segment button {
+    padding-inline: 8px;
+  }
+  .pd-ledger .heading .segment {
+    gap: 1px;
+  }
+  .pd-ledger .book {
+    padding-inline: 8px;
+  }
+  .pd-ledger .filterline button {
+    padding-inline: 6px;
+    font-size: 11.5px;
+  }
+  .pd-ledger .columns {
+    gap: 2px;
+    padding-inline: 4px;
+    grid-template-columns: 42px 1fr 1.1fr 1.1fr 11px;
+  }
+  .pd-ledger .ledgerRow,
+  .pd-ledger .day b,
+  .pd-ledger .gridHead {
+    font-size: 12px;
+  }
+  .pd-ledger .ledgerRow .fall {
+    display: none;
+  }
+  .pd-ledger .metrics {
+    padding: 10px 11px;
+  }
+  .pd-ledger .dates .today {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-ledger * {
+    transition: none !important;
+  }
+}
+@media (max-width: 360px) {
+  .pd-ledger .ledgerRow,
+  .pd-ledger .day b,
+  .pd-ledger .gridHead {
+    font-size: 11px;
+  }
+  .pd-ledger .heading .segment button {
+    min-width: 44px;
+    padding-inline: 6px;
+  }
+  .pd-ledger .filterline button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 590px) {
+  .pd-ledger .metric strong {
+    font-size: clamp(16px, 4.75vw, 21px);
+  }
+}
+@media (max-width: 760px) {
+  .pd-ledger .segment button,
+  .pd-ledger .topbar .segment button {
+    min-width: 44px;
+  }
+  .pd-ledger .filterline button {
+    min-width: 44px;
+  }
+  .pd-ledger .progress {
+    gap: 3px;
+  }
+}
+.pd-ledger .scopeCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--cta);
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pd-ledger .scope .shopBtn:hover {
+  color: var(--cta);
+}
+.pd-ledger .chartTools {
+  gap: 12px;
+  min-height: 34px;
+}
+.pd-ledger .chartTools small {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pd-ledger .chartTools .segment {
+  padding: 2px;
+}
+.pd-ledger .chartTools .segment button {
+  padding: 0 10px;
+  min-height: 28px;
+  font-size: 12px;
+}
+.pd-ledger .checkAll,
+.pd-ledger .shopOption,
+.pd-ledger .shopOption label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.pd-ledger .checkAll,
+.pd-ledger .shopOption label {
+  cursor: pointer;
+}
+.pd-ledger .checkAll {
+  padding: 4px 13px 13px;
+  min-height: 44px;
+}
+.pd-ledger .checkAll b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.pd-ledger.storePicker input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cta);
+  cursor: pointer;
+  flex: none;
+}
+.pd-ledger.storePicker .dbody {
+  padding-bottom: 16px;
+}
+.pd-ledger .storeList {
+  display: grid;
+  gap: 8px;
+}
+.pd-ledger .shopOption {
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  transition:
+    background 0.13s ease,
+    border-color 0.13s ease;
+}
+.pd-ledger .shopOption:has(:checked) {
+  background: #f9f6ff;
+  border-color: #d8c3f6;
+}
+.pd-ledger .shopOption:hover {
+  border-color: #b687ec;
+}
+.pd-ledger .shopOption label {
+  flex: 1;
+  min-height: 72px;
+}
+.pd-ledger .shopMeta {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+.pd-ledger .shopMeta b {
+  font-weight: 630;
+}
+.pd-ledger .shopMeta small {
+  font-size: 12px;
+}
+.pd-ledger .shopOption .num {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pd-ledger .shopOption .link {
+  padding-left: 12px;
+  border-left: 1px solid #e4ddee;
+  border-radius: 0;
+  min-height: 24px;
+}
+.pd-ledger .scopeSummary {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.pd-ledger .scopeSummary .num {
+  font-size: 17px;
+  font-weight: 760;
+}
+.pd-ledger .scopeLine {
+  font-size: 13px;
+  color: var(--body);
+  gap: 6px;
+  background: #f8f5fb;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.pd-ledger .scopeLine svg {
+  color: var(--cta);
+  width: 16px;
+  height: 16px;
+}
+.pd-ledger .scopeMoney {
+  margin: 10px 0 15px;
+}
+.pd-ledger .scopeMoney .emphasis {
+  color: var(--cta);
+  margin-block: 8px;
+}
+.pd-ledger .scopeMoney .emphasis .num {
+  font-size: 18px;
+  color: var(--cta);
+}
+.pd-ledger .scopeNote {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 9px 0;
+}
+.pd-ledger .storeGrid {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.12fr) minmax(0, 1.12fr) 14px;
+  align-items: center;
+  gap: 6px;
+  text-align: right;
+  width: 100%;
+  font-size: 13px;
+  padding: 0 3px;
+}
+.pd-ledger .storeGrid > :first-child {
+  text-align: left;
+}
+.pd-ledger .storeTitles {
+  color: var(--muted);
+  font-size: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.pd-ledger .shopBreakdown {
+  min-height: 52px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--body);
+}
+.pd-ledger .shopBreakdown:hover,
+.pd-ledger .shopBreakdown:focus-visible {
+  background: #f9f6ff;
+  color: var(--cta);
+}
+.pd-ledger .shopBreakdown b {
+  font-size: 13px;
+  font-weight: 580;
+  white-space: nowrap;
+}
+.pd-ledger .shopBreakdown .num {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pd-ledger .shopBreakdown svg {
+  color: #9682a8;
+  width: 15px;
+}
+.pd-ledger .shopBreakdown:last-child {
+  border-bottom: 0;
+}
+.pd-ledger .shopMissing {
+  grid-column: span 2;
+  color: var(--cta);
+  font-size: 13px;
+  font-weight: 550;
+}
+.pd-ledger .shopMissing.muted {
+  color: var(--muted);
+}
+.pd-ledger .groupBack {
+  margin: -4px 0 9px -3px;
+}
+@media (max-width: 1180px) {
+  .pd-ledger .scopeCount {
+    display: none;
+  }
+  .pd-ledger .chartTools > small {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .pd-ledger .chartTools .segment button {
+    min-height: 40px;
+    min-width: 44px;
+  }
+  .pd-ledger .chartTools {
+    gap: 4px;
+  }
+  .pd-ledger .chartTools .legend {
+    gap: 9px;
+  }
+  .pd-ledger .shopOption .link,
+  .pd-ledger .groupBack {
+    min-height: 44px;
+  }
+  .pd-ledger.storePicker .dfoot .btn {
+    min-height: 44px;
+    padding-inline: 11px;
+  }
+  .pd-ledger.storePicker .dbody {
+    padding-bottom: 13px;
+  }
+  .pd-ledger .checkAll {
+    padding: 4px 9px 9px;
+    gap: 8px;
+  }
+  .pd-ledger .checkAll small {
+    font-size: 11px;
+  }
+  .pd-ledger .shopOption,
+  .pd-ledger .shopOption label {
+    gap: 8px;
+  }
+  .pd-ledger .shopOption {
+    padding-inline: 9px;
+  }
+  .pd-ledger .shopOption .num {
+    font-size: 13px;
+  }
+  .pd-ledger .shopOption .link {
+    padding-left: 8px;
+    border: 0;
+    font-size: 12px;
+  }
+  .pd-ledger .shopMeta b {
+    font-size: 13px;
+  }
+  .pd-ledger .shopMeta small {
+    font-size: 11px;
+  }
+  .pd-ledger .shopOption label {
+    min-height: 66px;
+  }
+  .pd-ledger .scopeSummary .num {
+    font-size: 15px;
+  }
+  .pd-ledger .scopeSummary small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 510px) {
+  .pd-ledger .chartTools .segment button {
+    padding-inline: 6px;
+  }
+  .pd-ledger .legend span {
+    gap: 4px;
+  }
+  .pd-ledger .legend span:before {
+    width: 7px;
+    height: 7px;
+  }
+}
+@media (max-width: 370px) {
+  .pd-ledger .shopOption .num {
+    font-size: 12px;
+  }
+  .pd-ledger .shopOption {
+    padding-inline: 6px;
+  }
+  .pd-ledger .shopOption,
+  .pd-ledger .shopOption label,
+  .pd-ledger .checkAll {
+    gap: 5px;
+  }
+  .pd-ledger .checkAll {
+    padding-inline: 7px;
+  }
+  .pd-ledger .checkAll small {
+    font-size: 10px;
+  }
+  .pd-ledger .shopOption .link {
+    padding-left: 0;
+  }
+  .pd-ledger .shopMeta b {
+    font-size: 12px;
+  }
+  .pd-ledger.storePicker .dfoot {
+    gap: 4px;
+    padding-inline: 11px;
+  }
+  .pd-ledger .chartTools .legend {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .pd-ledger .chartTools .segment button {
+    padding-inline: 3px;
+  }
+  .pd-ledger .scope .shopBtn {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .pd-ledger .scope .shopBtn svg:first-child {
+    width: 15px;
+  }
+  .pd-ledger .scope {
+    gap: 3px;
+  }
+  .pd-ledger .storeGrid {
+    gap: 4px;
+  }
+  .pd-ledger .storeGrid b,
+  .pd-ledger .storeGrid .num {
+    font-size: 12px;
+  }
+  .pd-ledger .sideHead h2 {
+    font-size: 15px;
+  }
+  .pd-ledger .sideHead {
+    gap: 4px;
+  }
+}
+.pd-ledger .storeContext {
+  display: none;
+  color: var(--muted);
+  gap: 5px;
+  font-size: 13px;
+  margin-bottom: 12px;
+  min-height: 25px;
+}
+.pd-ledger .storeContext svg {
+  width: 15px;
+  height: 15px;
+}
+.pd-ledger .storeContext.hasBack {
+  display: flex;
+}
+.pd-ledger .storeContext .groupBack {
+  margin: 0 0 0 -4px;
+}
+@media (max-width: 1060px) {
+  .pd-ledger .storeContext {
+    display: flex;
+  }
+  .pd-ledger .storeContext:not(.hasBack) .grow {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1230px), (min-width: 761px) and (max-width: 930px) {
+  .pd-ledger.annualLedger .metric strong {
+    font-size: 19px;
+    letter-spacing: -0.55px;
+  }
+  .pd-ledger.annualLedger .metric:not(:first-child) {
+    padding-left: 31px;
+  }
+  .pd-ledger.annualLedger .math {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (min-width: 1061px) and (max-width: 1240px), (min-width: 320px) and (max-width: 395px) {
+  .pd-ledger.annualLedger .ledgerRow .fall {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .pd-ledger.annualLedger .metric strong {
+    font-size: 15px;
+  }
+  .pd-ledger .storeContext,
+  .pd-ledger .storeContext .link {
+    font-size: 12px;
+  }
+  .pd-ledger .chartTools .legend {
+    gap: 6px;
+  }
+  .pd-ledger .filterline {
+    flex-wrap: wrap;
+  }
+  .pd-ledger .filterline button {
+    min-height: 38px;
+  }
+}
+.pd-ledger .storeGrid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1.12fr) 14px;
+}
+.pd-ledger .metric strong {
+  min-width: 0;
+  max-width: 100%;
+}
+.pd-ledger .shopBtn b {
+  max-width: 10em;
+}
+.pd-ledger .sourceRows {
+  margin-block: 12px;
+}
+.pd-ledger .rules b {
+  font-weight: 650;
+}
+.pd-ledger .rules p {
+  margin: 0;
+}
+.pd-ledger .dbody .chooseShop {
+  white-space: normal;
+}
+.pd-ledger .chooseShop .grow {
+  min-width: 5px;
+}
+.pd-ledger .storeTitle {
+  overflow-wrap: anywhere;
+}
+.pd-ledger .storeTitle small {
+  flex: none;
+}
+.pd-ledger .gridHead {
+  font-weight: 500;
+}
+.pd-ledger .legend {
+  display: flex;
+}
+@media (max-width: 1280px) {
+  .pd-employer[data-page="经营流水"] .pd-manager-main {
+    padding-inline: 16px;
+  }
+  .pd-ledger .shopBtn b {
+    max-width: 7em;
+  }
+  .pd-ledger .topbar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1060px) {
+  .pd-ledger .detail {
+    position: relative;
+    top: auto;
+    border: 0;
+  }
+  .pd-ledger .storeBreakdown {
+    max-height: none;
+  }
+}
+@media (max-width: 1024px) {
+  .pd-employer[data-page="经营流水"] .pd-manager-header {
+    margin-top: -18px;
+    padding-top: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .pd-employer[data-page="经营流水"] .pd-manager-main {
+    padding-inline: 11px;
+  }
+  .pd-ledger.ledgerSheet {
+    inset: auto 0 0 0;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 94dvh;
+  }
+  .pd-ledger .detail {
+    padding: 12px 17px 20px;
+  }
+  .pd-ledger .sideHead {
+    position: sticky;
+    top: -12px;
+    background: white;
+    z-index: 1;
+  }
+  .pd-ledger .shopBtn b {
+    max-width: calc(100vw - 245px);
+  }
+  .pd-ledger .checkAll small {
+    margin-left: auto;
+  }
+  .pd-ledger.ledgerPage {
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .pd-employer[data-page="经营流水"] .pd-manager-header {
+    margin-top: -12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .pd-ledger .shopBtn b {
+    max-width: calc(100vw - 226px);
+  }
+  .pd-ledger .checkAll {
+    flex-wrap: wrap;
+  }
+}

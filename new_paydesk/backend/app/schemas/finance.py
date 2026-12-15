@@ -40,6 +40,8 @@ class DailyAmounts(ContractModel):
 
 
 class DailyLedgerItem(DailyAmounts):
+    linked_business: bool = False
+    reference_cost_cents: SafeCents = 0
     id: Identifier
     shop_id: Identifier
     shop_name: str
@@ -62,6 +64,9 @@ class DailyLedgerItem(DailyAmounts):
 
 
 class MissingLedgerDay(ContractModel):
+    reference_transfer_cents: SafeCents = 0
+    reference_refund_cents: SafeCents = 0
+    reference_cost_cents: SafeCents = 0
     shop_id: Identifier
     shop_name: str
     date: IsoDate
@@ -75,6 +80,7 @@ class DailyLedgersResponse(ContractModel):
 
 
 class CreateDailyLedgerRequest(DailyAmounts):
+    linked_business: bool | None = Field(default=None, description="由归属班次的已核对业务实时汇总转账、退款和成本。旧账保持原值。")
     shop_id: Identifier
     date: IsoDate
     refund_manual: bool = False
@@ -188,7 +194,34 @@ class ProfitPeriod(ProfitTotals):
     shop_name: str | None = None
 
 
+class HandoffBreakdown(ContractModel):
+    """Only current, valid payroll snapshots. These amounts are not additional ledger costs."""
+    commute_cents: SafeSignedCents
+    refund_cents: SafeCents
+    transfer_cents: SafeCents
+    commission_cents: SafeCents
+    deposit_cents: SafeCents
+    cost_cents: SafeCents
+    after_sales_cents: SafeCents
+
+
+class WageBreakdown(ContractModel):
+    shop_names: list[str] = Field(default_factory=list)
+    ad_cents: SafeCents | None = None
+    key: str
+    label: str
+    shifts: int
+    pending: int
+    commission_cents: SafeSignedCents
+    bonus_cents: SafeCents
+    deduction_cents: SafeCents
+    total_cents: SafeSignedCents | None
+
+
 class ProfitReportResponse(ContractModel):
+    handoff: HandoffBreakdown | None = None
+    employees: list[WageBreakdown] = Field(default_factory=list)
+    shifts: list[WageBreakdown] = Field(default_factory=list)
     year: int
     month: YearMonth | None
     shop_id: Identifier | None

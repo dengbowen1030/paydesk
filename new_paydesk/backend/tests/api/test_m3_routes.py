@@ -30,6 +30,7 @@ READ_PATHS = [
 def write_cases():
     return [
         ("POST", "/handoff/check-in", {"json": {"shiftId": "shift-1", "shopIds": ["shop-1"]}}),
+        ("POST", "/handoff/check-out", {"json": {"shiftId": "shift-1", "shopIds": ["shop-1"]}}),
         ("POST", "/proofs/save-batch", {"json": {"shiftId": "shift-1", "phase": "start", "items": [
             {"shopId": "shop-1", "version": 0, "mainFileId": "file-1", "extraFileIds": []}]}}),
         ("PUT", f"/business-entries/{ENTRY_ID}", {"json": business_body()}),
@@ -76,8 +77,8 @@ def test_m3_manager_reads_and_writes_preserve_role_and_csrf_gates(client, manage
         assert_empty_read(client.get("/api/v1" + path), path)
     for method, path, kwargs in write_cases():
         response = client.request(method, "/api/v1" + path, **kwargs)
-        assert_error(response, 403 if path == "/handoff/check-in" else 404,
-                     "FORBIDDEN" if path == "/handoff/check-in" else "NOT_FOUND")
+        attendance = path in ("/handoff/check-in", "/handoff/check-out")
+        assert_error(response, 403 if attendance else 404, "FORBIDDEN" if attendance else "NOT_FOUND")
     client.headers.pop("X-CSRF-Token")
     for method, path, kwargs in write_cases():
         assert_error(client.request(method, "/api/v1" + path, **kwargs), 403, "CSRF_INVALID")
@@ -92,11 +93,11 @@ def test_m3_employee_valid_requests_reach_services_and_request_ids_validate(clie
     for method, path, kwargs in write_cases():
         assert_error(client.request(method, "/api/v1" + path, **kwargs), 404, "NOT_FOUND")
     client.headers.pop("X-Request-Id")
-    for method, path, kwargs in write_cases()[:4]:
+    for method, path, kwargs in write_cases()[:5]:
         assert_error(client.request(method, "/api/v1" + path, **kwargs), 422, "VALIDATION_ERROR")
     for bad_id in ("short", "x" * 129, "req-contains space-01"):
         client.headers["X-Request-Id"] = bad_id
-        for method, path, kwargs in write_cases()[:4]:
+        for method, path, kwargs in write_cases()[:5]:
             assert_error(client.request(method, "/api/v1" + path, **kwargs), 422, "VALIDATION_ERROR")
 
 
@@ -144,7 +145,7 @@ def test_m3_invalid_queries_and_paths_are_422(client, manager, path):
 
 
 def test_m3_invalid_form_fields_are_422(client, manager):
-    for method, path, kwargs in write_cases()[4:]:
+    for method, path, kwargs in write_cases()[5:]:
         for field in kwargs["data"]:
             invalid = {**kwargs, "data": {**kwargs["data"], field: ""}}
             assert_error(client.request(method, "/api/v1" + path, **invalid), 422, "VALIDATION_ERROR")

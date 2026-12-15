@@ -95,7 +95,7 @@ export function EmployeeShell() {
         </div>
       </aside>
       <main id="employee-main" className="pd-employee-main">
-        <Outlet />
+        <Outlet context={{ logout, loggingOut }} />
       </main>
     </div>
   );

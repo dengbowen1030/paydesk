@@ -30,11 +30,23 @@ def insert_user(db, user_id="u1", name="张三", role="boss", username=None):
 
 
 def test_empty_database_migrates_all_versions_and_rerun_is_noop(db):
-    assert migrate(db) == [1, 2, 3, 4, 5, 6, 7, 8, 9]
-    assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,), (8,), (9,)]
+    assert migrate(db) == list(range(1, 12))
+    assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(i,) for i in range(1, 12)]
     assert migrate(db) == []
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+
+
+def test_checkout_migration_preserves_unfinished_attendance_without_inventing_exit_times(db):
+    migrate(db, target_version=10)
+    seed_m2_referenced_rows(db, 10)
+    existing = db.execute("SELECT * FROM work_entries ORDER BY id").fetchall()
+    assert existing and migrate(db) == [11]
+    assert db.execute("SELECT * FROM work_entries ORDER BY id").fetchall() == [(*row, None) for row in existing]
+    db.execute("UPDATE work_entries SET exited_at=entered_at+60")
+    assert migrate(db) == []
+    assert db.execute("SELECT exited_at FROM work_entries").fetchone() == (63,)
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
 def test_m55_preserves_chat_ids_drafts_and_sequence_without_publishing(db):

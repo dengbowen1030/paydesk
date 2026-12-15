@@ -1,0 +1,80 @@
+:is(.conversation-panel, .pd-work-business-form) .conversation-compose {
+  border: 1px solid var(--chat-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 10px 10px;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 2px 6px rgb(32 9 54 / 4%);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+  cursor: text;
+
+  &:focus-within {
+    border-color: #b78aef;
+    box-shadow: 0 2px 8px rgb(80 32 138 / 8%);
+  }
+  & textarea,
+  & textarea:focus-visible {
+    field-sizing: content;
+    display: block;
+    min-height: 24px;
+    max-height: min(144px, 16vh);
+    padding: 0 7px;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    color: var(--chat-ink);
+    font-size: 15px;
+    line-height: 24px;
+    caret-color: var(--pd-purple);
+    resize: none;
+  }
+  & textarea::placeholder {
+    color: #887b92;
+  }
+  & .conversation-compose-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--chat-muted);
+    font-size: 12px;
+    cursor: default;
+  }
+  & .conversation-compose-actions button {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: none;
+  }
+  & .conversation-compose-actions button svg {
+    width: 21px;
+    height: 21px;
+  }
+  & .conversation-compose-actions button[type="button"] {
+    color: var(--chat-body);
+  }
+  & .conversation-compose-actions button[type="button"]:hover {
+    color: var(--chat-accent);
+    background: var(--chat-tint);
+  }
+  & .conversation-compose-actions button[type="submit"] {
+    background: var(--pd-purple);
+    color: white;
+  }
+  & .conversation-compose-actions button[type="submit"]:hover {
+    background: var(--chat-accent);
+  }
+  & .conversation-compose-actions button[type="submit"]:disabled {
+    opacity: 1;
+    background: #eeeaf1;
+    color: #998da2;
+  }
+}

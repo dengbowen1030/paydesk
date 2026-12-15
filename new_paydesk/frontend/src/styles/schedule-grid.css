@@ -1,0 +1,251 @@
+.pd-grid-scroll {
+  overflow: auto;
+  max-height: clamp(380px, 63vh, 760px);
+}
+.pd-week-grid {
+  width: 100%;
+  table-layout: fixed;
+  text-align: center;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  color: var(--pd-ink);
+}
+.pd-week-grid th {
+  font-weight: 500;
+  text-align: left;
+}
+.pd-week-grid thead th:first-child {
+  width: 110px;
+}
+.pd-week-grid thead th {
+  vertical-align: middle;
+  height: 66px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  color: var(--pd-muted);
+}
+.pd-week-grid thead th:not(:first-child) {
+  text-align: center;
+}
+.pd-week-grid thead b {
+  display: block;
+  width: 34px;
+  line-height: 32px;
+  margin: 4px auto;
+  font-size: 18px;
+  color: var(--pd-ink);
+  border-radius: 10px;
+}
+.pd-week-grid thead th[data-today="true"] {
+  color: var(--pd-purple);
+}
+.pd-week-grid thead [data-today="true"] b {
+  background: var(--pd-purple);
+  color: white;
+}
+.pd-week-grid th[scope="rowgroup"] {
+  border-top: 1px solid var(--pd-border);
+}
+.pd-week-grid .pd-week-shop {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  width: 100%;
+}
+.pd-week-grid .pd-week-shop svg {
+  stroke-width: 1.6;
+  color: var(--pd-body);
+}
+.pd-week-grid td {
+  padding: 8px 10px;
+  min-height: 48px;
+}
+.pd-week-grid td[data-today="true"] {
+  background: #fbf8ff;
+}
+.pd-week-grid small {
+  display: block;
+  font-size: 12px;
+  color: var(--pd-muted);
+  font-weight: 400;
+}
+.pd-week-grid th[scope="row"] {
+  height: 48px;
+}
+@media (max-width: 640px) {
+  .pd-week-grid th:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+  }
+  .pd-week-grid thead th:first-child {
+    z-index: 2;
+  }
+}
+
+/* Both roles use the same grid and range picker. Actions belong to the page. */
+.pd-roster {
+  & .pd-roster-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 11px 12px;
+  }
+  & .pd-week-grid thead th {
+    font-size: 12px;
+  }
+  & .pd-week-grid .pd-week-shop {
+    min-height: 44px;
+  }
+  & .pd-week-grid th[scope="row"] {
+    height: 52px;
+  }
+  & .pd-week-grid td[data-today="true"] {
+    background: transparent;
+  }
+  & .pd-roster-tools [role="combobox"] {
+    width: 144px;
+    height: 40px;
+  }
+  & .pd-roster-date,
+  & .pd-roster-step,
+  & .pd-roster-mode {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #503d5e;
+  }
+  & .pd-roster-date,
+  & .pd-roster-mode {
+    background: var(--pd-bg);
+  }
+  & .pd-roster-date {
+    position: relative;
+    min-width: 190px;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 0 12px;
+    height: 40px;
+  }
+  & .pd-roster-date:focus-within {
+    outline: 2px solid var(--pd-purple);
+  }
+  & .pd-roster-date svg {
+    color: #d9bdf9;
+  }
+  & .pd-roster-date input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    cursor: pointer;
+  }
+  & .pd-roster-date input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  & .pd-roster-mode {
+    margin-left: auto;
+    padding: 4px;
+  }
+  & .pd-roster-mode button {
+    padding: 0 12px;
+    height: 32px;
+    border-radius: 6px;
+  }
+  & .pd-roster-mode [aria-pressed="true"] {
+    background: white;
+    color: var(--pd-purple);
+  }
+  & .pd-roster-step {
+    gap: 10px;
+  }
+  & .pd-roster-step button {
+    min-width: 60px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+  }
+  & .pd-roster-step button:is(:nth-child(2), :enabled:hover) {
+    background: var(--pd-tint, #f2eafd);
+  }
+  & .pd-roster-tools button:disabled,
+  & .pd-week-grid thead button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  & .pd-roster-day .pd-slot {
+    width: min(54%, 220px);
+  }
+  & .pd-slot {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  & .pd-assignee {
+    width: 100%;
+    display: block;
+    padding: 4px;
+    min-height: 32px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    background: var(--pd-bg);
+    color: #503d5e;
+    overflow-wrap: anywhere;
+    border: 1px solid transparent;
+  }
+  & .pd-assignee:is(:hover, [data-today="true"], [data-state="open"]) {
+    background: var(--pd-tint, #f2eafd);
+  }
+  & .pd-assignee:is(:hover, [data-state="open"]) {
+    border-color: var(--pd-purple);
+  }
+  @media (max-width: 1080px) {
+    & .pd-roster-mode {
+      margin-left: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    & .pd-roster-step {
+      flex: 1 1 100%;
+      justify-content: space-between;
+    }
+    & .pd-roster-date {
+      width: 100%;
+    }
+    & .pd-roster-tools {
+      gap: 8px;
+    }
+    & .pd-roster-mode button {
+      padding-inline: 8px;
+      font-size: 13px;
+    }
+    & .pd-roster-tools [role="combobox"] {
+      flex: 1 1 94px;
+      min-width: 94px;
+      padding-inline: 8px;
+      font-size: 13px;
+    }
+    & .pd-roster-tools > button:last-child {
+      padding-inline: 8px;
+      min-height: 40px;
+      font-size: 13px;
+    }
+  }
+}

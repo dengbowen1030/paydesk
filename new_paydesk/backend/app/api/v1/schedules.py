@@ -21,6 +21,8 @@ from app.schemas.schedules import (
 )
 from app.services import schedules as service
 from app.services import public_weeks
+from app.services import schedule_cells
+from app.schemas.schedules import ScheduleCellRequest, ScheduleCellResult, ScheduleInbox
 from app.schemas.schedules import PublicWeekResponse, PublishWeekRequest
 from app.services.m2_common import request_hash
 from .dependencies import (
@@ -30,6 +32,39 @@ from .dependencies import (
 
 router = APIRouter(tags=["排班"], responses=ERROR_RESPONSES, dependencies=[Depends(session_contract)])
 manager_write = [Depends(manager_contract), Depends(csrf_contract)]
+
+
+@router.post("/schedules/cell", response_model=ScheduleCellResult, dependencies=manager_write, summary="单店补人、换人、取消")
+def change_cell(request: Request, body: ScheduleCellRequest, request_id: Annotated[str, Depends(request_id_contract)]):
+    with request_db(request) as conn, write_lock, write_tx(conn):
+        actor = revalidate_session(request, conn, manager=True)
+        key = dict(request_id=request_id, user_id=actor["id"], endpoint="POST /api/v1/schedules/cell",
+                   request_hash=request_hash(body))
+        previous = replay(conn, **key)
+        if previous:
+            return JSONResponse(status_code=previous.status, content=previous.body)
+        result = schedule_cells.change_cell(conn, actor, body, int(time.time()), client_ip(request))
+        remember(conn, **key, response=StoredResponse(200, result))
+        return result
+
+
+@router.get("/schedules/notifications", response_model=ScheduleInbox, summary="本人的排班变动")
+def schedule_inbox(request: Request):
+    actor = require_session(request)
+    with request_db(request) as conn:
+        return schedule_cells.inbox(conn, actor["id"])
+
+
+@router.post("/schedules/notifications/{notice_id}/read", response_model=ScheduleInbox,
+             dependencies=[Depends(csrf_contract)], summary="标记本人的排班变动已读")
+def read_notice(request: Request, notice_id: int):
+    with request_db(request) as conn, write_lock, write_tx(conn):
+        actor = revalidate_session(request, conn)
+        updated = conn.execute("""UPDATE schedule_notifications SET read_at=coalesce(read_at,unixepoch())
+                                  WHERE id=? AND employee_id=?""", (notice_id, actor["id"]))
+        if not updated.rowcount:
+            raise AppError("NOT_FOUND", 404, "未找到排班消息")
+        return schedule_cells.inbox(conn, actor["id"])
 
 
 @router.get('/schedules/public-week', response_model=PublicWeekResponse, summary='已公开周排班')

@@ -203,6 +203,8 @@ def confirm(conn, actor, body):
             raise AppError("WAGE_NO_DIFFERENCE", 409, "当前工资与最近公布目标相同，无需生成补差")
         return {"outcome": "cancelled_zero_difference", "cancelledStatementId": cancelled, "statement": None, "detail": detail(conn, body.employee_id, body.month)}
     frozen = {key: doc[key] for key in ("employeeId", "employeeName", "month", "shifts", "adjustments", "shiftCommissionCents", "bonusCents", "deductionCents", "netAdjustmentCents", "latestTotalCents", "sourceHash", "historicalItems", "historicalCalculatedCents")}
+    # Current editing rights are not part of a wage statement's financial snapshot.
+    frozen["adjustments"] = [{k: v for k, v in row.items() if k != "canModify"} for row in doc["adjustments"]]
     safe_amounts(frozen)
     kind = "difference" if has_base else "original"
     identifier = conn.execute("INSERT INTO wage_statements(employee_id,month,revision,kind,base_statement_id,amount_cents,target_total_cents,source_hash,snapshot_json,actor_id,reason,created_at,version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)",

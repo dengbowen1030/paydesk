@@ -1,0 +1,602 @@
+.pd-employer .pda.pdr {
+  gap: 16px;
+  color: var(--pd-body);
+}
+.pd-employer .pdr > .pda-bar {
+  gap: 14px;
+}
+.pd-employer .pdr > .pda-bar > button {
+  height: 40px;
+  border-radius: 8px;
+}
+.pd-employer .pdr-month,
+.pd-employer .pdr > .pda-bar select {
+  width: 168px;
+  position: relative;
+}
+.pd-employer .pdr-month input,
+.pd-employer .pdr > .pda-bar select {
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--pd-border);
+  background: white;
+  padding: 0 12px;
+}
+.pd-employer .pdr-month img {
+  pointer-events: none;
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.pd-employer .pdr-month input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+}
+.pd-employer .pdr-branches {
+  display: flex;
+  padding: 3px 4px;
+  gap: 2px;
+  background: white;
+  border-radius: 8px;
+  overflow-x: auto;
+  flex: 0 1 auto;
+  max-width: min(100%, 480px);
+  scrollbar-width: thin;
+}
+.pd-employer .pdr-branches button,
+.pd-employer .pdr-head button,
+body[data-paydesk-theme="employer"] .pdr-close {
+  color: var(--pd-muted);
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 20px;
+  border-radius: 6px;
+  min-height: 32px;
+}
+.pd-employer .pdr-branches button {
+  flex: none;
+  min-height: 34px;
+  min-width: 94px;
+  font-size: 14px;
+}
+.pd-employer .pdr :is(.pdr-branches, .pdr-head) button:is(:hover, [aria-pressed="true"]) {
+  background: var(--pd-tint);
+  color: var(--pd-purple);
+  font-weight: 500;
+}
+.pd-employer .pdr-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.pd-employer .pdr-metrics > * {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 104px;
+  padding: 10px 16px;
+  background: white;
+  min-width: 0;
+  border-radius: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.pd-employer .pdr-metrics > *:first-child {
+  background: var(--pd-tint);
+}
+.pd-employer .pdr-metrics strong {
+  color: var(--pd-ink);
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 34px;
+}
+.pd-employer .pdr-metrics > *:first-child strong {
+  color: var(--pd-purple);
+}
+.pd-employer .pdr-metrics small {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--pd-muted);
+}
+.pd-employer .pdr-metrics > *:last-child strong,
+.pd-employer .pdr-rows > :last-child {
+  color: #087c73;
+}
+.pd-employer .pdr-metrics[data-pending="true"] > *:last-child {
+  background: #fffaf0;
+}
+.pd-employer .pdr-metrics[data-pending="true"] > *:last-child :is(strong, small) {
+  color: #995300;
+}
+.pd-employer .pdr-body,
+.pd-employer .pdr-left {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pd-employer .pdr-body {
+  grid-template-columns: minmax(0, 730fr) minmax(340px, 398fr);
+  align-items: start;
+}
+.pd-employer .pdr-body section {
+  background: white;
+  padding: 13px 20px 16px;
+  min-width: 0;
+  border-radius: 10px;
+}
+.pd-employer .pdr-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pd-employer .pdr-chart .pdr-head button {
+  min-width: 98px;
+}
+.pd-employer .pdr-plot {
+  position: relative;
+  margin-top: 6px;
+}
+.pd-employer .pdr-plot > span {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-employer .pdr-plot > div {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+.pd-employer .pdr-plot > div > div:first-child,
+.pd-employer .pdr-plot .pd-fin-chart + p {
+  display: none;
+}
+.pd-employer .pdr-plot > div > div:last-child {
+  padding: 0;
+}
+.pd-employer .pdr-plot .pd-fin-chart {
+  height: 210px;
+}
+.pd-employer .pdr-status {
+  display: flex;
+  gap: 8px;
+  margin-top: 3px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #995300;
+}
+.pd-employer .pdr-status button,
+.pd-employer .pdr-breakdown .pdr-head button {
+  background: #fffaf0;
+  color: #995300;
+  min-width: 90px;
+  border-radius: 6px;
+  min-height: 28px;
+}
+.pd-employer .pdr-breakdown .pdr-head button {
+  min-width: 139px;
+  font-size: 12px;
+}
+.pd-employer .pdr-breakdown .pdr-head button[data-missing="false"] {
+  background: #e8f5ef;
+  color: #087c73;
+}
+.pd-employer .pdr-body .pdr-details {
+  min-height: 291px;
+}
+.pd-employer .pdr-details .pdr-head {
+  margin: 0 0 14px -6px;
+  gap: 6px;
+}
+.pd-employer .pdr-details .pdr-head button {
+  min-width: 92px;
+}
+.pd-employer .pdr-details .pdr-basis,
+body[data-paydesk-theme="employer"] .pdr-close {
+  background: #faf8fc;
+  color: var(--pd-body);
+  margin-left: auto;
+}
+.pd-employer .pdr-scroll {
+  max-height: 260px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pd-employer .pdr-scroll table {
+  width: 100%;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pd-employer .pdr-scroll :is(td, th) {
+  text-align: right;
+  padding: 0 10px;
+  color: var(--pd-body);
+}
+.pd-employer .pdr-scroll th {
+  position: sticky;
+  top: 0;
+  background: #faf8fc;
+  font-weight: 400;
+  color: var(--pd-muted);
+  height: 32px;
+}
+.pd-employer .pdr-scroll td {
+  height: 43px;
+  border-bottom: 1px solid var(--pd-border);
+}
+.pd-employer .pdr-scroll :is(td, th):first-child {
+  text-align: left;
+}
+.pd-employer .pdr-scroll td:last-child {
+  color: #087c73;
+}
+.pd-employer .pdr-scroll td[data-missing="true"] {
+  color: #995300;
+}
+.pd-employer .pdr-details h3 {
+  margin-block: 14px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pd-ink);
+}
+.pd-employer .pdr-costs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding: 0 8px;
+}
+.pd-employer .pdr-costs > div > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-employer .pdr-costs strong {
+  color: var(--pd-ink);
+  font-weight: 500;
+}
+.pd-employer .pdr-costs span {
+  display: block;
+  height: 6px;
+  margin-top: 9px;
+  background: #eae6ee;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.pd-employer .pdr-costs i {
+  display: block;
+  background: var(--pd-purple);
+  height: 100%;
+}
+.pd-employer .pdr-costs > :nth-child(2) i {
+  background: #c87514;
+}
+.pd-employer .pdr-costs > :nth-child(3) i {
+  background: #087c73;
+}
+.pd-employer .pdr-costs > :nth-child(4) i {
+  background: #2e75ec;
+}
+.pd-employer .pdr-body .pdr-breakdown {
+  min-height: 612px;
+  padding-inline: 12px;
+}
+.pd-employer .pdr-breakdown .pdr-head {
+  padding: 0 8px;
+  margin-bottom: 11px;
+}
+.pd-employer .pdr-rows > * {
+  display: grid;
+  grid-template-columns: 36% 21% 43%;
+  min-height: 34px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  padding-inline: 9px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.pd-employer .pdr-rows small {
+  font-size: 11px;
+  text-align: center;
+  font-weight: 400;
+  color: var(--pd-muted);
+}
+.pd-employer .pdr-rows span {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pd-employer .pdr-rows > [data-emphasis] {
+  min-height: 38px;
+  background: #faf8fc;
+  font-weight: 700;
+  color: var(--pd-ink);
+}
+.pd-employer .pdr-rows > [data-emphasis] span {
+  font-weight: 700;
+}
+.pd-employer .pdr-rows > :last-child {
+  min-height: 48px;
+  font-size: 14px;
+  background: #e8f5ef;
+}
+.pd-employer .pdr-rows > :last-child span {
+  font-size: 18px;
+}
+.pd-employer .pdr-rows[data-pending="true"] > :last-child {
+  background: #fffaf0;
+  color: #995300;
+}
+.pd-employer .pdr-rows button:hover,
+.pd-employer .pdr-metrics button:hover {
+  box-shadow: inset 0 0 0 1px var(--pd-purple);
+}
+.pd-employer .pdr-legacy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--pd-muted);
+  text-align: left;
+}
+.pd-employer .pdr-warnings summary {
+  color: var(--pd-muted);
+  cursor: pointer;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog {
+  width: min(var(--dialog-width, 560px), calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  overflow-y: auto;
+  border-radius: 10px;
+  padding: 20px 26px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog[data-view="历史对账"] {
+  --dialog-width: 930px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog[data-view="计算口径"] {
+  --dialog-width: 712px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog[data-view="月度门店抽成"] {
+  --dialog-width: 770px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog[data-view="分项图表"] {
+  --dialog-width: 1080px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog h2 {
+  color: var(--pd-ink);
+  font-size: 20px;
+  line-height: 28px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog :is(h3, strong) {
+  display: block;
+  color: var(--pd-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog :is(dl > div, .pdr-gap) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 47px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--pd-border);
+}
+body[data-paydesk-theme="employer"] .pdr-dialog dt {
+  width: 28%;
+  flex: none;
+  font-weight: 500;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog :is(.pdr-note, .pdr-fee, .pdr-archive) {
+  background: #faf8fc;
+  border-radius: 9px;
+  padding: 16px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog :is(.pdr-fee, .pdr-archive) {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: 1.5fr 1fr 1fr auto;
+  min-height: 108px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-archive {
+  grid-template-columns: repeat(5, 1fr);
+}
+body[data-paydesk-theme="employer"] .pdr-dialog button {
+  white-space: normal;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-gap button {
+  margin-left: auto;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog select {
+  max-width: 100%;
+  height: 40px;
+  border: 1px solid var(--pd-border);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+@media (max-width: 1300px) {
+  .pd-employer .pdr-branches {
+    max-width: 350px;
+  }
+  .pd-employer .pdr-details .pdr-head button {
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .pd-employer .pdr-costs {
+    gap: 12px;
+    padding: 0;
+  }
+}
+@media (max-width: 1150px) {
+  .pd-employer .pdr-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pd-employer .pdr-branches {
+    max-width: 260px;
+  }
+}
+@media (max-width: 800px) {
+  .pd-employer .pdr-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-employer .pdr-metrics > :last-child {
+    grid-column: 1/-1;
+  }
+  .pd-employer .pdr-branches {
+    max-width: 100%;
+  }
+  .pd-employer .pdr-costs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-paydesk-theme="employer"] .pdr-dialog {
+    padding: 16px;
+  }
+  body[data-paydesk-theme="employer"] .pdr-dialog :is(.pdr-fee, .pdr-archive) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .pd-employer .pdr-head h2 {
+    width: 100%;
+  }
+  .pd-employer .pdr-breakdown .pdr-head h2 {
+    width: auto;
+  }
+  .pd-employer .pdr-chart .pdr-head button {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .pd-employer .pdr-head .pdr-basis {
+    margin-left: 0;
+  }
+  .pd-employer .pdr-body section {
+    padding-inline: 12px;
+  }
+  .pd-employer .pdr .pdr-month {
+    width: min(156px, 46%);
+  }
+}
+.pd-employer .pdr-details .pdr-ranking .pdr-scroll {
+  max-height: 214px;
+}
+.pd-employer .pdr-details .pdr-ranking td {
+  height: 30px;
+}
+.pd-employer .pdr-details .pdr-shifts {
+  display: grid;
+  gap: 5%;
+  grid-template-columns: minmax(0, 301fr) minmax(0, 349fr);
+}
+.pd-employer .pdr-details .pdr-shifts section {
+  padding: 0;
+}
+.pd-employer .pdr-shifts h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--pd-border);
+}
+.pd-employer .pdr-shifts section > div {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 17px;
+  min-height: 33px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.pd-employer .pdr-shifts section > div > :first-child {
+  text-align: left;
+}
+.pd-employer .pdr-shifts strong {
+  color: var(--pd-ink);
+  font-weight: 500;
+}
+.pd-employer .pdr-shifts section:last-child > div {
+  grid-template-columns: 74px 1fr 60px minmax(65px, 1fr);
+  min-height: 25px;
+}
+.pd-employer .pdr-share {
+  background: #eae6ee;
+  border-radius: 3px;
+  overflow: hidden;
+  height: 6px;
+}
+.pd-employer .pdr-share i {
+  display: block;
+  height: 100%;
+  background: var(--pd-purple);
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-archive {
+  gap: 12px;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-archive > div {
+  background: #faf8fc;
+  color: var(--pd-muted);
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 17px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-archive strong {
+  font-size: 21px;
+  line-height: 29px;
+  margin-top: 4px;
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-archive > :first-child {
+  background: var(--pd-tint);
+}
+body[data-paydesk-theme="employer"] .pdr-dialog .pdr-archive > :first-child strong {
+  color: var(--pd-purple);
+}
+body[data-paydesk-theme="employer"] .pdr-history-grid {
+  overflow: auto;
+  max-height: 306px;
+}
+body[data-paydesk-theme="employer"] .pdr-history-grid table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 13px;
+}
+body[data-paydesk-theme="employer"] .pdr-history-grid :is(th, td) {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--pd-border);
+}
+body[data-paydesk-theme="employer"] .pdr-history-grid th {
+  color: var(--pd-muted);
+  font-weight: 500;
+  background: #faf8fc;
+  position: sticky;
+  top: 0;
+}
+body[data-paydesk-theme="employer"] .pdr-history-grid :is(th, td):first-child {
+  text-align: left;
+}
+body[data-paydesk-theme="employer"] .pdr-history-grid [data-warning="true"] {
+  color: #995300;
+}
+@media (max-width: 740px) {
+  .pd-employer .pdr-details .pdr-shifts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

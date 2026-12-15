@@ -174,7 +174,8 @@ def test_creation_replay_and_cross_endpoint_key_reuse(world):
     replay = world.call("m0", "POST", "/schedules", reverse, key)
     assert replay.status_code == 201 and replay.json() == first.json()
     assert_error(world.call("m0", "POST", "/schedules", {**body, "employeeId": "e1"}, key), "VERSION_CONFLICT")
-    assert world.call("m1", "POST", "/schedules", {**body, "employeeId": "e1"}, key).status_code == 201
+    assert_error(world.call("m1", "POST", "/schedules", {**body, "employeeId": "e1"}, key), "SCHEDULE_CONFLICT")
+    assert world.call("m1", "POST", "/schedules", {**body, "employeeId": "e1", "shopIds": ["B"]}, key).status_code == 201
     source = first.json()["schedule"]
     original = world.change(source, key="withdraw-intent-key-01")
     assert original.status_code == 201, original.text

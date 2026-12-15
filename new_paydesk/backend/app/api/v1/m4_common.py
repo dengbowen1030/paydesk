@@ -16,10 +16,10 @@ def audit_before(conn, action, target):
     if action == "review.shop":
         shift_id, shop_id = target.rsplit("/", 1)
         row = conn.execute("SELECT * FROM review_shops WHERE shift_id=? AND shop_id=?", (shift_id, shop_id)).fetchone()
-        return reviews.review_document(row)
+        return reviews.review_document(conn, row)
     if action == "review.business":
         row = conn.execute("SELECT * FROM business_entries WHERE id=?", (target,)).fetchone()
-        return business._base_item(conn, row) if row else None
+        return {**business._base_item(conn, row), **business.rejection(conn, target)} if row else None
     if action in {"formula.default", "formula.archive"}:
         row = conn.execute("SELECT * FROM formulas WHERE id=?", (target,)).fetchone()
         return formulas.item(conn, row) if row else None
@@ -28,6 +28,14 @@ def audit_before(conn, action, target):
             "formulaId": row["formula_id"], "version": row["version"]} for row in conn.execute("SELECT * FROM payroll_shop_inputs WHERE shift_id=? ORDER BY shop_id", (target,))]}
     if action == "payroll.snapshot":
         return {"snapshots": [payroll.snapshot_item(conn, row) for row in conn.execute("SELECT * FROM payroll_shop_snapshots WHERE shift_id=? AND is_latest=1 ORDER BY shop_id", (target,))]}
+    if action == "payroll.week.confirm":
+        from app.services.public_weeks import week_range
+        start, employee_id = target.split("/", 1)
+        return {"snapshots": [payroll.snapshot_item(conn, row) for row in conn.execute(
+            """SELECT p.* FROM payroll_shop_snapshots p JOIN schedules s ON s.id=p.shift_id
+               WHERE s.employee_id=? AND s.status='active' AND s.date BETWEEN ? AND ? AND p.is_latest=1
+               ORDER BY s.date, s.id, p.shop_id""", (employee_id, *week_range(start)),
+        )]}
     if action in {"adjustment.update", "adjustment.void"}:
         row = conn.execute("SELECT * FROM adjustments WHERE id=?", (target,)).fetchone()
         return adjustments.item(conn, row, False) if row else None

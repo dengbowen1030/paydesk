@@ -34,8 +34,10 @@ function installReceipt(redactedRetry: boolean) {
 }
 async function previewAndCommit() {
   render(<EmployerImportPage />, { wrapper: queryWrapper().wrapper });
+  fireEvent.click(screen.getByRole("button", { name: "上传旧账" }));
   fireEvent.change(screen.getByLabelText("选择 v1～v6 旧版 JSON 原档（最多 4 MiB）"), { target: { files: [new File(["{}"], "source.json", { type: "application/json" })] } });
   fireEvent.click(screen.getByRole("button", { name: "上传并预览" }));
+  fireEvent.click(await screen.findByRole("button", { name: "下一步" }));
   const reason = await screen.findByLabelText("导入 / 修订原因（必填）");
   fireEvent.change(reason, { target: { value: "确认账号导入" } });
   fireEvent.click(screen.getByRole("button", { name: "检查并确认导入" }));

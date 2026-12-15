@@ -42,7 +42,7 @@ ALLOWED_REQUESTS = {
     ("GET", "/setup/status"), ("POST", "/setup/manager"), ("POST", "/auth/login"),
     ("POST", "/users"), ("POST", "/shops"), ("GET", "/settings/payroll-defaults"),
     ("PUT", "/settings/payroll-defaults"), ("POST", "/schedules"),
-    ("POST", "/handoff/check-in"), ("POST", "/proofs/upload"),
+    ("POST", "/handoff/check-in"), ("POST", "/handoff/check-out"), ("POST", "/proofs/upload"),
     ("POST", "/proofs/save-batch"), ("POST", "/business-entries/upload"),
 }
 
@@ -90,6 +90,7 @@ class Seeder:
         self.accounts = {}
         self.requests = []
         self.images = []
+        self.review_entry = None
         self.clock = int(datetime.now(BEIJING).timestamp())
 
     def request(self, actor, method, path, expected=200, **kwargs):
@@ -185,17 +186,20 @@ class Seeder:
         shift = self.request("manager", "POST", "/schedules", 201, json={
             "date": self.day, "slot": slot, "employeeId": self.accounts[key]["id"],
             "shopIds": [shop["id"] for shop in shops], "reason": f"M1-M3合成前置：{tag}"}).json()["schedule"]
-        self.clock = int(datetime.fromisoformat(shift["startsAt"]).timestamp()) + 600
-        self.request(key, "POST", "/handoff/check-in", json={"shiftId": shift["id"], "shopIds": shift["shopIds"]})
         for index, shop in enumerate(shops, 1):
             self.proof(key, shift, shop, "start", "0.00", f"{tag}-shop{index}-start")
-            if not missing_end:
+        attendance = {"shiftId": shift["id"], "shopIds": shift["shopIds"]}
+        self.request(key, "POST", "/handoff/check-in", json=attendance)
+        if tag == "review-only":
+            self.review_entry = self.pending_business(shift, shops[0])
+        if not missing_end:
+            for index, shop in enumerate(shops, 1):
                 self.proof(key, shift, shop, "end", end_amount, f"{tag}-shop{index}-end")
+            self.request(key, "POST", "/handoff/check-out", json=attendance)
         return {"purpose": tag, "employeeKey": key, "employeeName": self.accounts[key]["name"],
                 "shift": shift, "startYuan": "0.00", "endYuan": None if missing_end else end_amount}
 
-    def pending_business(self, scenario, shop):
-        shift = scenario["shift"]
+    def pending_business(self, shift, shop):
         key = "review_only"
         self.clock = int(datetime.fromisoformat(shift["startsAt"]).timestamp()) + 1200
         identifier = "fixture_refund_" + secrets.token_hex(10)
@@ -228,6 +232,8 @@ def verify_prerequisites(output: Path, manifest) -> dict:
         counts = {table: count(table) for table in ("users", "shops", "schedules", "work_entries", "proofs", "proof_files", "business_entries")}
         if counts != {"users": 5, "shops": 2, "schedules": 4, "work_entries": 5, "proofs": 9, "proof_files": 10, "business_entries": 1}:
             raise RuntimeError(f"M1-M3 前置数据数量不符：{counts}")
+        if connection.execute("SELECT COUNT(exited_at) FROM work_entries").fetchone()[0] != 4:
+            raise RuntimeError("只有缺下班图的门店应保留未下班状态")
         if connection.execute("SELECT COUNT(*) FROM users WHERE status='approved'").fetchone()[0] != 5:
             raise RuntimeError("账号状态不符")
         if connection.execute("SELECT COUNT(*) FROM shops WHERE status='active'").fetchone()[0] != 2:
@@ -311,7 +317,7 @@ def write_instructions(output: Path, manifest):
 
 ## 隔离的核对和缺图场景
 
-「验收核对丁」{day}早班在青竹店有完整0/1000图片及一条 **10元退款 pending**，归属本人此班，供 UI 确认/退回。
+「验收核对丁」{day}下午班在白鹭店有完整0/1000图片及一条 **10元退款 pending**，归属本人此班，供 UI 确认/退回。
 核对丁同日晚班只有上班0元图片、缺下班图，供核对不完整拦截测试。
 这些班次不属于跨店甲或月结丙，不能将核对丁加入两组算薪/月结验收选择。
 「验收空白乙」没有排班或任何工资。公布甲/丙后，同为employee切换到乙，{month}工资页必须为空；不能沿用上个员工缓存。
@@ -349,14 +355,13 @@ def main() -> int:
             with patch("app.services.m3_common.now_epoch", side_effect=lambda: seed.clock):
                 scenarios = [seed.schedule("cross_shop", shops, "morning", "cross-shop-1360"),
                              seed.schedule("monthly", shops[:1], "afternoon", "monthly-1000", "1457.14"),
-                             seed.schedule("review_only", shops[:1], "morning", "review-only")]
-                business = seed.pending_business(scenarios[-1], shops[0])
+                             seed.schedule("review_only", shops[1:], "afternoon", "review-only")]
                 scenarios.append(seed.schedule("review_only", shops[:1], "evening", "missing-end", missing_end=True))
             manifest = {"createdAt": datetime.now(BEIJING).isoformat(), "date": day.isoformat(), "month": day.strftime("%Y-%m"),
                         "output": str(output), "database": str(settings.db_path),
                         "accounts": {key: {field: value for field, value in account.items() if field != "password"}
                                      for key, account in seed.accounts.items()},
-                        "shops": shops, "scenarios": scenarios, "pendingBusiness": business, "sourceImages": seed.images,
+                        "shops": shops, "scenarios": scenarios, "pendingBusiness": seed.review_entry, "sourceImages": seed.images,
                         "m4AcceptancePerformed": False}
             write_json(output / "manifest.json", manifest)
         verification = verify_prerequisites(output, manifest)

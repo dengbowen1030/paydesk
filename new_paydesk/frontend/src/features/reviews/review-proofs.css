@@ -1,0 +1,92 @@
+.rv .rv-missing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 78px;
+  aspect-ratio: 1199 / 345;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: normal;
+}
+.rv .rv-pages {
+  justify-content: center;
+  gap: 6px;
+}
+.rv .rv-proof-note {
+  margin-top: 6px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rv .proofs .big .shot img {
+  max-height: 55vh;
+  object-fit: contain;
+}
+.rv .proofs #lens canvas {
+  display: block;
+  border-radius: 6px;
+}
+.rv .proofs .pair > article,
+.rv .proofs .sheet-pics > div,
+.rv .proofs .fields > * {
+  min-width: 0;
+}
+.rv .proofs .pair > article {
+  display: flex;
+  flex-direction: column;
+}
+.rv .proofs .pair .fields {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.rv .proofs .sum,
+.rv .proofs .delta,
+.rv .proofs .sheet td {
+  overflow-wrap: anywhere;
+}
+.rv .proofs .lightbox {
+  margin: auto;
+}
+.rv .proofs .lightbox .dlgBody {
+  display: block;
+  padding: 0;
+}
+.rv .proofs .lightbox .viewer {
+  display: block;
+}
+.rv .proofs .lightbox .viewer button {
+  display: block;
+}
+.rv .proofs .lightbox .viewer img {
+  height: 100%;
+  object-fit: contain;
+}
+.rv .proofs .lightbox .dlgTop h2 {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.rv .proofs .lightbox .viewerTools {
+  justify-content: center;
+}
+@media (max-width: 580px) {
+  .rv .proofs .shot img {
+    max-height: 48vh;
+    object-fit: contain;
+  }
+  .rv .proofs .sheet-pics .shot img {
+    max-height: 25vh;
+  }
+  .rv .proofs .sheet .money {
+    max-width: none;
+  }
+  .rv .proofs .lightbox .viewerTools {
+    gap: 2px;
+  }
+  .rv .proofs .lightbox .viewerTools .bare {
+    min-width: 36px;
+    width: 36px;
+  }
+}

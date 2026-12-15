@@ -20,15 +20,24 @@ import type {
   UploadedFileResponse,
   WorkCheckInRequest,
   WorkCheckInResponse,
+  WorkCheckOutRequest,
+  WorkCheckOutResponse,
 } from "@/api/types";
 
 export const m3Api = {
-  // 1. 当班工作台、点击上班打卡与交接记录查阅
+  // 1. 当班工作台、上下班打卡与交接记录查阅
   getHandoffWorkspace: () =>
     apiRequest<HandoffWorkspaceResponse>("/api/v1/handoff/workspace"),
 
   checkInWork: (body: WorkCheckInRequest, requestId: string) =>
     apiRequest<WorkCheckInResponse>("/api/v1/handoff/check-in", {
+      method: "POST",
+      body,
+      requestId,
+    }),
+
+  checkOutWork: (body: WorkCheckOutRequest, requestId: string) =>
+    apiRequest<WorkCheckOutResponse>("/api/v1/handoff/check-out", {
       method: "POST",
       body,
       requestId,

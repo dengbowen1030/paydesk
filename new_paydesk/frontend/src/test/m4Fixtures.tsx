@@ -16,6 +16,37 @@ export function payroll(id = "shift-a"): PayrollDetail {
   const calculation = { commuteCents: 100000, refundCents: 0, transferCents: 0, commissionCents: 0, depositCents: 0, costCents: 0, afterSalesCents: 0, rateBp: 7000, adCents: 2000, formulaId: formula.id, formulaVersion: 1, formulaName: formula.name, formulaExpr: formula.expr, unroundedYuan: "680", amountCents: 68000, roundingMode: "ROUND_HALF_UP" };
   return { shift: shift(id), sourceHash: "source-hash-initial-123456", readyForSnapshot: true, hasSnapshot: false, stale: false, latestRevision: 0, issues: [], totalPreviewCents: 136000, totalSnapshotCents: null, shops: shops.map(shop => ({ shopId: shop.id, shopName: shop.name, reviewChecked: true, startCents: 0, endCents: 100000, commuteCents: 100000, reviewVersion: 1, attributedEntries: [], pendingBusinessCount: 0, rateBp: 7000, rateSource: "employee", adCents: 2000, adSource: "shop", formulaId: formula.id, formulaVersion: 1, formulaName: formula.name, formulaExpr: formula.expr, formulaSource: "default_formula", inputVersion: 0, shopSourceHash: `shop-source-${shop.id}`, issues: [], previewCalculation: calculation, latestSnapshot: null, stale: false })), history: [], inputHistory: [] } as PayrollDetail;
 }
+export const PAYROLL_MONDAY = "2026-12-07";
+
+export function weekPayroll(id = "shift-a", date = PAYROLL_MONDAY): PayrollDetail {
+  const detail = payroll(id);
+  detail.shift = { ...detail.shift, date, startsAt: `${date}T06:00:00+08:00`, endsAt: `${date}T13:00:00+08:00` };
+  return detail;
+}
+
+export function weekItem(detail = weekPayroll()): M4Schemas["PayrollWeekItem"] {
+  const { shift, readyForSnapshot, hasSnapshot, stale, latestRevision, issues, totalPreviewCents,
+    totalSnapshotCents, sourceHash, shops } = detail;
+  return {
+    shift, readyForSnapshot, hasSnapshot, stale, latestRevision, issues, totalPreviewCents, totalSnapshotCents,
+    // The shared fixture uses a custom expression without a standard breakdown.
+    sourceHash, reviewComplete: true, performanceCents: null, adCents: null,
+    shopAmounts: Object.fromEntries(shops.map(s => [s.shopId, s.previewCalculation?.amountCents ?? null])),
+    shopInputVersions: Object.fromEntries(shops.map(s => [s.shopId, s.inputVersion])),
+  };
+}
+
+export function weekConfirmation(rows: M4Schemas["PayrollWeekItem"][]): M4Schemas["PayrollWeekConfirmation"] {
+  const items = rows.map(({ shift, totalSnapshotCents, latestRevision }) => ({
+    shiftId: shift.id, date: shift.date, slot: shift.slot, shopNames: shift.shopNames,
+    amountCents: totalSnapshotCents!, revision: latestRevision,
+  }));
+  return {
+    weekStart: PAYROLL_MONDAY, employeeId: rows[0].shift.employeeId, items,
+    totalCents: items.reduce((sum, item) => sum + item.amountCents, 0),
+    actorName: MANAGER.name, createdAt: "2026-12-14T09:00:00+08:00",
+  };
+}
 export function statement(overrides: Partial<WageStatement> = {}): WageStatement {
   return { id: 1, employeeId: "employee-a", month: "2026-12", revision: 1, kind: "original", status: "pending", isStale: false, baseStatementId: null, amountCents: 100000, targetTotalCents: 100000, sourceHash: "monthly-source-hash-1234", paidCents: 0, remainingCents: 100000, recoveryRequired: false, version: 1, actorName: MANAGER.name, reason: "核对完成", createdAt: NOW, publishedAt: null, cancelledAt: null, snapshot: {}, payments: [], history: [], ...overrides };
 }

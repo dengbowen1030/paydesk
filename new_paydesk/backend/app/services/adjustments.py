@@ -14,6 +14,10 @@ def get(conn, identifier):
     return row
 
 
+def can_modify(row):
+    return not (row["voided"] or (row["legacy_locked"] and not row["source_record_id"]))
+
+
 def item(conn, row, with_history=True):
     result = {"id": row["id"], "shopId": row["shop_id"], "shopName": shop_name(conn, row["shop_id"]),
         "employeeId": row["employee_id"], "employeeName": person(conn, row["employee_id"])["name"],
@@ -24,6 +28,7 @@ def item(conn, row, with_history=True):
         "voided": bool(row["voided"]), "voidedAt": epoch_iso(row["voided_at"]) if row["voided_at"] else None,
         "actorName": person(conn, row["actor_id"])["name"], "createdAt": epoch_iso(row["created_at"]), "updatedAt": epoch_iso(row["updated_at"])}
     if with_history:
+        result["canModify"] = can_modify(row)
         result["history"] = history(conn, "adjustment_events", "e.adjustment_id=?", (row["id"],))
     return result
 
@@ -48,7 +53,7 @@ def listing(conn, month=None, shop_id=None, employee_id=None, nature=None, inclu
 
 def save(conn, actor, body, identifier=None, void=False):
     old = get(conn, identifier) if identifier else None
-    if old and (old["voided"] or (old["legacy_locked"] and not old["source_record_id"])):
+    if old and not can_modify(old):
         raise AppError("ADJUSTMENT_LOCKED", 409, "已作废或历史铁锁奖惩不能修改")
     if old and old["version"] != body.version:
         raise AppError("VERSION_CONFLICT", 409, "奖惩版本已变化，请刷新")

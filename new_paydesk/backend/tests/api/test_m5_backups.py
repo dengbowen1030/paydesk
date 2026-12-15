@@ -19,6 +19,7 @@ import pytest
 from app.core.config import Settings
 from app.core.db import connect_db, request_db
 from app.core.locks import write_tx
+from app.core.migrate import migrate
 from app.core.security import issue_session
 from app.main import create_app
 from app.services import backup_service as backup
@@ -133,6 +134,53 @@ def test_bad_restore_package_never_changes_active_database(client, damage):
     assert_error(response, 'BACKUP_INVALID', 422)
     assert client.app.state.settings.db_path == active
     assert not (active.parent/'active-data.json').exists()
+
+
+@pytest.mark.parametrize("modified", [None, "checksum", "older", "future", "schema", "name"])
+def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_path, modified):
+    world = M2World(client, employees=0)
+    source = tmp_path / "v10.sqlite3"
+    with closing(connect_db(source)) as db:
+        migrate(db, target_version=10)
+        db.execute("""INSERT INTO users(id,username,name,password_hash,role,status,created_at)
+                      VALUES('e1','历史员工','历史员工','fixture','employee','approved',1)""")
+        db.execute("INSERT INTO shops(id,name,created_at) VALUES('s1','测试店',1)")
+        db.execute("""INSERT INTO schedules(id,date,slot,employee_id,shop_ids_json,work_started,created_at,updated_at)
+                      VALUES('before','2026-12-01','morning','e1','["s1"]',1,1,1)""")
+        db.execute("""INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at)
+                      VALUES('before','s1','e1',60)""")
+        if modified == "checksum":
+            db.execute("UPDATE schema_migrations SET checksum='invalid' WHERE version=10")
+        elif modified == "older":
+            db.execute("DELETE FROM schema_migrations WHERE version=10")
+        elif modified == "future":
+            db.execute("INSERT INTO schema_migrations VALUES(12,'0012_future.sql','unrecognized',1)")
+        elif modified == "schema":
+            db.execute("DROP INDEX work_entries_entered_at")
+        elif modified == "name":
+            db.execute("UPDATE schema_migrations SET name='other.sql' WHERE version=10")
+        counts = backup.table_counts(db)
+    original_hash = backup.digest(source)
+    manifest = {"version": backup.FORMAT_VERSION, "snapshotAt": backup.iso(100), "tables": counts,
+                "files": {"database.sqlite3": {"size": source.stat().st_size, "sha256": original_hash}}}
+    package_file = io.BytesIO()
+    with zipfile.ZipFile(package_file, "w") as archive:
+        archive.write(source, "database.sqlite3")
+        archive.writestr("manifest.json", json.dumps(manifest))
+    result = preview(world, package_file.getvalue())
+    assert client.app.state.settings.db_path == world.path
+    if modified:
+        assert_error(result, "BACKUP_INVALID", 422)
+        return
+    assert result.status_code == 200 and result.json()["canApply"], result.text
+    applied = world.call("m0", "POST", f"/backups/restore/{result.json()['id']}/apply",
+                         {"version": 1, "reason": "恢复升级前备份"})
+    assert applied.status_code == 200, applied.text
+    active = client.app.state.settings.db_path
+    assert active != world.path and backup.digest(source) == original_hash
+    with closing(connect_db(active)) as db:
+        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 11
+        assert tuple(db.execute("SELECT entered_at,exited_at FROM work_entries").fetchone()) == (60, None)
 
 
 def test_restore_switch_and_restart_uses_original_db_root(tmp_path):

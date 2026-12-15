@@ -1,69 +1,226 @@
-import * as React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ApiClientError } from "@/api/client";
 import { m4Api, type Formula, type M4Schemas } from "@/api/m4";
+import { requireReason } from "@/features/pay/shared";
 import { useM4Mutation } from "@/features/pay/useM4Mutation";
-import { moneyInput, requireReason } from "@/features/pay/shared";
-import { parsePercentToRateBp } from "@/lib/format";
+import { BASE, displayName, normalize, translate, type FormulaStyle } from "./expression";
+import { useFormulaInputs } from "./formulaInputs";
 
-export const variableFields = [
-  ["commuteCents", "上下班差额"], ["refundCents", "退款"], ["transferCents", "转账"], ["commissionCents", "顾客用存款"],
-  ["depositCents", "顾客存款"], ["costCents", "成本"], ["afterSalesCents", "售后"], ["adSpendCents", "投流费"],
-] as const;
-const defaultVariables = Object.fromEntries(variableFields.map(([key]) => [key, "0"])) as Record<typeof variableFields[number][0], string>;
-const blank = { name: "", expr: "", note: "", reason: "", parentFormulaId: null as string | null, setAsDefault: false };
+type Mode = "fast" | "parts" | "compare";
+type Action = { action: "archive" | "set-default"; formula: Formula } | { action: "save" };
+const blank = {
+  name: "",
+  firstName: "",
+  expr: "",
+  initial: "",
+  note: "",
+  reason: "",
+  parentFormulaId: null as string | null,
+  setAsDefault: false,
+};
+
+function useTrials(expr: string, variables: M4Schemas["FormulaPreviewVariables"] | null, compare: Formula[]) {
+  // Debounce the request, never the identity of the result shown or allowed to save.
+  const [settled, setSettled] = useState<{ expr: string; variables: typeof variables }>();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled({ expr, variables }), 220);
+    return () => window.clearTimeout(timer);
+  }, [expr, variables]);
+
+  const expressions = [...new Set([expr, ...compare.map((item) => item.expr)].filter(Boolean))];
+  const ready = !!variables && settled?.variables === variables;
+  const trials = useQueries({
+    queries: expressions.map((text) => ({
+      queryKey: ["formula-preview", text, variables],
+      enabled: ready && (text !== expr || settled.expr === text),
+      queryFn: () => m4Api.evaluate({ expr: text, variables: variables!, roundingMode: "ROUND_HALF_UP" }),
+      retry: false,
+      staleTime: Infinity,
+      gcTime: 0,
+    })),
+  });
+  const byExpr = new Map(expressions.map((text, i) => [text, trials[i]]));
+  function trialFor(text: string) {
+    const trial = byExpr.get(text);
+    const error = !text ? "请填写公式表达式" : trial?.error?.message;
+    // The query key already includes the exact expression and inputs. Other comparison
+    // rows remain visible while the user is editing the draft.
+    const data = !error ? trial?.data : null;
+    return { preview: data ?? null, previewError: error ?? null, evaluating: !!variables && !data && !error };
+  }
+  function retryable(error: Error | null) {
+    return !!error && !(error instanceof ApiClientError && error.code === "FORMULA_INVALID");
+  }
+  function retry() {
+    trials.forEach((trial) => {
+      if (ready && retryable(trial.error)) void trial.refetch();
+    });
+  }
+  return { ...trialFor(expr), trialFor, retry, failed: ready && trials.some((trial) => retryable(trial.error)) };
+}
+
 export function useEmployerFormulasData() {
   const query = useQuery({ queryKey: ["m4", "formulas"], queryFn: m4Api.formulas });
-  const [editor, setEditor] = React.useState(false);
-  const [draft, setDraft] = React.useState(blank);
-  const [variables, setVariables] = React.useState(defaultVariables);
-  const [rate, setRate] = React.useState("70");
-  const [preview, setPreview] = React.useState<M4Schemas["EvaluateFormulaResponse"] | null>(null);
-  const [previewError, setPreviewError] = React.useState<string | null>(null);
-  const [evaluating, setEvaluating] = React.useState(false);
-  const [action, setAction] = React.useState<{ formula: Formula; action: "archive" | "set-default" } | null>(null);
   const mutation = useM4Mutation("formulas");
-  React.useEffect(() => {
-    setPreview(null); setPreviewError(null);
-    if (!editor || !draft.expr.trim()) { setEvaluating(false); return; }
-    let active = true;
-    setEvaluating(true);
-    const timer = window.setTimeout(async () => {
-      try {
-        const rateBp = parsePercentToRateBp(rate);
-        if (rateBp === null) throw new Error("测试提成须为 0–100%，最多两位小数");
-        const amounts = Object.fromEntries(variableFields.map(([key]) => {
-          const amount = moneyInput(variables[key], key === "commuteCents");
-          if (amount === null) throw new Error("测试金额格式无效或超出安全整数范围");
-          return [key, amount];
-        })) as Omit<M4Schemas["FormulaPreviewVariables"], "rateBp">;
-        const result = await m4Api.evaluate({ expr: draft.expr, roundingMode: "ROUND_HALF_UP", variables: { ...amounts, rateBp } });
-        if (active) setPreview(result);
-      } catch (err) { if (active) setPreviewError((err as Error).message); }
-      finally { if (active) setEvaluating(false); }
-    }, 350);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [editor, draft.expr, variables, rate]);
+  const [selected, select] = useState("");
+  const [style, setDisplay] = useState<FormulaStyle>("cn");
+  const [mode, setMode] = useState<Mode>("fast");
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const [editor, setEditor] = useState(false);
+  const [draft, setDraft] = useState(blank);
+  const [action, setAction] = useState<Action | null>(null);
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
+  const inputs = useFormulaInputs();
+  const items = query.data?.items ?? [];
+  const active = items
+    .filter((item) => item.status === "active")
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+  const archived = items.filter((item) => item.status === "archived");
+  const current = items.find((item) => item.id === selected) ?? active[0] ?? archived[0];
+  const compare = current?.status === "archived" ? [...active, current] : active;
+  const expr = editor ? normalize(draft.expr.trim()) : (current?.expr ?? "");
+  const trials = useTrials(expr, inputs.variables, mode === "compare" ? compare : []);
+
+  function leave(next: () => void) {
+    if (mutation.locked) return;
+    if (
+      editor &&
+      (draft.name !== draft.firstName ||
+        draft.expr !== draft.initial ||
+        draft.reason ||
+        draft.setAsDefault ||
+        draft.note !== (items.find((f) => f.id === draft.parentFormulaId)?.note ?? ""))
+    ) {
+      setDiscard(() => next);
+    } else next();
+  }
+  function choose(id: string) {
+    leave(() => {
+      select(id);
+      setEditor(false);
+      if (archived.some((item) => item.id === id)) setArchivedOpen(true);
+    });
+  }
   function open(formula?: Formula) {
-    if (mutation.locked) return;
-    mutation.clear(); setDraft(formula ? { ...blank, name: `${formula.name} 副本`, expr: formula.expr, note: formula.note, parentFormulaId: formula.id } : { ...blank });
-    setVariables({ ...defaultVariables }); setRate("70"); setEditor(true);
+    leave(() => {
+      mutation.clear();
+      const name = formula ? displayName(formula).slice(0, 75) + " 副本" : "";
+      const original = formula?.expr ?? BASE;
+      const converted = translate(original, style);
+      const initial = converted.length <= 1000 ? converted : original;
+      setDraft({
+        ...blank,
+        name,
+        firstName: name,
+        expr: initial,
+        initial,
+        note: formula?.note ?? "",
+        parentFormulaId: formula?.id ?? null,
+      });
+      setEditor(true);
+    });
   }
-  function save() {
-    if (mutation.locked) return;
-    try {
-      if (!draft.name.trim()) throw new Error("请填写公式名称");
-      if (!draft.expr.trim()) throw new Error("请填写公式表达式");
-      const body = { ...draft, name: draft.name.trim(), reason: requireReason(draft.reason) };
-      void mutation.run(id => m4Api.createFormula(body, id), "新公式版本已创建", () => setEditor(false));
-    } catch (err) { mutation.setError((err as Error).message); }
+  function setStyle(next: FormulaStyle) {
+    if (mutation.locked || style === next) return;
+    if (editor) {
+      const expr = translate(draft.expr, next);
+      const initial = translate(draft.initial, next);
+      if (Math.max(expr.length, initial.length) > 1000) {
+        toast.error("转换后表达式超过 1000 个字符，请缩短后再切换");
+        return;
+      }
+      setDraft({ ...draft, expr, initial });
+    }
+    setDisplay(next);
   }
-  function confirmAction(reason = "") {
+  function patch(values: Partial<typeof draft>) {
+    if (!mutation.locked) setDraft((old) => ({ ...old, ...values }));
+  }
+  function requestSave() {
+    if (!editor || mutation.locked || !trials.preview) return;
+    if (!draft.name.trim()) {
+      toast.error("请填写公式名称");
+      document.getElementById("formula-name")?.focus();
+      return;
+    }
+    setAction({ action: "save" });
+  }
+  function closeAction() {
+    if (mutation.locked) return;
+    setAction(null);
+    mutation.clear();
+  }
+  function confirmAction(reason: string) {
     if (!action || mutation.locked) return;
     try {
-      const body = { reason: requireReason(reason) };
-      void mutation.run(id => m4Api.formulaAction(action.formula.id, action.action, body, id), action.action === "archive" ? "公式已归档" : "默认公式已切换", () => setAction(null));
-    } catch (err) { mutation.setError((err as Error).message); }
+      const why = requireReason(reason);
+      if (action.action === "save") {
+        if (!editor || !trials.preview || !draft.name.trim() || !expr) return;
+        const body = {
+          name: draft.name.trim(),
+          expr,
+          note: draft.note.trim(),
+          reason: why,
+          parentFormulaId: draft.parentFormulaId,
+          setAsDefault: draft.setAsDefault,
+        };
+        void mutation.run(
+          (id) => m4Api.createFormula(body, id),
+          "新公式版本已创建",
+          (result) => {
+            select(result.formula.id);
+            setEditor(false);
+            setDraft(blank);
+            setAction(null);
+          },
+        );
+      } else {
+        const { formula, action: kind } = action;
+        void mutation.run(
+          (id) => m4Api.formulaAction(formula.id, kind, { reason: why }, id),
+          kind === "archive" ? "公式已归档" : "默认公式已切换",
+          () => {
+            if (kind === "archive") setArchivedOpen(true);
+            setAction(null);
+          },
+        );
+      }
+    } catch (err) {
+      mutation.setError((err as Error).message);
+    }
   }
-  return { query, editor, setEditor, draft, patch: (patch: Partial<typeof draft>) => { if (!mutation.locked) setDraft(old => ({ ...old, ...patch })); }, variables,
-    setVariable: (key: typeof variableFields[number][0], value: string) => setVariables(old => ({ ...old, [key]: value })), rate, setRate, preview, previewError, evaluating, action, setAction, mutation, open, save, confirmAction };
+  return {
+    query,
+    mutation,
+    current,
+    active,
+    archived,
+    compare,
+    archivedOpen,
+    setArchivedOpen,
+    inputs,
+    mode,
+    setMode,
+    style,
+    setStyle,
+    editor,
+    draft,
+    expr,
+    ...trials,
+    choose,
+    open,
+    cancel: () => leave(() => setEditor(false)),
+    patch,
+    requestSave,
+    action,
+    setAction,
+    closeAction,
+    confirmAction,
+    discard,
+    setDiscard,
+  };
 }
+
+export type FormulasData = ReturnType<typeof useEmployerFormulasData>;

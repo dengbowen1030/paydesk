@@ -129,15 +129,15 @@ def test_payment_request_rejects_invalid_money_date_and_long_note(changes):
                               "method": "bank", "reason": "发放", **changes})
 
 
-def test_payroll_adjustments_and_wages_routers_publish_all_sixteen_operations():
+def test_payroll_adjustments_and_wages_routers_publish_all_eighteen_operations():
     app = FastAPI()
     for module in ("payroll", "adjustments", "wages"):
         path = f"app.api.v1.{module}"
         assert importlib.util.find_spec(path) is not None, f"Missing M4 router: {path}"
         app.include_router(importlib.import_module(path).router, prefix="/api/v1")
     schema = app.openapi()
-    assert len(schema["paths"]) == 15
-    assert sum(len(methods) for methods in schema["paths"].values()) == 16
+    assert len(schema["paths"]) == 17
+    assert sum(len(methods) for methods in schema["paths"].values()) == 18
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
             assert operation["security"] == [{"PayDeskSession": []}]

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/api/client";
 import { useConversationData } from "@/features/chat/useConversationData";
@@ -91,19 +91,161 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-async function openComposer() {
-  render(<ConversationPanel />);
+async function openComposer(employer: boolean) {
+  auth.user.role = employer ? "manager" : "employee";
+  render(<ConversationPanel employer={employer} />);
   const input = screen.getByRole("textbox", { name: "消息内容" });
   await waitFor(() => expect(input).toBeEnabled());
   return input;
 }
 
-describe("聊天输入框键盘发送", () => {
+describe("店长群聊", () => {
+  it("按发言角色显示老板标记，查看历史后可回到今天", async () => {
+    auth.user.role = "manager";
+    api.messages.mockImplementation(async (id: string, {date}: {date:string}) => ({
+      ...page(id), date, canSend: date === today,
+      items: [{ ...message(10), senderId:"other", senderRole:"manager" }, { ...message(11), senderId:"employee" }],
+    }));
+    render(<ConversationPanel employer />);
+    expect(await screen.findAllByText("老板")).toHaveLength(1);
+    const input = screen.getByRole("textbox", { name: "消息内容" });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("群聊日期"), { target: { value: "2026-12-05" } });
+    expect(input).toBeDisabled();
+    fireEvent.click(await screen.findByRole("button", {name:"回到今天"}));
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(screen.getByLabelText("群聊日期")).toHaveValue(today);
+    expect(api.send).not.toHaveBeenCalled();
+  });
+});
+
+it("工作台群聊使用图标输入框，切换门店保留草稿，回车只发给当前店", async () => {
+  const { rerender } = render(<ConversationPanel embedded conversationId="shop:s1" />);
+  const input = screen.getByRole("textbox", { name: "消息内容" });
+  await waitFor(() => expect(input).toBeEnabled());
+  expect(screen.queryByRole("complementary", { name: "门店会话" })).not.toBeInTheDocument();
+  expect(input).toHaveAttribute("placeholder", "输入消息…");
+  expect(input).toHaveAttribute("rows", "1");
+  const form = within(input.closest("form")!);
+  expect(form.getAllByRole("button")).toHaveLength(2);
+  for (const name of ["选择图片", "发送"]) {
+    expect(form.getByRole("button", { name })).not.toHaveTextContent(name);
+  }
+  fireEvent.change(input, { target: { value: "交接" } });
+  expect(screen.queryByText("2/2000")).not.toBeInTheDocument();
+  rerender(<ConversationPanel embedded conversationId="general" />);
+  await waitFor(() => expect(input).toBeEnabled());
+  expect(input).toHaveValue("");
+  rerender(<ConversationPanel embedded conversationId="shop:s1" />);
+  await waitFor(() => expect(input).toBeEnabled());
+  expect(input).toHaveValue("交接");
+  expect(fireEvent.keyDown(input, { key: "Enter", shiftKey: true })).toBe(true);
+  expect(api.send).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+  await waitFor(() => expect(input).toHaveValue(""));
+  expect(input).toHaveFocus();
+  expect(api.send).toHaveBeenCalledWith(
+    "shop:s1", today, { text: "交接", fileIds: [] }, expect.any(String),
+  );
+});
+
+it("工作台重新显示群聊时跟随最新消息，阅读历史时保留滚动位置", async () => {
+  let resize!: () => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect = disconnect;
+  });
+  const { unmount } = render(<ConversationPanel embedded conversationId="shop:s1" />);
+  await screen.findByText("消息10");
+  const feed = screen.getByRole("log").parentElement!;
+  let height = 200;
+  Object.defineProperties(feed, {
+    clientHeight: { get: () => height },
+    scrollHeight: { value: 800 },
+  });
+  resize();
+  expect(feed.scrollTop).toBe(800);
+  feed.scrollTop = 60;
+  fireEvent.scroll(feed);
+  height = 0;
+  feed.scrollTop = 0;
+  fireEvent.scroll(feed);
+  resize();
+  height = 200;
+  resize();
+  expect(feed.scrollTop).toBe(60);
+  unmount();
+  expect(disconnect).toHaveBeenCalled();
+});
+
+describe.each([
+  { label: "员工", employer: false },
+  { label: "店长", employer: true },
+])("$label独立群聊输入框", ({ employer }) => {
+  it("保留加图和发送两个图标按钮，点击输入框空白区域后可直接输入", async () => {
+    const input = await openComposer(employer);
+    const form = input.closest("form")!;
+    expect(within(form).getAllByRole("button")).toHaveLength(2);
+    for (const name of ["选择图片", "发送"]) {
+      const button = within(form).getByRole("button", { name });
+      expect(button).toHaveAttribute("aria-label", name);
+      expect(button).not.toHaveTextContent(name);
+    }
+    fireEvent.click(form);
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "交接" } });
+    expect(screen.queryByText("2/2000")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "字".repeat(1999) } });
+    expect(screen.getByText("1999/2000")).toBeVisible();
+  });
+
+  it("加图后可单独移除，回车发送失败时可按原请求重试图文", async () => {
+    const input = await openComposer(employer);
+    const choose = screen.getByRole("button", { name: "选择图片" });
+    const upload = screen.getByLabelText("上传聊天图片");
+    const picker = vi.spyOn(upload, "click");
+    fireEvent.click(choose);
+    expect(picker).toHaveBeenCalledTimes(1);
+    picker.mockRestore();
+
+    api.upload.mockResolvedValueOnce({ fileId: "removed" }).mockResolvedValueOnce({ fileId: "kept" });
+    const files = ["a.png", "b.png"].map((name) => new File(["png"], name, { type: "image/png" }));
+    fireEvent.change(upload, { target: { files } });
+    await screen.findByRole("button", { name: "预览待发送图片 2" });
+    expect(input).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "移除聊天图片 1" }));
+    expect(screen.getByAltText("待发送图片 1")).toHaveAttribute("src", api.fileUrl("kept"));
+
+    api.send.mockRejectedValueOnce(new Error("网络中断"));
+    fireEvent.change(input, { target: { value: "请核对图片" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    const retry = await screen.findByRole("button", { name: "重试发送" });
+    expect(input).toHaveValue("请核对图片");
+    expect(input).toHaveAttribute("readonly");
+    expect(retry).not.toHaveTextContent("重试发送");
+    expect(choose).toBeDisabled();
+    expect(api.send).toHaveBeenCalledWith(
+      "general", today, { text: "请核对图片", fileIds: ["kept"] }, expect.any(String),
+    );
+    fireEvent.click(retry);
+    await waitFor(() => expect(input).toHaveValue(""));
+    expect(api.send).toHaveBeenCalledTimes(2);
+    expect(api.send.mock.calls[1]).toEqual(api.send.mock.calls[0]);
+    expect(screen.queryByAltText("待发送图片 1")).not.toBeInTheDocument();
+    expect(input).toBeEnabled();
+    expect(input).not.toHaveAttribute("readonly");
+    expect(input).toHaveFocus();
+  });
+
   it("Enter和按钮使用同一提交路径，成功后清空草稿", async () => {
-    const input = await openComposer();
+    const input = await openComposer(employer);
+    input.focus();
     fireEvent.change(input, { target: { value: "回车发送" } });
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
     await waitFor(() => expect(input).toHaveValue(""));
@@ -111,15 +253,19 @@ describe("聊天输入框键盘发送", () => {
     expect(api.send.mock.calls[0].slice(0, 3)).toEqual([
       "general", today, { text: "回车发送", fileIds: [] },
     ]);
+    expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: "按钮发送" } });
-    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    const send = screen.getByRole("button", { name: "发送" });
+    send.focus();
+    fireEvent.click(send);
     await waitFor(() => expect(input).toHaveValue(""));
     expect(api.send).toHaveBeenCalledTimes(2);
     expect(api.send.mock.calls[1][2].text).toBe("按钮发送");
+    expect(input).toHaveFocus();
   });
 
   it("Shift+Enter保留原生换行，组合键和长按不发送", async () => {
-    const input = await openComposer();
+    const input = await openComposer(employer);
     fireEvent.change(input, { target: { value: "第一行" } });
     for (const modifier of ["shiftKey", "ctrlKey", "altKey", "metaKey"]) {
       expect(fireEvent.keyDown(input, { key: "Enter", [modifier]: true })).toBe(true);
@@ -134,7 +280,7 @@ describe("聊天输入框键盘发送", () => {
   });
 
   it("中文选字Enter和229兼容事件不误发，结束输入后可正常发送", async () => {
-    const input = await openComposer();
+    const input = await openComposer(employer);
     fireEvent.change(input, { target: { value: "你好" } });
     fireEvent.compositionStart(input);
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(true);
@@ -155,7 +301,7 @@ describe("聊天输入框键盘发送", () => {
   });
 
   it("空白和历史只读日期不能通过回车发送", async () => {
-    const input = await openComposer();
+    const input = await openComposer(employer);
     fireEvent.keyDown(input, { key: "Enter" });
     fireEvent.change(input, { target: { value: "  " } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -172,7 +318,7 @@ describe("聊天输入框键盘发送", () => {
     const send = deferred<{ message: ReturnType<typeof message> }>();
     api.upload.mockReturnValueOnce(upload.promise);
     api.send.mockReturnValueOnce(send.promise);
-    const input = await openComposer();
+    const input = await openComposer(employer);
     fireEvent.change(screen.getByLabelText("上传聊天图片"), {
       target: { files: [new File(["png"], "a.png", { type: "image/png" })] },
     });
@@ -260,6 +406,7 @@ describe("独立聊天会话、草稿与权限", () => {
       fileIds: [],
     });
     act(() => result.current.changeConversation("general"));
+    await waitFor(() => expect(result.current.canSend).toBe(true));
     expect(result.current.draft.files).toEqual(["general-image"]);
   });
 

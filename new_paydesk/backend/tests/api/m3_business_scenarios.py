@@ -1,5 +1,4 @@
 """Business acceptance scenarios, imported by the M3-R2 acceptance suite."""
-from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import json
@@ -8,17 +7,14 @@ from uuid import uuid4
 
 from PIL import Image
 
-from m2_helpers import M2World, assert_error, assert_private
+from m3_helpers import M3World, assert_error, assert_private
 
 
 def _world(client, monkeypatch):
-    world = M2World(client, employees=8)
-    world.date = "2026-12-02"
-    world.clock = [int(datetime.fromisoformat("2026-12-02T07:00:00+08:00").timestamp())]
-    from app.services import m3_common
-    monkeypatch.setattr(m3_common, "now_epoch", lambda: world.clock[0])
     from app.services.public_weeks import week_range
-    world.sql("INSERT INTO schedule_public_weeks VALUES(?,?,?)",(week_range(world.date)[0],world.clock[0],"m0"))
+    world = M3World(client, monkeypatch)
+    world.at("2026-12-02T07:00:00+08:00")
+    world.sql("INSERT INTO schedule_public_weeks VALUES(?,?,?)", (week_range(world.date)[0], world.now, "m0"))
     return world
 
 
@@ -51,21 +47,21 @@ def _save(world, source, target, actor="e0", **overrides):
 
 
 def _checkin(world, shift, shop="A"):
-    response = world.call(shift["employeeId"], "POST", "/handoff/check-in",
-                          {"shiftId": shift["id"], "shopIds": [shop]})
+    world.proof(shift, shop=shop)
+    response = world.checkin(shift, shops=[shop])
     assert response.status_code == 200, response.text
 
 
 def _evict(world, actor="e0"):
     for employee in [f"e{i}" for i in range(1, 6) if f"e{i}" != actor][:4]:
         existing = world.sql("SELECT id FROM schedules WHERE employee_id=? AND date=? AND slot='morning'", (employee, world.date))
-        shift = {"id": existing[0]["id"], "employeeId": employee} if existing else world.schedule(employee)
+        shift = {"id": existing[0]["id"], "employeeId": employee} if existing else world.legacy_schedule(employee)
         _checkin(world, shift)
 
 
 def test_all_six_business_types_support_proxy_attribution_and_integer_cents(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     expected = {"refund": ("退款", "refund"), "transfer": ("转账", "transfer"),
                 "usedDeposit": ("顾客用存款", "commission"), "deposit": ("顾客存款", "deposit"),
                 "cost": ("成本", "cost"), "afterSales": ("售后", "afterSales")}
@@ -87,7 +83,7 @@ def test_all_six_business_types_support_proxy_attribution_and_integer_cents(clie
 
 def test_fifth_distinct_employee_revokes_unrelated_business_image_access(client, monkeypatch):
     world = _world(client, monkeypatch)
-    peer, source, target = world.schedule("e0"), world.schedule("e1"), world.schedule("e2")
+    peer, source, target = world.schedule("e0"), world.legacy_schedule("e1"), world.legacy_schedule("e2")
     _checkin(world, peer)
     entry, _ = _save(world, source, target, "e1")
     path = f"/business-entries/files/{entry['fileIds'][0]}"
@@ -100,11 +96,11 @@ def test_fifth_distinct_employee_revokes_unrelated_business_image_access(client,
 
 def test_evicted_submitter_can_still_read_own_business_and_images(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     _checkin(world, source)
     entry, _ = _save(world, source, target)
     _evict(world)
-    world.clock[0] += 86401
+    world.now += 86401
     response = world.call("e0", "GET", f"/shifts/{source['id']}/business-entries")
     assert response.status_code == 200, response.text
     assert [item["id"] for item in response.json()["items"]] == [entry["id"]]
@@ -114,7 +110,7 @@ def test_evicted_submitter_can_still_read_own_business_and_images(client, monkey
 
 def test_evicted_payroll_target_can_read_proxy_business_but_cannot_edit_it(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e1"), world.schedule("e0")
+    source, target = world.schedule("e1"), world.legacy_schedule("e0")
     _checkin(world, target)
     entry, body = _save(world, source, target, "e1")
     _evict(world)
@@ -129,11 +125,11 @@ def test_evicted_payroll_target_can_read_proxy_business_but_cannot_edit_it(clien
 
 def test_evicted_business_submitter_can_upload_and_edit_until_original_deadline(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     _checkin(world, source)
     entry, body = _save(world, source, target)
     _evict(world)
-    world.clock[0] += 86399
+    world.now += 86399
     upload = _upload(world, source, entry["id"], color="red")
     assert upload.status_code == 201, upload.text
     response = world.call("e0", "PUT", f"/business-entries/{entry['id']}",
@@ -149,13 +145,13 @@ def test_evicted_business_submitter_can_upload_and_edit_until_original_deadline(
 
 def test_window_attribution_freezes_max_work_id_against_same_second_checkins(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     _checkin(world, target)
     entry, body = _save(world, source, target, attributionMode="window", targetEmployeeId="e1")
     frozen = world.sql("SELECT max_work_id FROM business_attribution")[0]["max_work_id"]
     later = world.schedule("e1", date="2026-12-03")
     world.sql("INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)",
-              (later["id"], "A", "e1", world.clock[0]))
+              (later["id"], "A", "e1", world.now))
     picker = world.call("e0", "GET", f"/shifts/{source['id']}/business-targets?shopId=A&date=2026-12-03&entryId={entry['id']}")
     assert picker.status_code == 200, picker.text
     assert [s["id"] for s in picker.json()["windowShifts"] if s["employeeId"] == "e1"] == [target["id"]]
@@ -183,7 +179,7 @@ def test_manual_attribution_selects_past_shift_without_leaking_payroll_fields(cl
 
 def test_business_save_locks_both_shifts_without_fabricating_real_checkins(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     _save(world, source, target)
     assert [r["work_started"] for r in world.sql("SELECT work_started FROM schedules ORDER BY id")] == [1, 1]
     assert world.sql("SELECT * FROM work_entries") == []
@@ -198,7 +194,7 @@ def test_business_save_locks_both_shifts_without_fabricating_real_checkins(clien
 
 def test_confirmed_business_edit_resets_pending_and_records_review_event(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     entry, body = _save(world, source, target)
     world.sql("UPDATE business_entries SET checked_status='confirmed' WHERE id=?", (entry["id"],))
     response = world.call("e0", "PUT", f"/business-entries/{entry['id']}",
@@ -217,7 +213,7 @@ def test_confirmed_business_edit_resets_pending_and_records_review_event(client,
 
 def test_business_unavailable_or_changed_targets_reject_without_partial_write(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     entry_id = uuid4().hex
     upload = _upload(world, source, entry_id)
     assert upload.status_code == 201, upload.text
@@ -231,7 +227,7 @@ def test_business_unavailable_or_changed_targets_reject_without_partial_write(cl
     assert_error(world.call("e0", "PUT", f"/business-entries/{entry_id}", window_body), "BUSINESS_CONFLICT")
     _checkin(world, target)
     later = world.schedule("e1", date="2026-12-03")
-    world.sql("INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)", (later["id"], "A", "e1", world.clock[0]))
+    world.sql("INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)", (later["id"], "A", "e1", world.now))
     baseline_intents = world.sql("SELECT * FROM idempotency_keys")
     assert_error(world.call("e0", "PUT", f"/business-entries/{entry_id}", window_body), "BUSINESS_CONFLICT")
     assert world.sql("SELECT * FROM idempotency_keys") == baseline_intents
@@ -244,7 +240,7 @@ def test_business_request_id_replays_concurrently_and_after_restart_with_live_ac
     from fastapi.testclient import TestClient
     from app.main import create_app
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     entry_id, key = uuid4().hex, uuid4().hex
     upload = _upload(world, source, entry_id)
     assert upload.status_code == 201, upload.text
@@ -265,7 +261,7 @@ def test_business_request_id_replays_concurrently_and_after_restart_with_live_ac
         response = restarted.put(f"/api/v1/business-entries/{entry_id}", json=body,
                                  headers={**world.headers["e0"], "X-Request-Id": key})
         assert response.status_code == 200 and response.json() == responses[0].json()
-    world.clock[0] += 86400
+    world.now += 86400
     assert_error(world.call("e0", "PUT", f"/business-entries/{entry_id}", body, key), "ARTIFACT_EDIT_EXPIRED", 403)
     world.sql("DELETE FROM sessions WHERE user_id='e0'")
     assert_error(world.call("e0", "PUT", f"/business-entries/{entry_id}", body, key), "AUTH_REQUIRED", 401)
@@ -273,7 +269,7 @@ def test_business_request_id_replays_concurrently_and_after_restart_with_live_ac
 
 def test_business_wrong_source_version_context_and_uploader_leave_no_partial_writes(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target, alternative = world.schedule("e0"), world.schedule("e1"), world.schedule("e0", slot="afternoon")
+    source, target, alternative = world.schedule("e0"), world.legacy_schedule("e1"), world.schedule("e0", slot="afternoon")
     entry, body = _save(world, source, target)
     assert_error(world.call("e0", "PUT", f"/business-entries/{entry['id']}",
                             {**body, "sourceShiftId": alternative["id"], "version": 1, "reason": "换源"}), "VALIDATION_ERROR", 422)
@@ -294,7 +290,7 @@ def test_business_wrong_source_version_context_and_uploader_leave_no_partial_wri
 
 def test_business_legacy_history_cannot_leak_sensitive_or_unrelated_shop_fields(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0", shops=["A", "B"]), world.schedule("e1", shops=["A", "C"])
+    source, target = world.schedule("e0", shops=["A", "B"]), world.legacy_schedule("e1", shops=["A", "C"])
     entry, _ = _save(world, source, target)
     snapshot = {"id": entry["id"], "shopId": "A", "amount": 30.25, "files": entry["fileIds"],
                 "source": {**source, "wageDisplay": {"amountCents": 9000}},
@@ -310,7 +306,7 @@ def test_business_legacy_history_cannot_leak_sensitive_or_unrelated_shop_fields(
 
 def test_business_request_id_conflict_precedes_changed_source_target_or_path_validation(client, monkeypatch):
     world = _world(client, monkeypatch)
-    source, target = world.schedule("e0"), world.schedule("e1")
+    source, target = world.schedule("e0"), world.legacy_schedule("e1")
     entry_id, key = uuid4().hex, uuid4().hex
     upload = _upload(world, source, entry_id)
     assert upload.status_code == 201, upload.text

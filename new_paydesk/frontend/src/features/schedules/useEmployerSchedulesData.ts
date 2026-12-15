@@ -1,588 +1,209 @@
-import * as React from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ApiClientError } from "@/api/client";
 import { m1Api } from "@/api/m1";
 import { m2Api } from "@/api/m2";
-import {
-  isManagerSchedulesResponse,
-  isManagerWeekScheduleResponse,
-  type ManagerScheduleItem,
-  type ManagerShop,
-  type ShiftKey,
-  type UserPublic,
-} from "@/api/types";
+import { schedulePublicationApi } from "@/api/m55";
+import { saveScheduleCell } from "@/api/scheduleCells";
+import type { ManagerScheduleItem, ShiftKey } from "@/api/types";
 import { useSubmitIntent } from "@/hooks/useSubmitIntent";
-import {
-  SHIFT_META,
-  addDaysYmd,
-  getBeijingTodayYmd,
-  getWeekMondayYmd,
-  listDateRangeYmd,
-} from "@/lib/format";
+import { useManagerToday } from "@/components/employer/useManagerToday";
+import { SHIFT_META, addDaysYmd, getWeekMondayYmd, listDateRangeYmd } from "@/lib/format";
 
 export type EmployerScheduleViewMode = "daily" | "week";
+export interface ScheduleCell {
+  date: string;
+  slot: ShiftKey;
+  shopId: string;
+  shopName: string;
+  previous?: ManagerScheduleItem;
+  cancel?: boolean;
+}
 
 export function useEmployerSchedulesData() {
-  const queryClient = useQueryClient();
-  const todayYmd = React.useMemo(() => getBeijingTodayYmd(), []);
-
-  const [viewMode, setViewMode] = React.useState<EmployerScheduleViewMode>(
-    () =>
-      typeof window !== "undefined" && window.innerWidth < 768
-        ? "daily"
-        : "week"
+  const [viewMode, setViewMode] = useState<EmployerScheduleViewMode>(() =>
+    typeof window !== "undefined" && window.innerWidth < 768 ? "daily" : "week",
   );
-  const [selectedDate, setSelectedDate] = React.useState<string>(todayYmd);
-  const [shopFilter, setShopFilter] = React.useState<string>("all");
-  const [employeeFilter, setEmployeeFilter] = React.useState<string>("all");
-  const [slotFilter, setSlotFilter] = React.useState<"all" | ShiftKey>("all");
-  const [includeHistorical, setIncludeHistorical] =
-    React.useState<boolean>(true);
-  const [mobileFilterOpen, setMobileFilterOpen] =
-    React.useState<boolean>(false);
-
-  // 新增 / 编辑排班弹窗状态
-  const [editorOpen, setEditorOpen] = React.useState<boolean>(false);
-  const [editingItem, setEditingItem] =
-    React.useState<ManagerScheduleItem | null>(null);
-  const [formDate, setFormDateState] = React.useState<string>(todayYmd);
-  const [formSlot, setFormSlotState] = React.useState<ShiftKey>("morning");
-  const [formEmployeeId, setFormEmployeeIdState] = React.useState<string>("");
-  const [formShopIds, setFormShopIds] = React.useState<string[]>([]);
-  const [formReason, setFormReasonState] = React.useState<string>("");
-  const [formError, setFormError] = React.useState<string | null>(null);
-
-  // 取消排班确认弹窗状态
-  const [cancellingItem, setCancellingItem] =
-    React.useState<ManagerScheduleItem | null>(null);
-
-  // 变更历史抽屉状态
-  const [historyOpen, setHistoryOpen] = React.useState<boolean>(false);
-  const [historyDate, setHistoryDate] = React.useState<string>(todayYmd);
-
-  const saveIntent = useSubmitIntent();
-  const {
-    resetIntent: resetSaveIntent,
-    execute: executeSave,
-    isSubmitting: isSaving,
-  } = saveIntent;
-
-  const cancelIntent = useSubmitIntent();
-  const {
-    resetIntent: resetCancelIntent,
-    execute: executeCancel,
-    isSubmitting: isCancelling,
-  } = cancelIntent;
-
-  const editingId = editingItem?.id ?? null;
-  const editingVersion = editingItem?.version ?? null;
-  const cancellingId = cancellingItem?.id ?? null;
-
-  // 受控表单防坑铁律：仅依赖弹窗开关与业务实体 ID/version + 稳定的 resetIntent
-  React.useEffect(() => {
-    if (!editorOpen) {
-      resetSaveIntent();
-    }
-  }, [editorOpen, editingId, editingVersion, resetSaveIntent]);
-
-  React.useEffect(() => {
-    resetCancelIntent();
-  }, [cancellingId, resetCancelIntent]);
-
-  const mondayYmd = React.useMemo(
-    () => getWeekMondayYmd(selectedDate),
-    [selectedDate]
+  const [params, setParams] = useSearchParams();
+  const dateParam = params.get("date") ?? "";
+  const selected =
+    /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && addDaysYmd(dateParam, 0) === dateParam ? dateParam : "";
+  const setSelectedDate = (date: string) => {
+    const next = new URLSearchParams(params);
+    if (date) next.set("date", date);
+    else next.delete("date");
+    setParams(next, { replace: true });
+  };
+  const [shopIds, setShopIds] = useState<string[]>([]);
+  const [employeeFilter, setEmployeeFilter] = useState("all");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyDate, setHistoryDate] = useState("");
+  const [cell, setCell] = useState<ScheduleCell | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState<{ employeeId: string | null; reason?: string } | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const intent = useSubmitIntent();
+  const client = useQueryClient();
+  const todayYmd = useManagerToday();
+  const selectedDate = selected || todayYmd;
+  const mondayYmd = getWeekMondayYmd(selectedDate);
+  const sundayYmd = addDaysYmd(mondayYmd, 6);
+  const weekDates = useMemo(() => listDateRangeYmd(mondayYmd, sundayYmd, 7), [mondayYmd, sundayYmd]);
+  const shopsQuery = useQuery({ queryKey: ["shops"], queryFn: m1Api.listManagerShops });
+  const usersQuery = useQuery({ queryKey: ["users", "schedules-lookup"], queryFn: () => m1Api.listUsers() });
+  const employees = (usersQuery.data?.items ?? []).filter(
+    (u) => u.role === "employee" && u.status === "approved",
   );
-  const sundayYmd = React.useMemo(() => addDaysYmd(mondayYmd, 6), [mondayYmd]);
-  const weekDates = React.useMemo(
-    () => listDateRangeYmd(mondayYmd, sundayYmd, 7),
-    [mondayYmd, sundayYmd]
-  );
-
-  const shopsQuery = useQuery({
-    queryKey: ["shops"],
-    queryFn: () => m1Api.listManagerShops(),
+  const publication = useQuery({
+    queryKey: ["schedules", "publication", mondayYmd],
+    queryFn: () => schedulePublicationApi.getWeek(mondayYmd),
   });
-
-  const usersQuery = useQuery({
-    queryKey: ["users", "schedules-lookup"],
-    queryFn: () => m1Api.listUsers(),
+  // Keep the entire roster in memory. A filtered-out assignment is not a vacancy.
+  const daily = viewMode === "daily";
+  const roster = useQuery({
+    queryKey: ["schedules", "manager-cells", viewMode, daily ? selectedDate : mondayYmd],
+    queryFn: async () => {
+      const result = daily
+        ? await m2Api.getSchedules({ date: selectedDate })
+        : await m2Api.getWeekSchedules({ date: mondayYmd });
+      if (result.role !== "manager") throw new Error("当前账号无权查看店长排班");
+      return result.items;
+    },
   });
-
-  const dailyQuery = useQuery({
-    queryKey: [
-      "schedules",
-      "employer-daily",
-      {
-        date: selectedDate,
-        shopId: shopFilter === "all" ? null : shopFilter,
-        employeeId: employeeFilter === "all" ? null : employeeFilter,
-        slot: slotFilter === "all" ? null : slotFilter,
-        includeHistorical,
-      },
-    ],
-    queryFn: () =>
-      m2Api.getSchedules({
-        date: selectedDate,
-        shopId: shopFilter === "all" ? undefined : shopFilter,
-        employeeId: employeeFilter === "all" ? undefined : employeeFilter,
-        slot: slotFilter === "all" ? undefined : slotFilter,
-        includeHistorical,
-      }),
-    enabled: viewMode === "daily",
-  });
-
-  const weekQuery = useQuery({
-    queryKey: [
-      "schedules",
-      "employer-week",
-      {
-        date: mondayYmd,
-        shopId: shopFilter === "all" ? null : shopFilter,
-        employeeId: employeeFilter === "all" ? null : employeeFilter,
-      },
-    ],
-    queryFn: () =>
-      m2Api.getWeekSchedules({
-        date: mondayYmd,
-        shopId: shopFilter === "all" ? undefined : shopFilter,
-        employeeId: employeeFilter === "all" ? undefined : employeeFilter,
-      }),
-    enabled: viewMode === "week",
-  });
-
-  const historyQuery = useQuery({
+  const history = useQuery({
     queryKey: ["schedules", "history", historyDate],
     queryFn: () => m2Api.getScheduleHistory({ date: historyDate }),
     enabled: historyOpen && Boolean(historyDate),
   });
-
-  const allShops: ManagerShop[] = React.useMemo(
-    () => shopsQuery.data?.items ?? [],
-    [shopsQuery.data]
+  const bySlot = useMemo(() => {
+    const result = new Map<string, ManagerScheduleItem[]>();
+    for (const item of roster.data ?? []) {
+      const key = item.date + ":" + item.slot;
+      const list = result.get(key) ?? [];
+      list.push(item);
+      result.set(key, list);
+    }
+    return result;
+  }, [roster.data]);
+  const allShops = (shopsQuery.data?.items ?? []).filter(
+    (shop) => shop.status === "active" || roster.data?.some((item) => item.shopIds.includes(shop.id)),
   );
-
-  const activeShops = React.useMemo(
-    () => allShops.filter((s) => s.status === "active"),
-    [allShops]
-  );
-
-  const allUsers: UserPublic[] = React.useMemo(
-    () => usersQuery.data?.items ?? [],
-    [usersQuery.data]
-  );
-
-  const approvedEmployees = React.useMemo(
-    () =>
-      allUsers.filter((u) => u.status === "approved" && u.role === "employee"),
-    [allUsers]
-  );
-
-  const dailyItems: ManagerScheduleItem[] = React.useMemo(() => {
-    if (!dailyQuery.data || !isManagerSchedulesResponse(dailyQuery.data)) {
-      return [];
-    }
-    return [...dailyQuery.data.items]
-      .filter((item) => (includeHistorical ? true : !item.isHistorical))
-      .filter((item) =>
-        slotFilter === "all" ? true : item.slot === slotFilter
-      )
-      .sort((a, b) => {
-        if (a.date !== b.date) return a.date.localeCompare(b.date);
-        const orderDiff =
-          (SHIFT_META[a.slot]?.order ?? 99) - (SHIFT_META[b.slot]?.order ?? 99);
-        if (orderDiff !== 0) return orderDiff;
-        return a.employeeName.localeCompare(b.employeeName, "zh-CN");
-      });
-  }, [dailyQuery.data, includeHistorical, slotFilter]);
-
-  const weekItems: ManagerScheduleItem[] = React.useMemo(() => {
-    if (!weekQuery.data || !isManagerWeekScheduleResponse(weekQuery.data)) {
-      return [];
-    }
-    return [...weekQuery.data.items]
-      .filter((item) => (includeHistorical ? true : !item.isHistorical))
-      .filter((item) =>
-        slotFilter === "all" ? true : item.slot === slotFilter
-      )
-      .sort((a, b) => {
-        if (a.date !== b.date) return a.date.localeCompare(b.date);
-        const orderDiff =
-          (SHIFT_META[a.slot]?.order ?? 99) - (SHIFT_META[b.slot]?.order ?? 99);
-        if (orderDiff !== 0) return orderDiff;
-        return a.employeeName.localeCompare(b.employeeName, "zh-CN");
-      });
-  }, [weekQuery.data, includeHistorical, slotFilter]);
-
-  // 周视图二维查找表: `${date}__${slot}` -> ManagerScheduleItem[]
-  const weekCellMap = React.useMemo(() => {
-    const map = new Map<string, ManagerScheduleItem[]>();
-    for (const item of weekItems) {
-      const key = `${item.date}__${item.slot}`;
-      const list = map.get(key);
-      if (list) {
-        list.push(item);
-      } else {
-        map.set(key, [item]);
-      }
-    }
-    return map;
-  }, [weekItems]);
-
-  const weekItemsByDate = React.useMemo(() => {
-    const map = new Map<string, ManagerScheduleItem[]>();
-    for (const d of weekDates) {
-      map.set(d, []);
-    }
-    for (const item of weekItems) {
-      const arr = map.get(item.date);
-      if (arr) {
-        arr.push(item);
-      } else {
-        map.set(item.date, [item]);
-      }
-    }
-    return map;
-  }, [weekDates, weekItems]);
-
-  // 翻页快捷操作
-  const stepPrev = React.useCallback(() => {
-    setSelectedDate((prev) =>
-      viewMode === "daily" ? addDaysYmd(prev, -1) : addDaysYmd(prev, -7)
+  const visibleShops = allShops.filter((shop) => !shopIds.length || shopIds.includes(shop.id));
+  const loadError = roster.error ?? shopsQuery.error ?? usersQuery.error;
+  const reload = () => Promise.all([roster.refetch(), shopsQuery.refetch(), usersQuery.refetch()]);
+  const openCell = (next: ScheduleCell | null) => {
+    if (intent.isSubmitting || retry) return;
+    intent.resetIntent();
+    setCell(next);
+    setError("");
+    setConflict(false);
+  };
+  const refresh = () =>
+    Promise.all(
+      [
+        "schedules",
+        "grab-plans",
+        "shift-changes",
+        "handoff",
+        "m4",
+        "m5",
+        "audit-logs",
+        "schedule-notifications",
+      ].map((key) => client.invalidateQueries({ queryKey: [key] })),
     );
-  }, [viewMode]);
-
-  const stepNext = React.useCallback(() => {
-    setSelectedDate((prev) =>
-      viewMode === "daily" ? addDaysYmd(prev, 1) : addDaysYmd(prev, 7)
-    );
-  }, [viewMode]);
-
-  const jumpToday = React.useCallback(() => {
-    setSelectedDate(todayYmd);
-  }, [todayYmd]);
-
-  const jumpTomorrow = React.useCallback(() => {
-    setSelectedDate(addDaysYmd(todayYmd, 1));
-  }, [todayYmd]);
-
-  const resetFilters = React.useCallback(() => {
-    setShopFilter("all");
-    setEmployeeFilter("all");
-    setSlotFilter("all");
-    setIncludeHistorical(true);
-  }, []);
-
-  // 打开新建排班弹窗
-  const openCreateDialog = React.useCallback(
-    (preset?: { date?: string; slot?: ShiftKey }) => {
-      setEditingItem(null);
-      setFormDateState(preset?.date ?? selectedDate);
-      setFormSlotState(preset?.slot ?? "morning");
-      setFormEmployeeIdState(approvedEmployees[0]?.id ?? "");
-      setFormShopIds(activeShops[0] ? [activeShops[0].id] : []);
-      setFormReasonState("");
-      setFormError(null);
-      resetSaveIntent();
-      setEditorOpen(true);
-    },
-    [activeShops, approvedEmployees, resetSaveIntent, selectedDate]
-  );
-
-  // 打开编辑排班弹窗
-  const openEditDialog = React.useCallback(
-    (item: ManagerScheduleItem) => {
-      if (item.isHistorical || item.workStarted || item.status !== "active") {
-        return;
-      }
-      setEditingItem(item);
-      setFormDateState(item.date);
-      setFormSlotState(item.slot);
-      setFormEmployeeIdState(item.employeeId);
-      setFormShopIds([...item.shopIds]);
-      setFormReasonState("");
-      setFormError(null);
-      resetSaveIntent();
-      setEditorOpen(true);
-    },
-    [resetSaveIntent]
-  );
-
-  const handleEditorOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
-      if (isSaving) return;
-      setEditorOpen(nextOpen);
-      if (!nextOpen) {
-        setEditingItem(null);
-        setFormError(null);
-        resetSaveIntent();
-      }
-    },
-    [isSaving, resetSaveIntent]
-  );
-
-  const setFormDate = React.useCallback(
-    (val: string) => {
-      setFormDateState(val);
-      if (formError) setFormError(null);
-      resetSaveIntent();
-    },
-    [formError, resetSaveIntent]
-  );
-
-  const setFormSlot = React.useCallback(
-    (val: ShiftKey) => {
-      setFormSlotState(val);
-      if (formError) setFormError(null);
-      resetSaveIntent();
-    },
-    [formError, resetSaveIntent]
-  );
-
-  const setFormEmployeeId = React.useCallback(
-    (val: string) => {
-      setFormEmployeeIdState(val);
-      if (formError) setFormError(null);
-      resetSaveIntent();
-    },
-    [formError, resetSaveIntent]
-  );
-
-  const toggleFormShopId = React.useCallback(
-    (shopId: string) => {
-      setFormShopIds((prev) =>
-        prev.includes(shopId)
-          ? prev.filter((id) => id !== shopId)
-          : [...prev, shopId]
+  const submit = async (employeeId: string | null, reason?: string) => {
+    if (!cell || conflict || intent.isSubmitting) return;
+    const target = retry ?? { employeeId, reason: reason?.trim() };
+    if (!target.employeeId && (!target.reason || target.reason.length > 500)) {
+      setError("请输入 1–500 字取消原因");
+      return;
+    }
+    const { previous, shopId, date, slot, shopName } = cell;
+    const next = employees.find((employee) => employee.id === target.employeeId);
+    setError("");
+    try {
+      const result = await intent.execute((id) =>
+        saveScheduleCell(
+          {
+            shopId,
+            date,
+            slot,
+            employeeId: target.employeeId,
+            ...(target.reason ? { reason: target.reason } : {}),
+            ...(previous ? { previousId: previous.id, previousVersion: previous.version! } : {}),
+          },
+          id,
+        ),
       );
-      if (formError) setFormError(null);
-      resetSaveIntent();
-    },
-    [formError, resetSaveIntent]
-  );
-
-  const setFormReason = React.useCallback(
-    (val: string) => {
-      setFormReasonState(val);
-      if (formError) setFormError(null);
-      resetSaveIntent();
-    },
-    [formError, resetSaveIntent]
-  );
-
-  const handleSaveSchedule = React.useCallback(
-    async (e?: React.FormEvent) => {
-      e?.preventDefault();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(formDate.trim())) {
-        setFormError("请选择有效的排班日期（YYYY-MM-DD）");
-        return;
-      }
-      if (!formEmployeeId) {
-        setFormError("请选择值班员工");
-        return;
-      }
-      if (formShopIds.length === 0) {
-        setFormError("请至少勾选 1 家负责门店");
-        return;
-      }
-      const trimmedReason = formReason.trim();
-      if (!trimmedReason || trimmedReason.length > 500) {
-        setFormError("请填写 1~500 字的操作原因");
-        return;
-      }
-
-      try {
-        if (editingItem) {
-          if (editingItem.version === null) {
-            setFormError("历史投影排班不可修改");
-            return;
-          }
-          await executeSave((reqId) =>
-            m2Api.updateSchedule(
-              editingItem.id,
-              {
-                date: formDate.trim(),
-                slot: formSlot,
-                employeeId: formEmployeeId,
-                shopIds: formShopIds,
-                reason: trimmedReason,
-                version: editingItem.version!,
-              },
-              reqId
-            )
-          );
-          toast.success("排班已更新");
-        } else {
-          await executeSave((reqId) =>
-            m2Api.createSchedule(
-              {
-                date: formDate.trim(),
-                slot: formSlot,
-                employeeId: formEmployeeId,
-                shopIds: formShopIds,
-                reason: trimmedReason,
-              },
-              reqId
-            )
-          );
-          toast.success("新排班已创建");
+      setCell(null);
+      setRetry(null);
+      const names = [previous?.employeeName, next?.name].filter(Boolean);
+      const notice = !result.published
+        ? "未公开，仅保存排班"
+        : result.notified === names.length && result.notified > 0
+          ? "已通知" + names.join("、")
+          : "已发送 " + result.notified + " 条通知";
+      toast.success(
+        target.employeeId ? (previous ? "已更换为" : "已添加") + (next?.name ?? "员工") : "已取消班次",
+        {
+          description: shopName + " · " + date + " " + SHIFT_META[slot].label + "，" + notice,
+        },
+      );
+      await refresh();
+    } catch (caught) {
+      if (caught instanceof Error && caught.message === "SUBMIT_ALREADY_IN_FLIGHT") return;
+      setError(caught instanceof Error ? caught.message : "排班提交失败，请重试");
+      if (caught instanceof ApiClientError && caught.status >= 400 && caught.status < 500) {
+        setRetry(null);
+        intent.resetIntent();
+        if (caught.status === 409) {
+          setConflict(true);
+          await refresh();
         }
-
-        setEditorOpen(false);
-        setEditingItem(null);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["schedules"] }),
-          queryClient.invalidateQueries({ queryKey: ["grab-plans"] }),
-        ]);
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "保存排班失败");
+      } else {
+        setRetry(target);
       }
-    },
-    [
-      editingItem,
-      executeSave,
-      formDate,
-      formEmployeeId,
-      formReason,
-      formShopIds,
-      formSlot,
-      queryClient,
-    ]
-  );
-
-  const handleConfirmCancel = React.useCallback(
-    async (reasonText?: string) => {
-      if (!cancellingItem || cancellingItem.version === null) return;
-      const trimmed = (reasonText ?? "").trim();
-      if (!trimmed) return;
-
-      try {
-        await executeCancel((reqId) =>
-          m2Api.cancelSchedule(
-            cancellingItem.id,
-            {
-              version: cancellingItem.version!,
-              reason: trimmed,
-            },
-            reqId
-          )
-        );
-        toast.success("已取消该排班，关联抢班席位已同步释放");
-        setCancellingItem(null);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["schedules"] }),
-          queryClient.invalidateQueries({ queryKey: ["grab-plans"] }),
-        ]);
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "取消排班失败");
-      }
-    },
-    [cancellingItem, executeCancel, queryClient]
-  );
-
-  const openHistoryDrawer = React.useCallback(
-    (date?: string) => {
-      setHistoryDate(date ?? selectedDate);
-      setHistoryOpen(true);
-    },
-    [selectedDate]
-  );
-
-  // 编辑时可选员工列表（在职员工 + 若当前编辑对象不在其中则兜底保留）
-  const selectableEmployees = React.useMemo(() => {
-    if (!editingItem) return approvedEmployees;
-    const exists = approvedEmployees.some(
-      (u) => u.id === editingItem.employeeId
-    );
-    if (exists) return approvedEmployees;
-    const matched = allUsers.find((u) => u.id === editingItem.employeeId);
-    return matched ? [matched, ...approvedEmployees] : approvedEmployees;
-  }, [allUsers, approvedEmployees, editingItem]);
-
-  // 编辑时可选门店列表（在营门店 + 已勾选的停用门店兜底）
-  const selectableShops = React.useMemo(() => {
-    if (!editingItem) return activeShops;
-    const activeIds = new Set(activeShops.map((s) => s.id));
-    const extras = allShops.filter(
-      (s) => !activeIds.has(s.id) && editingItem.shopIds.includes(s.id)
-    );
-    return [...activeShops, ...extras];
-  }, [activeShops, allShops, editingItem]);
-
+    }
+  };
   return {
     todayYmd,
-    viewMode,
-    setViewMode,
     selectedDate,
     setSelectedDate,
     mondayYmd,
     sundayYmd,
     weekDates,
-    shopFilter,
-    setShopFilter,
+    viewMode,
+    setViewMode,
+    employees,
     employeeFilter,
     setEmployeeFilter,
-    slotFilter,
-    setSlotFilter,
-    includeHistorical,
-    setIncludeHistorical,
-    mobileFilterOpen,
-    setMobileFilterOpen,
-    resetFilters,
-
     allShops,
-    activeShops,
-    allUsers,
-    approvedEmployees,
-    selectableEmployees,
-    selectableShops,
-
-    isLoading:
-      viewMode === "daily" ? dailyQuery.isLoading : weekQuery.isLoading,
-    dailyItems,
-    weekItems,
-    weekCellMap,
-    weekItemsByDate,
-
-    stepPrev,
-    stepNext,
-    jumpToday,
-    jumpTomorrow,
-
-    // 新增 / 编辑表单
-    editorOpen,
-    editingItem,
-    openCreateDialog,
-    openEditDialog,
-    handleEditorOpenChange,
-    formDate,
-    setFormDate,
-    formSlot,
-    setFormSlot,
-    formEmployeeId,
-    setFormEmployeeId,
-    formShopIds,
-    toggleFormShopId,
-    formReason,
-    setFormReason,
-    formError,
-    isSaving,
-    handleSaveSchedule,
-
-    // 取消排班
-    cancellingItem,
-    setCancellingItem,
-    resetCancelIntent,
-    isCancelling,
-    handleConfirmCancel,
-
-    // 变更历史
+    visibleShops,
+    shopIds,
+    setShopIds,
+    publication,
+    daily,
+    bySlot,
+    loadError,
+    reload,
+    isLoading: roster.isLoading || shopsQuery.isLoading || usersQuery.isLoading,
+    cell,
+    openCell,
+    submit,
+    error,
+    retry,
+    conflict,
+    isSaving: intent.isSubmitting,
     historyOpen,
     setHistoryOpen,
     historyDate,
     setHistoryDate,
-    openHistoryDrawer,
-    isLoadingHistory: historyQuery.isLoading,
-    historyItems: historyQuery.data?.items ?? [],
+    history,
+    openHistoryDrawer: () => {
+      setHistoryDate(selectedDate);
+      setHistoryOpen(true);
+    },
   };
 }

@@ -151,11 +151,6 @@ body[data-paydesk-theme="employee"],
   gap: 4px 10px;
   margin-top: auto;
 }
-.pd-grab-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
 .pd-grab-submit {
   display: flex;
   flex-wrap: wrap;

@@ -38,6 +38,7 @@ export function ShopCheckinList({
           shopName: shopNames[idx] ?? id,
           checkedIn: false,
           enteredAt: null,
+          checkedOut: false,
         }));
 
   if (normalizedItems.length === 0) {
@@ -67,6 +68,7 @@ export function ShopCheckinList({
             {isCheckedIn ? (
               <span className="tabular-nums font-medium">
                 已打卡 {formatBeijingHHmm(item.enteredAt)}
+                {item.checkedOut && <> · 已下班 {formatBeijingHHmm(item.exitedAt)}</>}
               </span>
             ) : (
               <span>未打卡</span>

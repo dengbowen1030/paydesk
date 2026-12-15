@@ -85,7 +85,7 @@ def test_real_portal_baseline_migrates_accounts_finance_images_and_preserves_sou
     report = portal.migrate_portal_db(source, target)
 
     assert fingerprints(source.parent) == before
-    assert report["applied_versions"] == [2, 3, 4, 5, 6, 7, 8, 9]
+    assert report["applied_versions"] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     assert report["source_sha256"] == before[source.name]
     assert report["requires_relogin"] is True
     assert report["target_table_counts"]["sessions"] == 0
@@ -182,7 +182,7 @@ def test_cli_works_with_explicit_picture_root_and_outputs_a_reviewable_manifest(
     assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
     assert payload["success"] is True
-    assert payload["appliedVersions"] == [2, 3, 4, 5, 6, 7, 8, 9]
+    assert payload["appliedVersions"] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     assert Path(payload["database"]) == target / "paydesk.sqlite3"
     assert payload["fileCount"] == 4
     assert (target / "migration-manifest.json").is_file()

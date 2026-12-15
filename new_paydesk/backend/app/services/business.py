@@ -73,8 +73,16 @@ def _public_history(snapshot):
     return result
 
 
+def rejection(conn, entry_id):
+    rejected = conn.execute("SELECT reason,rejected_at FROM business_rejections WHERE entry_id=?",
+                            (entry_id,)).fetchone()
+    return {"rejectionReason": rejected["reason"], "rejectedAt": epoch_iso(rejected["rejected_at"])} if rejected else {}
+
+
 def entry_item(conn, actor, row):
     result = _base_item(conn, row)
+    if actor["role"] == "manager" or actor["id"] == row["submitter_id"]:
+        result.update(rejection(conn, row["id"]))
     source = m3_common.get_shift(conn, row["source_shift_id"])
     target = m3_common.get_shift(conn, row["target_shift_id"])
     result["canEdit"] = source["status"] == target["status"] == "active" and (
@@ -212,6 +220,11 @@ def authorize_upload(conn, actor, entry_id, source_shift_id, shop_id):
         raise AppError("BUSINESS_CONFLICT", 409, "原班次已取消")
     if shop_id not in json.loads(source["shop_ids_json"]):
         raise AppError("VALIDATION_ERROR", 422, "该店铺不属于原提交班次")
+    if actor["role"] == "employee" and (old is None or old["shop_id"] != shop_id) and conn.execute(
+        "SELECT 1 FROM work_entries WHERE shift_id=? AND shop_id=? AND employee_id=? AND exited_at IS NOT NULL",
+        (source_shift_id, shop_id, actor["id"]),
+    ).fetchone():
+        raise AppError("BUSINESS_CONFLICT", 409, "本店已下班，不能新增本班业务")
     return old, source
 
 
@@ -291,6 +304,10 @@ def save_entry(conn, actor, entry_id, body, context):
     before = _base_item(conn, old) if old else None
     review_before = _review_snapshot(conn, old) if old and old["checked_status"] == "confirmed" else None
     if old:
+        rejected = rejection(conn, entry_id)
+        if rejected:
+            before.update(rejected)
+            conn.execute("DELETE FROM business_rejections WHERE entry_id=?", (entry_id,))
         conn.execute(
             """UPDATE business_entries SET target_shift_id=?,shop_id=?,type=?,amount_cents=?,occurred_at=?,
                files_json=?,note=?,updated_at=?,version=version+1,checked_status='pending' WHERE id=?""",

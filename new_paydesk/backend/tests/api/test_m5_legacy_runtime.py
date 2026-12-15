@@ -71,8 +71,26 @@ def test_original_idempotency_main_views_and_privacy(client, manager):
     assert account["initialPassword"] not in str(audit)
     assert login(client, account["name"], account["initialPassword"]).status_code == 200
     assert client.get(PREFIX + "/imports").status_code == 403
+    assert client.get(PREFIX + "/imports/" + view["batch"]["id"] + "/reconciliation").status_code == 403
     assert client.get(PREFIX + "/manual-shifts").status_code == 403
     assert client.get(PREFIX + "/wages").json()["items"] == []
+
+
+def test_source_linked_adjustment_can_be_voided_once_and_keeps_its_history(client, manager):
+    imported(client)
+    row = client.get(PREFIX + "/adjustments").json()["items"][0]
+    assert row["isHistorical"] and row["legacyLocked"] and row["canModify"]
+    path = "/adjustments/" + row["id"] + "/void"
+    result = write(client, "post", path, json={"version": row["version"], "reason": "撤销重复奖惩"})
+    assert result.status_code == 200, result.text
+    voided = result.json()["adjustment"]
+    assert voided["voided"] and not voided["canModify"]
+    assert voided["history"][0]["reason"] == "撤销重复奖惩"
+    assert client.get(PREFIX + "/adjustments").json()["items"] == []
+    rows = client.get(PREFIX + "/adjustments", params={"includeVoided": True}).json()
+    assert rows["items"] == [voided] and rows["summary"]["netAdjustmentCents"] == 0
+    repeated = write(client, "post", path, json={"version": voided["version"], "reason": "重复作废"})
+    assert repeated.status_code == 409 and repeated.json()["error"]["code"] == "ADJUSTMENT_LOCKED"
 
 
 def test_cross_backup_requires_explicit_revision(client, manager):
@@ -134,6 +152,76 @@ def test_invalid_file_rolls_back_and_reconciliation_not_faked(client, manager):
     assert report.status_code == 200 and report.json()["status"] == "not_run"
 
 
+def test_reconciliation_counts_months_and_groups_only_matching_employee_date_and_slot(client, manager):
+    data = sample()
+    data["shops"].append({"id": "other-shop", "name": "历史二店"})
+    data["employees"].append({"id": "other-emp", "name": "历史同事", "rate": 70, "status": "active"})
+    other = dict(deepcopy(data["shifts"][0]), id="second", shopId="other-shop")
+    other["modules"]["commute"]["end"] = [0]
+    data["shifts"].extend([
+        other,
+        dict(other, id="new-slot", shiftType="下午班"),
+        dict(other, id="new-date", date="2026-05-17"),
+        dict(other, id="new-employee", empId="other-emp"),
+        dict(other, id="other-month", date="2026-04-28", adSpend=0),
+    ])
+    data["daily"].append(dict(data["daily"][0], shopId="other-shop", id="daily2"))
+    data["settings"]["monthFees"]["other-shop"] = {"2026-05": 3, "2026-06": 4}
+    data["expenses"].append(dict(data["expenses"][0], id="expense2", amount=6, nature="income"))
+    view, _ = preview(client, data)
+    path = PREFIX + "/imports/" + view["batch"]["id"] + "/reconciliation"
+    assert client.get(path).json()["months"] == []
+    result = commit(client, view)
+    assert result.status_code == 200, result.text
+    report = client.get(path)
+    assert report.status_code == 200, report.text
+    assert report.json()["status"] == "not_run"
+    assert report.json()["months"] == [
+        dict(month="2026-04", daily=0, shifts=1, schedules=1, crossShopShifts=0,
+             adjustments=0, expenses=0, monthFees=0, negativeWages=0),
+        dict(month="2026-05", daily=2, shifts=5, schedules=4, crossShopShifts=1,
+             adjustments=1, expenses=2, monthFees=2, negativeWages=4),
+        dict(month="2026-06", daily=0, shifts=0, schedules=0, crossShopShifts=0,
+             adjustments=0, expenses=0, monthFees=1, negativeWages=0),
+    ]
+
+
+def test_reconciliation_preserves_oracle_result_and_uses_current_first_batch_rows(client, manager):
+    first, _, _ = imported(client)
+    identifier = first["batch"]["id"]
+    path = PREFIX + "/imports/" + identifier + "/reconciliation"
+    # The independent verifier stores a report without a months field.
+    stored = {"importId": identifier, "status": "failed", "message": "差额待核查", "differenceCount": 1,
+              "details": [{"group": "shifts", "key": "old-shift", "differenceCents": 1}]}
+    db_rows(client, "UPDATE m5_imports SET reconciliation_json=? WHERE id=?", (json.dumps(stored), identifier))
+    report = client.get(path).json()
+    assert {key: report[key] for key in stored} == stored
+    assert report["months"][0]["negativeWages"] == 0
+    revised = sample()
+    revised["shifts"][0]["modules"]["commute"]["end"] = [0]
+    revised["daily"].append(dict(revised["daily"][0], id="fresh", date="2026-05-17"))
+    view, _ = preview(client, revised)
+    resolution = [{"key": row["key"], "action": "revise", "version": row["currentVersion"]}
+                  for row in view["conflicts"] if row["type"] == "revision"]
+    result = commit(client, view, conflicts=resolution)
+    assert result.status_code == 200, result.text
+    expense = db_rows(client, "SELECT id, version FROM expenses")[0]
+    void = write(client, "post", "/expenses/" + expense["id"] + "/void",
+                 json={"version": expense["version"], "reason": "原始支出已作废"})
+    assert void.status_code == 200, void.text
+    first_report = client.get(path).json()
+    assert first_report["status"] == "not_run"
+    assert first_report["months"] == [
+        dict(month="2026-05", daily=1, shifts=1, schedules=1, crossShopShifts=0,
+             adjustments=1, expenses=0, monthFees=1, negativeWages=1)
+    ]
+    second_report = client.get(PREFIX + "/imports/" + view["batch"]["id"] + "/reconciliation").json()
+    assert second_report["months"] == [
+        dict(month="2026-05", daily=1, shifts=0, schedules=0, crossShopShifts=0,
+             adjustments=0, expenses=0, monthFees=0, negativeWages=0)
+    ]
+
+
 def test_historical_revision_marks_difference_stale_without_touching_published(client, manager):
     view, raw, result = imported(client)
     employee_id = result["accounts"][0]["userId"]
@@ -156,10 +244,15 @@ def test_historical_revision_marks_difference_stale_without_touching_published(c
     first_diff = confirm_current().json()["statement"]
     assert first_diff["amountCents"] == 7000
     adjustment = client.get(PREFIX + "/adjustments", params={"month": "2026-05"}).json()["items"][0]
+    assert adjustment["isHistorical"] and adjustment["legacyLocked"] and adjustment["canModify"]
+    assert "sourceRecordId" not in adjustment
     change = {key: adjustment[key] for key in ("shopId", "employeeId", "date", "type", "nature", "amountCents", "note", "version")}
     change.update(amountCents=2000, reason="修订历史奖惩")
     revised = write(client, "patch", "/adjustments/" + adjustment["id"], json=change)
     assert revised.status_code == 200, revised.text
+    assert revised.json()["adjustment"]["canModify"] is True
+    event = revised.json()["adjustment"]["history"][0]
+    assert "canModify" not in event["before"] and "canModify" not in event["after"]
     detail = client.get(PREFIX + path).json()
     assert detail["pendingIsStale"]
     assert write(client, "post", f"/wages/statements/{first_diff['id']}/publish", json={"version": first_diff["version"], "reason": "旧差额"}).status_code == 409

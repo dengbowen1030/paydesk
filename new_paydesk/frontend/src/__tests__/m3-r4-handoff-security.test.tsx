@@ -1,7 +1,7 @@
 import * as React from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAllCsrfTokens } from "@/api/client";
 import type { BusinessEntryItem, EmployeeHandoffShiftItem, ProofItem } from "@/api/types";
@@ -20,7 +20,8 @@ const USER = {
 const SHIFT: EmployeeHandoffShiftItem = {
   id: "shift-revoked", date: TODAY, slot: "morning", employeeId: USER.id, employeeName: USER.name,
   shopIds: [SHOP_ID], shopNames: [SHOP_NAME], status: "active", isHistorical: false, version: 1,
-  workStarted: true, shopCheckins: [], startsAt: `${TODAY}T06:00:00+08:00`, endsAt: `${TODAY}T13:00:00+08:00`,
+  workStarted: true, startsAt: `${TODAY}T06:00:00+08:00`, endsAt: `${TODAY}T13:00:00+08:00`,
+  shopCheckins: [{ shopId: SHOP_ID, shopName: SHOP_NAME, checkedIn: true, enteredAt: NOW, checkedOut: false, exitedAt: null }],
   startedShopIds: [SHOP_ID], canStartWork: false,
 };
 const PROOF: ProofItem = {
@@ -113,13 +114,21 @@ describe("M3-R4 员工交接失权清理", () => {
     vi.unstubAllGlobals();
   });
 
-  it("本人记录刷新收到 403 后清除归属材料卡片、图片预览与查询缓存，并保留可重试错误", async () => {
+  async function openExpandedRecords() {
     showRecords = true;
     showWorkbench = false;
     const queryClient = renderWork();
     fireEvent.click(await screen.findByRole("button", { name: "本人记录" }));
     await screen.findByText(PROOF.note);
-    await screen.findByText(BUSINESS.note);
+    const article = screen.getByRole("article", { name: `退款 ${SHOP_NAME} ${BUSINESS.id}` });
+    fireEvent.click(within(article).getByRole("button", { expanded: false }));
+    expect(within(article).getByText(BUSINESS.note)).toBeInTheDocument();
+    expect(within(article).getByRole("img")).toHaveAttribute("src", expect.stringContaining(BUSINESS.fileIds[0]));
+    return { queryClient, article };
+  }
+
+  it("本人记录刷新收到 403 后清除归属材料卡片、图片预览与查询缓存，并保留可重试错误", async () => {
+    const { queryClient, article } = await openExpandedRecords();
     expect(JSON.stringify(queryClient.getQueryData(recordsKey))).toContain(PROOF.mainFileId);
     fireEvent.click(screen.getByRole("button", { name: `放大${SHOP_NAME}上班凭证主图` }));
     expect(screen.getByRole("dialog", { name: `${SHOP_NAME}上班凭证主图` })).toBeInTheDocument();
@@ -127,6 +136,7 @@ describe("M3-R4 员工交接失权清理", () => {
     deniedPath = "/api/v1/handoff/records";
     await act(async () => { await queryClient.invalidateQueries({ queryKey: recordsKey }); });
     expect(await screen.findByText("该门店交接资料当前不可访问")).toBeInTheDocument();
+    expect(article).not.toBeInTheDocument();
     expect(screen.queryByText(PROOF.note)).not.toBeInTheDocument();
     expect(screen.queryByText(BUSINESS.note)).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: `${SHOP_NAME}上班凭证主图` })).not.toBeInTheDocument();
@@ -142,15 +152,12 @@ describe("M3-R4 员工交接失权清理", () => {
   });
 
   it("交接记录刷新发生其他错误时也不回显旧缓存", async () => {
-    showRecords = true;
-    showWorkbench = false;
-    const queryClient = renderWork();
-    fireEvent.click(await screen.findByRole("button", { name: "本人记录" }));
-    await screen.findByText(PROOF.note);
+    const { queryClient, article } = await openExpandedRecords();
     deniedPath = "/api/v1/handoff/records";
     deniedStatus = 500;
     await act(async () => { await queryClient.invalidateQueries({ queryKey: recordsKey }); });
     expect(await screen.findByText("该门店交接资料当前不可访问")).toBeInTheDocument();
+    expect(article).not.toBeInTheDocument();
     expect(screen.queryByText(PROOF.note)).not.toBeInTheDocument();
     expect(screen.queryByText(BUSINESS.note)).not.toBeInTheDocument();
   });
@@ -160,9 +167,11 @@ describe("M3-R4 员工交接失权清理", () => {
     const queryClient = renderWork();
     if (kind === "proofs") {
       fireEvent.click(await screen.findByRole("button", { name: /^上班凭证/ }));
-      await waitFor(() => expect(screen.getByLabelText(`${SHOP_NAME}凭证备注`)).toHaveValue(PROOF.note));
-      expect(screen.getByLabelText(`${SHOP_NAME}凭证备注`)).toBeDisabled();
-      fireEvent.click(screen.getByRole("button", { name: `放大${SHOP_NAME}主图` }));
+      const openImage = await screen.findByRole("button", { name: `放大${SHOP_NAME}主图` });
+      expect(screen.getByAltText(`${SHOP_NAME}主图`)).toHaveAttribute("src", expect.stringContaining(PROOF.mainFileId));
+      expect(screen.queryByRole("button", { name: "保存凭证" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: `移除${SHOP_NAME}主图` })).not.toBeInTheDocument();
+      fireEvent.click(openImage);
     } else {
       fireEvent.click(await screen.findByRole("button", { name: `查看退款记录 ${BUSINESS.id}` }));
       const detail = screen.getByRole("dialog", { name: "业务记录详情" });

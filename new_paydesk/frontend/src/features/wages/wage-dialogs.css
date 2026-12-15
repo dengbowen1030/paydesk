@@ -1,0 +1,182 @@
+.pd-wage-modal[role] {
+  --wd-pad: 22px;
+  display: flex;
+  flex-direction: column;
+  width: min(530px, calc(100vw - 22px));
+  max-width: none;
+  max-height: 92dvh;
+  padding: 0;
+  gap: 0;
+  border: none;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 16px 90px #17033333;
+  font:
+    14px/1.5 "Noto Sans SC",
+    sans-serif;
+  color: var(--pd-body);
+  overflow-wrap: anywhere;
+}
+.pd-wage-modal :is(header, footer, .wd-line) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.pd-wage-modal :is(header, footer) {
+  padding: 16px var(--wd-pad);
+  flex: none;
+}
+.pd-wage-modal header {
+  padding-bottom: 12px;
+}
+.pd-wage-modal h2 {
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--pd-ink);
+}
+.pd-wage-modal header button {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--pd-muted);
+  width: 32px;
+  height: 32px;
+}
+.pd-wage-modal .wd-modal-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--wd-pad) 21px;
+}
+.pd-wage-modal .wd-modal-body > p {
+  margin-block: 14px;
+  line-height: 1.75;
+  color: var(--pd-body);
+}
+.pd-wage-modal .wd-preview {
+  border-radius: 9px;
+  padding: 12px 14px;
+  background: #f8f5fc;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.pd-wage-modal .wd-preview :is(strong, b) {
+  font:
+    700 15px/1.6 Manrope,
+    "Noto Sans SC",
+    sans-serif;
+  color: var(--pd-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pd-wage-modal .wd-preview strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.pd-wage-modal .wd-preview details {
+  border-top: 1px solid var(--pd-border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.pd-wage-modal summary {
+  cursor: pointer;
+  color: #7022d4;
+}
+.pd-wage-modal .wd-fields {
+  display: grid;
+  gap: 14px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+.pd-wage-modal .wd-wide {
+  grid-column: 1 / -1;
+}
+.pd-wage-modal label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.pd-wage-modal :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--pd-border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--pd-ink);
+  background: white;
+  resize: vertical;
+}
+.pd-wage-modal small {
+  font-size: 12px;
+  color: var(--pd-muted);
+}
+.pd-wage-modal .wd-modal-body > div:last-child:not(:empty) {
+  margin-top: 12px;
+}
+.pd-wage-modal .wd-changed {
+  color: var(--pd-danger);
+}
+.pd-wage-modal footer {
+  justify-content: flex-end;
+  border-top: 1px solid #efeaf4;
+}
+.pd-wage-modal :is(footer, .wd-changed) button {
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--pd-border);
+  border-radius: 8px;
+  font-weight: 500;
+  color: var(--pd-ink);
+}
+.pd-wage-modal .wd-changed button {
+  margin-top: 8px;
+}
+.pd-wage-modal :is(header, footer, .wd-changed) button:hover:enabled {
+  color: #7022d4;
+  background: var(--pd-tint);
+}
+.pd-wage-modal footer button[data-confirm-action] {
+  color: white;
+  background: #7022d4;
+  border-color: transparent;
+}
+.pd-wage-modal footer button[data-confirm-action="destructive"] {
+  background: #b42339;
+}
+.pd-wage-modal footer button[data-confirm-action]:hover:enabled {
+  color: white;
+  background: #5d19bc;
+}
+.pd-wage-modal footer button[data-confirm-action="destructive"]:hover:enabled {
+  background: #9f152e;
+}
+@media (max-width: 760px) {
+  .pd-wage-modal[role] {
+    --wd-pad: 15px;
+  }
+  .pd-wage-modal :is(header, footer) {
+    padding-block: 12px;
+  }
+  .pd-wage-modal :is(header, footer, .wd-changed) button,
+  .pd-wage-modal :is(input, select) {
+    min-height: 44px;
+  }
+  .pd-wage-modal header button {
+    width: 44px;
+  }
+  .pd-wage-modal .wd-fields {
+    gap: 11px 8px;
+  }
+}
+@media (max-width: 380px) {
+  .pd-wage-modal .wd-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

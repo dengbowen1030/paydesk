@@ -40,7 +40,7 @@ class ManagerShopWindowItem(ContractModel):
 
 class EmployeeHandoffShiftItem(EmployeeScheduleItem):
     started_shop_ids: list[Identifier] = Field(description="只读取 work_entries 的真实打卡店铺。")
-    can_start_work: bool
+    can_start_work: bool = Field(description="当前在班次时段内，且至少一家未上班的在营门店已提交本班上班凭证。")
 
 
 class ManagerHandoffShiftItem(ManagerScheduleItem):
@@ -75,6 +75,16 @@ class WorkCheckInResponse(ContractModel):
     shift: EmployeeScheduleItem
     checked_in_shop_ids: list[Identifier]
     window_shop_ids: list[Identifier]
+
+
+class WorkCheckOutRequest(ContractModel):
+    shift_id: Identifier
+    shop_ids: ShopIds
+
+
+class WorkCheckOutResponse(ContractModel):
+    shift: EmployeeScheduleItem
+    checked_out_shop_ids: list[Identifier] = Field(description="该班全部已下班门店，按排班顺序排列。")
 
 
 class HandoffShiftBundle(ContractModel):

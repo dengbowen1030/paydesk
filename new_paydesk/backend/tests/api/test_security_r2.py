@@ -21,7 +21,7 @@ def test_lifespan_migrates_nested_path_idempotently(tmp_path):
             with closing(connect_db(path)) as conn:
                 assert [row[0] for row in conn.execute(
                     "SELECT version FROM schema_migrations ORDER BY version"
-                )] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+                )] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
                 assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
 
 

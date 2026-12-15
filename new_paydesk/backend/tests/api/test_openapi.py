@@ -102,14 +102,18 @@ def test_all_m1_m2_m3_m4_m5_operations_and_uniform_error_envelopes_are_published
     expected.update(M4_PATHS)
     expected.update(M5_PATHS)
     expected.update({
+        '/payroll/week': {'get'}, '/payroll/week/confirm': {'post'},
+        '/handoff/check-out': {'post'},
         '/schedules/public-week': {'get'}, '/schedules/week/publish': {'post'},
+        '/schedules/cell': {'post'}, '/schedules/notifications': {'get'},
+        '/schedules/notifications/{notice_id}/read': {'post'},
         '/chat/conversations': {'get'}, '/chat/conversations/{conversationId}/messages': {'get','post'},
         '/chat/conversations/{conversationId}/upload': {'post'},
     })
     assert {path.removeprefix("/api/v1"): set(operations) for path, operations in schema["paths"].items()} == expected
     # M1-M3 retains 55 paths / 63 operations; M4 adds 23 paths / 25 operations.
-    assert len(schema["paths"]) == 108
-    assert sum(len(operations) for operations in schema["paths"].values()) == 124
+    assert len(schema["paths"]) == 114
+    assert sum(len(operations) for operations in schema["paths"].values()) == 130
     for path, operations in schema["paths"].items():
         if path.endswith("/health"):
             continue

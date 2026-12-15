@@ -1,0 +1,335 @@
+.wage-detail {
+  --wd-line: #efeaf4;
+  --wd-accent: #7022d4;
+  --wd-gap: 22px;
+  height: 100dvh;
+  border-radius: 16px 0 0 16px;
+  font:
+    14px/1.55 "Noto Sans SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.wage-detail .wd-header {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  padding: 17px 58px 17px var(--wd-gap);
+  gap: 12px;
+  border-bottom: 1px solid var(--wd-line);
+}
+.wage-detail .wd-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--pd-ink);
+}
+.wd-title span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: #efe4ff;
+  color: #6622c5;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.wage-detail > button[aria-label="关闭抽屉"] {
+  top: 16px;
+  right: 13px;
+  padding: 11px;
+  color: var(--pd-muted);
+}
+.wd-body {
+  padding: 18px var(--wd-gap) var(--wd-gap);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.wd-body small {
+  display: block;
+  font-size: 12px;
+  color: var(--pd-muted);
+  line-height: 1.65;
+}
+.wd-body h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pd-ink);
+  margin: 20px 0 8px;
+}
+.wd-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.wd-between > * {
+  min-width: 0;
+}
+.wd-amount {
+  font:
+    650 14px/1.55 Manrope,
+    "Noto Sans SC",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.wd-between > .wd-amount {
+  text-align: right;
+  flex: none;
+  max-width: 55%;
+}
+.wd-summary {
+  border-radius: 11px;
+  padding: 13px 16px;
+  color: var(--pd-ink);
+  background: #f8f5fc;
+}
+.wd-summary strong {
+  font:
+    800 24px/1.5 Manrope,
+    "Noto Sans SC",
+    sans-serif;
+  letter-spacing: -0.3px;
+}
+.wd-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  border-top: 1px solid #eae2f3;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.wd-totals > :nth-child(2) {
+  text-align: center;
+}
+.wd-totals > :last-child {
+  text-align: right;
+}
+.wd-status {
+  flex: none;
+  color: var(--wd-accent);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #eee4ff;
+}
+.wd-status[data-stage="publish"] {
+  color: #265faf;
+  background: #e7f0ff;
+}
+.wd-status:is([data-stage="pay"], [data-stage="part"]) {
+  color: #a55a08;
+  background: #fff3e0;
+}
+.wd-status:is([data-stage="issue"], [data-stage="refresh"], [data-stage="recover"]) {
+  color: #b42339;
+  background: #ffe6ea;
+}
+.wd-status[data-stage="done"] {
+  color: #177449;
+  background: #e3f6eb;
+}
+.wd-alert:not(:empty) {
+  margin: 10px 0;
+  background: #fff7eb;
+  color: #8e4602;
+  border-radius: 9px;
+  font-size: 13px;
+  padding: 11px 14px;
+}
+.wd-alert p + p {
+  margin-top: 6px;
+}
+.wd-body summary {
+  cursor: pointer;
+  color: var(--pd-muted);
+  font-size: 12px;
+}
+.wd-body summary:hover {
+  color: var(--wd-accent);
+}
+.wd-body summary:focus-visible {
+  outline: 2px solid var(--pd-purple);
+}
+.wd-week > summary {
+  display: grid;
+  grid-template-columns: auto minmax(62px, 1fr) auto 16px;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--pd-body);
+  list-style: none;
+}
+.wd-week > summary .wd-amount {
+  text-align: right;
+}
+.wd-week summary::-webkit-details-marker {
+  display: none;
+}
+.wd-week[open] svg {
+  transform: rotate(180deg);
+}
+.wd-week + .wd-week,
+.wd-adjustment + .wd-adjustment,
+.wd-event + .wd-event {
+  border-top: 1px solid var(--wd-line);
+}
+.wd-shift {
+  padding: 10px 12px;
+  font-size: 12px;
+  background: #faf8fc;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.wd-shift b {
+  font-size: 13px;
+}
+.wd-shift small {
+  display: inline;
+  font-weight: 400;
+}
+.wd-shift > * + * {
+  margin-top: 4px;
+}
+.wd-adjustment {
+  font-size: 13px;
+  padding-block: 9px;
+}
+.wd-statement {
+  font-size: 13px;
+  padding: 12px 14px;
+  border: 1px solid var(--pd-border);
+  border-radius: 10px;
+}
+.wd-statement + .wd-statement {
+  margin-top: 10px;
+}
+.wd-statement > * + * {
+  margin-top: 6px;
+}
+.wd-statement b {
+  font-size: 14px;
+  color: var(--pd-ink);
+}
+.wd-statement summary {
+  padding: 5px 0;
+}
+.wd-payment,
+.wd-event {
+  padding-block: 8px 4px;
+  border-top: 1px dashed var(--pd-border);
+}
+.wd-body [data-void="true"] .wd-amount {
+  color: var(--pd-muted);
+  text-decoration: line-through;
+}
+.wd-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  border-top: 1px solid var(--wd-line);
+  padding: 16px var(--wd-gap) max(16px, env(safe-area-inset-bottom));
+}
+.wd-actions > :first-child {
+  margin-right: auto;
+  width: 36px;
+}
+.wage-detail .wd-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wd-accent);
+  min-height: 34px;
+}
+.wd-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.wd-primary {
+  min-height: 40px;
+  padding-inline: 16px;
+  font-size: 14px;
+  font-weight: 550;
+  background: var(--wd-accent);
+  color: white;
+  border-radius: 8px;
+}
+.wd-primary:hover:not(:disabled) {
+  background: #5d19bc;
+}
+.wage-detail .wd-negative {
+  color: #b42339;
+}
+.wage-detail .wd-warning,
+.wd-totals > :last-child .wd-amount {
+  color: #9b5204;
+}
+.wage-detail .wd-positive,
+.wd-totals > :nth-child(2) .wd-amount {
+  color: #177449;
+}
+@media (max-width: 640px) {
+  .wage-detail {
+    --wd-gap: 15px;
+    border-radius: 0;
+  }
+  .wage-detail .wd-header {
+    padding-block: 12px;
+    padding-right: 52px;
+    gap: 7px;
+  }
+  .wage-detail .wd-title {
+    font-size: 16px;
+  }
+  .wage-detail > button[aria-label="关闭抽屉"] {
+    top: 12px;
+    right: 6px;
+    padding: 14px;
+  }
+  .wage-detail .wd-link,
+  .wd-primary,
+  .wd-statement summary {
+    min-height: 44px;
+  }
+  .wd-statement summary {
+    padding-block: 12px;
+  }
+  .wd-week > summary {
+    gap: 6px;
+  }
+  .wd-actions {
+    padding-top: 12px;
+    gap: 3px 9px;
+  }
+}
+@media (max-width: 380px) {
+  .wd-title span {
+    display: none;
+  }
+  .wd-summary {
+    padding: 11px;
+  }
+  .wd-amount {
+    font-size: 12px;
+  }
+  .wd-primary {
+    padding-inline: 11px;
+  }
+}

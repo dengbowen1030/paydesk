@@ -18,10 +18,10 @@ def editable(conn, actor, shift_id, shop_id, phase):
     row = conn.execute("SELECT * FROM proofs WHERE shift_id=? AND shop_id=? AND phase=?",
                        (shift_id, shop_id, phase)).fetchone()
     can_access_own_artifact(actor, kind="proof", row=row, shift=shift, write=True)
-    if row is None and actor['role'] == 'employee' and not conn.execute(
-        'SELECT 1 FROM work_entries WHERE shift_id=? AND shop_id=? AND employee_id=?',
-        (shift_id,shop_id,actor['id'])).fetchone():
-        raise AppError('PROOF_CONFLICT',409,'请先完成本班本店上班打卡，再上传凭证')
+    if row is None and phase == "end" and not conn.execute(
+        "SELECT 1 FROM work_entries WHERE shift_id=? AND shop_id=? AND employee_id=?",
+        (shift_id, shop_id, actor["id"])).fetchone():
+        raise AppError("PROOF_CONFLICT", 409, "请先完成本班本店上班打卡，再提交下班凭证")
     return shift, row
 
 
@@ -82,14 +82,8 @@ def check_batch_access(conn, actor, body):
     return [editable(conn, actor, body.shift_id, item.shop_id, body.phase) for item in body.items]
 
 
-def _review_document(row):
-    return {"startCents": row["start_cents"],
-            "endCents": row["end_cents"],
-            "proofVersions": json.loads(row["proof_versions_json"]), "status": row["status"],
-            "version": row["version"], "updatedAt": row["updated_at"]}
-
-
 def invalidate_review(conn, actor, shift_id, shop_id, now):
+    from app.services.reviews import review_document
     before = conn.execute("SELECT * FROM review_shops WHERE shift_id=? AND shop_id=?", (shift_id, shop_id)).fetchone()
     if before is None:
         return
@@ -98,7 +92,7 @@ def invalidate_review(conn, actor, shift_id, shop_id, now):
     after = conn.execute("SELECT * FROM review_shops WHERE shift_id=? AND shop_id=?", (shift_id, shop_id)).fetchone()
     conn.execute("INSERT INTO review_events(entity_type,entity_id,actor_id,reason,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)",
                  ("shop", shift_id + "/" + shop_id, actor["id"], "上下班材料变化，需重新核对；保留原填写金额",
-                  json.dumps(_review_document(before), ensure_ascii=False), json.dumps(_review_document(after), ensure_ascii=False), now))
+                  json.dumps(review_document(conn, before), ensure_ascii=False), json.dumps(review_document(conn, after), ensure_ascii=False), now))
 
 
 def save_batch(conn, actor, body, *, ip=None):

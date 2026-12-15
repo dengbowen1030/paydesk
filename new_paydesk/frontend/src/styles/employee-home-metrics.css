@@ -1,0 +1,204 @@
+.pd-employee-overview .hours {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 14px;
+}
+.pd-employee-overview .hours-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #f6f4f8;
+}
+.pd-employee-overview .hours-tabs button {
+  min-width: 33px;
+  height: 26px;
+  padding-inline: 8px;
+  font-size: 14px;
+  color: #675b74;
+  border-radius: 6px;
+}
+.pd-employee-overview .hours-tabs button:hover,
+.pd-employee-overview .hours-tabs button[aria-pressed="true"] {
+  color: var(--link);
+}
+.pd-employee-overview .hours-tabs button[aria-pressed="true"] {
+  background: white;
+  font-weight: 650;
+  box-shadow: 0 1px 4px #31173a18, 0 0 0 1px #3e086509;
+}
+.pd-employee-overview .hours-measure {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+}
+.pd-employee-overview .hours-total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+}
+.pd-employee-overview .hours-total b {
+  font: 750 36px/1.16 Manrope, sans-serif;
+  letter-spacing: -1px;
+  color: var(--ink);
+}
+.pd-employee-overview .hours-chart {
+  display: flex;
+  gap: 4px;
+  height: clamp(62px, 8.2vh, 88px);
+}
+.pd-employee-overview .hours-bar {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 12px;
+  color: #7a6a89;
+  white-space: nowrap;
+}
+.pd-employee-overview .hours-bar span {
+  width: 65%;
+  max-width: 21px;
+  min-height: 3px;
+  background: #d8c0fa;
+  border-radius: 4px 4px 2px 2px;
+  transform-origin: bottom;
+}
+.pd-employee-overview .hours-bar[data-highlight="true"] {
+  color: var(--link);
+  font-weight: 650;
+}
+.pd-employee-overview .hours-bar[data-highlight="true"] span {
+  background: var(--purple);
+}
+.pd-employee-overview .hours-bar[data-highlight="false"] .empty {
+  background: #eae6ee;
+}
+.pd-employee-overview .hours-bar:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.pd-employee-overview .hours-bar:is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 100%;
+  z-index: 3;
+  padding: 4px 9px;
+  color: white;
+  border-radius: 5px;
+  background: var(--ink);
+  font-weight: 500;
+  pointer-events: none;
+}
+.pd-employee-overview .hours-bar:nth-last-child(-n+3)::after {
+  right: 0;
+}
+.pd-employee-overview .hours-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.pd-employee-overview .hours-range button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
+  border-radius: 5px;
+}
+.pd-employee-overview .hours-range .pd-home-hours-date {
+  flex: 0 1 auto;
+  gap: 6px;
+  padding: 2px 6px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 20px;
+  border: 0;
+}
+.pd-employee-overview .hours-range .pd-home-date-value {
+  flex: 0 1 auto;
+}
+.pd-employee-overview .hours-range button:hover {
+  color: var(--link);
+  background: var(--lilac);
+}
+.pd-employee-overview .hours-range .pd-design-icon:first-child {
+  display: none;
+}
+.pd-employee-overview .hours-range :is(svg, .pd-design-icon) {
+  width: 15px;
+  height: 15px;
+}
+.pd-employee-overview .salary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(75px, 9.5vh, 100px);
+}
+.pd-employee-overview .salary-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding-block: 10px;
+}
+.pd-employee-overview .salary-label {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  margin-right: auto;
+}
+.pd-employee-overview .salary-label .badge {
+  font-size: 12px;
+  line-height: 17px;
+}
+.pd-employee-overview .salary-link strong {
+  margin-right: 32px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.35px;
+}
+.pd-employee-overview .salary-link :is(strong, .tabular-nums) {
+  font: 720 clamp(20px, 1.7vw, 26px)/1.24 Manrope, "Noto Sans SC", sans-serif;
+}
+.pd-employee-overview .salary-link:hover strong {
+  color: var(--link);
+}
+.pd-employee-overview .salary .icon {
+  position: absolute;
+  right: calc(var(--pad) + 22px);
+  width: 30px;
+  height: 32px;
+}
+.pd-employee-overview .salary svg {
+  width: 17px;
+  height: 17px;
+}
+.pd-employee-overview .salary-link svg {
+  color: #9b8ba8;
+}
+@media (max-height: 765px) {
+  .pd-employee-overview .hours { padding-bottom: 10px; }
+  .pd-employee-overview .hours .head { min-height: 49px; }
+  .pd-employee-overview .hours-range { margin-top: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pd-employee-overview .hours-bar span {
+    animation: pd-hours-rise 0.48s cubic-bezier(0.2, 0.72, 0.25, 1) both;
+  }
+}
+@keyframes pd-hours-rise {
+  from { transform: scaleY(0); }
+}

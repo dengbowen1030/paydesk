@@ -85,6 +85,7 @@ describe("M1 Round 4 审计枚举快捷筛选与人员本人治理保护", () =>
 
     render(<App />);
 
+    fireEvent.focus(await screen.findByRole("searchbox", { name: "按动作标识精确筛选" }));
     const quickBtn = await screen.findByRole("button", {
       name: /settings\.payroll-defaults/,
     });
@@ -209,7 +210,7 @@ describe("M1 Round 4 审计枚举快捷筛选与人员本人治理保护", () =>
     });
 
     // 打开本人行菜单：应展示「修改本人密码」而非「重置密码」
-    fireEvent.keyDown(selfMenuTrigger, { key: "Enter" });
+    fireEvent.click(selfMenuTrigger);
 
     const selfPwdItem = await screen.findByText("修改本人密码");
     expect(selfPwdItem).toBeInTheDocument();
@@ -220,14 +221,14 @@ describe("M1 Round 4 审计枚举快捷筛选与人员本人治理保护", () =>
     const otherMenuTrigger = screen.getByRole("button", {
       name: "更多操作 李店长",
     });
-    fireEvent.keyDown(otherMenuTrigger, { key: "Enter" });
+    fireEvent.click(otherMenuTrigger);
     expect(await screen.findByText("重置密码")).toBeInTheDocument();
-    fireEvent.keyDown(otherMenuTrigger, { key: "Escape" });
+    fireEvent.keyDown(screen.getByText("重置密码"), { key: "Escape" });
 
     // 测试本人执行「停用账号」：不应触发二次 /users 请求，而是走 refreshBootstrap 切回 /login
     const fetchCountBeforeDisable = usersListFetchCount;
-    const disableButtons = screen.getAllByRole("button", { name: "停用账号" });
-    fireEvent.click(disableButtons[0]);
+    fireEvent.click(selfMenuTrigger);
+    fireEvent.click(await screen.findByRole("button", { name: "停用账号" }));
 
     const confirmBtn = await screen.findByRole("button", {
       name: "确认停用账号",

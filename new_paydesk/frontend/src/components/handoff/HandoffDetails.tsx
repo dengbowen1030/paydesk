@@ -461,10 +461,12 @@ export function ProofReadCard({
   proof,
   onPreview,
   action,
+  compact = false,
 }: {
   proof: ProofItem;
   onPreview: PreviewHandler;
   action?: ReactNode;
+  compact?: boolean;
 }) {
   return (
     <article className="min-w-0 space-y-3 rounded-lg border border-slate-200 bg-white p-3">
@@ -491,21 +493,45 @@ export function ProofReadCard({
           />
         ))}
       </div>
-      <p className="whitespace-pre-wrap break-words text-sm text-slate-600">
-        {proof.note || "无备注"}
-      </p>
-      <p className="text-xs text-slate-500 tabular-nums">
-        v{proof.version} · 首次提交{" "}
-        {formatBeijingDateTime(proof.firstSubmittedAt)}
-      </p>
-      <ArtifactHistory
-        history={proof.history}
-        kind="proof"
-        onPreview={onPreview}
-      />
+      {(!compact || proof.note?.trim()) && (
+        <p className="whitespace-pre-wrap break-words text-sm text-slate-600">
+          {proof.note || "无备注"}
+        </p>
+      )}
+      {!compact && (
+        <>
+          <p className="text-xs text-slate-500 tabular-nums">
+            v{proof.version} · 首次提交{" "}
+            {formatBeijingDateTime(proof.firstSubmittedAt)}
+          </p>
+          <ArtifactHistory
+            history={proof.history}
+            kind="proof"
+            onPreview={onPreview}
+          />
+        </>
+      )}
       {action}
     </article>
   );
+}
+
+export function BusinessRelationBadge({
+  entry,
+  contextShiftId,
+  viewerUserId,
+}: {
+  entry: BusinessEntryItem;
+  contextShiftId: string;
+  viewerUserId?: string;
+}) {
+  const fromThisShift = entry.sourceShiftId === contextShiftId;
+  const label = fromThisShift
+    ? entry.targetShiftId === contextShiftId ? "本班提交" : "本班代录至他班"
+    : viewerUserId && entry.targetShift.employeeId === viewerUserId
+      ? "他班代录归属给我"
+      : "他班代录归属本班";
+  return <Badge variant="slate">{label}</Badge>;
 }
 
 export function BusinessEntryCard({
@@ -538,24 +564,24 @@ export function BusinessEntryCard({
           <span className="break-words text-sm font-medium">
             {entry.shopName}
           </span>
-          <ReviewBadge status={entry.checkedStatus} />
+          {entry.rejectionReason ? <Badge variant="rose">未通过</Badge> : <ReviewBadge status={entry.checkedStatus} />}
         </div>
         <MoneyText
           cents={entry.amountCents}
           className="text-right font-semibold"
         />
       </div>
-      <Badge variant="slate">
-        {entry.sourceShiftId === contextShiftId
-          ? entry.targetShiftId === contextShiftId
-            ? "本班提交"
-            : "本班代录至他班"
-          : !manager &&
-              viewerUserId &&
-              entry.targetShift.employeeId === viewerUserId
-            ? "他班代录归属给我"
-            : "他班代录归属本班"}
-      </Badge>
+      {entry.rejectionReason && (
+        <p className="break-words rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
+          未通过原因：{entry.rejectionReason}
+          {!manager && <span className="block">{onEdit ? "请编辑后重新提交审核。" : "当前不可编辑，请联系店长更正。"}</span>}
+        </p>
+      )}
+      <BusinessRelationBadge
+        entry={entry}
+        contextShiftId={contextShiftId}
+        viewerUserId={manager ? undefined : viewerUserId}
+      />
       <dl className="grid min-w-0 gap-2 text-xs text-slate-600 sm:grid-cols-2">
         <div>
           <dt className="text-slate-400">原提交班次</dt>

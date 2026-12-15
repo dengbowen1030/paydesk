@@ -52,7 +52,7 @@ def valid_past_day(day):
         raise AppError("VALIDATION_ERROR", 422, "实际经营记录不能录入未来日期")
 
 
-def references(conn, shop_id, day, *, kinds=("refund", "transfer")):
+def references(conn, shop_id, day, *, kinds=("refund", "transfer", "cost")):
     # Match the handover's attributed shift day, including overnight shifts.
     result = {kind: 0 for kind in kinds}
     placeholders = ",".join("?" for _ in kinds)
@@ -77,13 +77,18 @@ def daily_item(conn, row, with_history=True):
     stored = json.loads(row["amounts_json"])
     amounts = {public: money(stored.get(key, 0)) for public, key in AMOUNTS.items()}
     ref = references(conn, row["shop_id"], row["date"])
+    linked = not row["is_historical"] and not row["source_record_id"] and bool(conn.execute(
+        "SELECT 1 FROM linked_ledgers WHERE daily_id=?", (row["id"],)).fetchone())
+    if linked:
+        amounts.update({key + "Cents": value for key, value in ref.items()})
     actual = total([amounts["revenueCents"], amounts["transferCents"], -amounts["refundCents"]])
     gross = money(actual - amounts["costCents"])
     result = {
         "id": str(row["id"]), "shopId": row["shop_id"], "shopName": shop_name(conn, row["shop_id"]),
         "date": row["date"], **amounts, "refundManual": bool(row["refund_manual"]),
         "transferManual": bool(row["transfer_manual"]), "referenceRefundCents": ref["refund"],
-        "referenceTransferCents": ref["transfer"], "actualRevenueCents": actual, "grossProfitCents": gross,
+        "referenceTransferCents": ref["transfer"], "referenceCostCents": ref["cost"], "linkedBusiness": linked,
+        "actualRevenueCents": actual, "grossProfitCents": gross,
         "ledgerProfitCents": money(gross - amounts["adSpendCents"]), "note": row["note"],
         "version": row["version"], "voided": bool(row["voided"]), "isHistorical": bool(row["is_historical"]),
         "legacyLocked": bool(row["legacy_locked"]), "sourceRecordId": row["source_record_id"],
@@ -100,8 +105,18 @@ def daily_listing(conn, date_from, date_to, shop_id=None, include_voided=False):
     if shop_id:
         rows = [r for r in rows if r["shop_id"] == shop_id]
     indexed = {(r["shop_id"], r["date"]): r for r in rows}
+    pending_sources = defaultdict(dict)
+    for source in conn.execute("""
+            SELECT b.shop_id,s.date,b.type,b.amount_cents FROM business_entries b
+            JOIN schedules s ON b.target_shift_id=s.id
+            WHERE s.date BETWEEN ? AND ? AND s.status='active' AND b.checked_status='confirmed'
+            AND b.type IN ('refund','transfer','cost') AND (? IS NULL OR b.shop_id=?)""",
+            (date_from,date_to,shop_id,shop_id)):
+        group = pending_sources[(source["shop_id"],source["date"])]
+        field = "reference" + source["type"].title() + "Cents"
+        group[field] = money(group.get(field, 0) + source["amount_cents"])
     missing = [
-        {"shopId": shop["id"], "shopName": shop["name"], "date": day,
+        {"shopId": shop["id"], "shopName": shop["name"], "date": day, **pending_sources.get((shop["id"], day), {}),
          "state": "voided" if indexed.get((shop["id"], day)) else "not_recorded"}
         for shop in shops for day in days
         if (shop["id"], day) not in indexed or indexed[(shop["id"], day)]["voided"]
@@ -160,6 +175,13 @@ def save_daily(conn, actor, body, identifier=None, action="save"):
             raise AppError("FINANCE_CONFLICT", 409, "同店同日已有流水（包括已作废记录），请编辑或恢复原记录")
         public = body.model_dump(mode="json", by_alias=True)
         amounts = {stored: money(public[key]) for key, stored in AMOUNTS.items()}
+        linked = body.linked_business
+        if linked is None:
+            linked = bool(before and before["linkedBusiness"])
+        if linked:
+            if old and (old["source_record_id"] or old["is_historical"] or old["legacy_locked"]):
+                raise AppError("LEGACY_LOCKED", 409, "历史账目请按原始来源修订")
+            amounts.update(references(conn, body.shop_id, body.date))
         if old:
             previous_amounts = json.loads(old["amounts_json"])
             for legacy_key in ("otherIncome", "otherExpense"):
@@ -170,11 +192,16 @@ def save_daily(conn, actor, body, identifier=None, action="save"):
             source.update({key: yuan_for_legacy(public[name]) for name, key in SOURCE_AMOUNTS.items()})
             source.update(date=body.date, note=body.note, refundManual=body.refund_manual, transferManual=body.transfer_manual)
             revise_source(conn, actor, old, source, body.reason, shop_id=body.shop_id)
-        values = (body.shop_id, body.date, dumps(amounts), body.note, int(body.refund_manual), int(body.transfer_manual), now)
+        values = (body.shop_id, body.date, dumps(amounts), body.note, int(body.refund_manual and not linked),
+                  int(body.transfer_manual and not linked), now)
         if old:
             conn.execute("UPDATE finance_daily SET shop_id=?,date=?,amounts_json=?,note=?,refund_manual=?,transfer_manual=?,updated_at=?,version=version+1 WHERE id=?", (*values, identifier))
         else:
             identifier = conn.execute("INSERT INTO finance_daily(shop_id,date,amounts_json,note,refund_manual,transfer_manual,updated_at) VALUES(?,?,?,?,?,?,?)", values).lastrowid
+        if linked:
+            conn.execute("INSERT OR IGNORE INTO linked_ledgers(daily_id) VALUES (?)", (identifier,))
+        else:
+            conn.execute("DELETE FROM linked_ledgers WHERE daily_id=?", (identifier,))
     after = daily_item(conn, daily_row(conn, identifier), False)
     event(conn, "finance_events", "daily_id,actor_id,action,reason,before_json,after_json",
           (identifier, actor["id"], action if action != "save" else "update" if old else "create", body.reason, dumps(before) if before else None, dumps(after)))
@@ -311,6 +338,22 @@ def profit_report(conn, year, month=None, shop_id=None):
     shops = selected_shops(conn, shop_id)
     ids = {shop["id"] for shop in shops}
     by_day = {(shop["id"], day): empty_totals() for shop in shops for day in days}
+    # Use the same per-shop frozen amounts as the profit calculation. A shift
+    # shared by two shops counts once when displaying the all-shops headcount.
+    staff, shifts = {}, {}
+    shop_names = {shop["id"]: shop["name"] for shop in shops}
+    handoff = defaultdict(int)
+    names = {r["id"]: r["name"] for r in conn.execute("SELECT id,name FROM users")}
+
+    def bucket(rows, key):
+        return rows.setdefault(key, {"key": key, "label": names.get(key, key), "shopNames": [], "adCents": None,
+            "shifts": 0, "pending": 0, "commissionCents": 0, "bonusCents": 0, "deductionCents": 0})
+
+    def breakdown(rows):
+        for item in rows.values():
+            item["totalCents"] = None if item["pending"] else total([
+                item["commissionCents"], item["bonusCents"], -item["deductionCents"]])
+        return list(rows.values())
     invalid = set()
     warnings = []
     for row in conn.execute("SELECT * FROM finance_daily WHERE date>=? AND date<=? AND voided=0 ORDER BY date,id", (start, end)):
@@ -336,21 +379,39 @@ def profit_report(conn, year, month=None, shop_id=None):
         if not ids.intersection(json.loads(shift["shop_ids_json"])):
             continue
         state = payroll.state(conn, shift, calculate=False)
+        counted, pending = False, False
+        targets = (bucket(staff, shift["employee_id"]), bucket(shifts, shift["slot"]))
         for unit in state["shops"]:
             if unit["shopId"] not in ids:
                 continue
+            for target in targets:
+                if unit["shopName"] not in target["shopNames"]:
+                    target["shopNames"].append(unit["shopName"])
             values = by_day[(unit["shopId"], shift["date"])]
             overlap = conn.execute("SELECT 1 FROM m5_legacy_records WHERE kind='shifts' AND voided=0 AND employee_id=? AND shop_id=? AND date=? AND slot=? LIMIT 1",
                                    (shift["employee_id"], unit["shopId"], shift["date"], shift["slot"])).fetchone()
             if overlap:
+                pending = True
                 invalid.add((unit["shopId"], shift["date"]))
                 warnings.append({"code": "HISTORICAL_LIVE_CONFLICT", "message": "新旧班次重叠，暂保留历史计算金额且不重复扣薪，净利润待处理", "shopId": unit["shopId"], "date": shift["date"], "count": 1})
                 continue
+            counted = True
             if unit["latestSnapshot"]:
-                values["wagesCents"] = money(values["wagesCents"] + unit["latestSnapshot"]["calculation"]["amountCents"])
+                calculation = unit["latestSnapshot"]["calculation"]
+                values["wagesCents"] = money(values["wagesCents"] + calculation["amountCents"])
+                if not (unit["issues"] or unit["stale"]):
+                    for target in targets:
+                        target["commissionCents"] = money(target["commissionCents"] + calculation["amountCents"])
+                        target["adCents"] = money((target["adCents"] or 0) + calculation["adCents"])
+                    for field in ("commuteCents", *payroll.MODULES.values()):
+                        handoff[field] = money(handoff[field] + calculation[field])
             if unit["issues"] or unit["stale"] or not unit["latestSnapshot"]:
+                pending = True
                 invalid.add((unit["shopId"], shift["date"]))
                 warnings.append({"code": "WAGE_NOT_READY", "message": "工资草稿未核对、缺少冻结快照或已失效", "shopId": unit["shopId"], "date": shift["date"], "count": 1})
+        for target in targets:
+            target["shifts"] += int(counted)
+            target["pending"] += int(pending)
     if conn.execute("SELECT 1 FROM m5_legacy_records WHERE kind='shifts' AND voided=0 LIMIT 1").fetchone():
         from app.services.legacy_import import historical_wages_by_shop
         historical = historical_wages_by_shop(conn, start, min(end, today), list(ids))
@@ -366,6 +427,12 @@ def profit_report(conn, year, month=None, shop_id=None):
     for row in conn.execute("SELECT * FROM adjustments WHERE date>=? AND date<=? AND voided=0 ORDER BY date,id", (start, end)):
         key = (row["shop_id"], row["date"])
         if key in by_day:
+            if row["date"] <= today:
+                target = bucket(staff, row["employee_id"])
+                if shop_names[row["shop_id"]] not in target["shopNames"]:
+                    target["shopNames"].append(shop_names[row["shop_id"]])
+                field = "bonusCents" if row["nature"] == "bonus" else "deductionCents"
+                target[field] = money(target[field] + row["amount_cents"])
             by_day[key]["wagesCents"] = money(by_day[key]["wagesCents"] + money(row["amount_cents"]) * (1 if row["nature"] == "bonus" else -1))
     for row in conn.execute("SELECT * FROM expenses WHERE date>=? AND date<=? AND voided=0 ORDER BY date,id", (start, end)):
         key = (row["shop_id"], row["date"])
@@ -421,4 +488,6 @@ def profit_report(conn, year, month=None, shop_id=None):
         if legacy_totals:
             totals["legacyCalculatedNetCents"] = total(legacy_totals.values())
     return {"year": year, "month": month, "shopId": shop_id, "totals": totals,
+            "handoff": dict(handoff) or None,
+            "employees": breakdown(staff), "shifts": breakdown(shifts),
             "periods": periods, "shops": shop_totals, "warnings": warnings}

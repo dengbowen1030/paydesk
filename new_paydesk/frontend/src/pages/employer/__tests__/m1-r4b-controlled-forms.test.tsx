@@ -169,7 +169,7 @@ describe("M1-R4b 受控表单输入保持与逻辑提交回归测试", () => {
     renderWithProviders("/employer/shops?tab=defaults", <ShopsPage />);
 
     const rateInput = await screen.findByLabelText("全局默认提成比例（%）");
-    const adInputs = screen.getAllByPlaceholderText("如 20 或 0");
+    const adInputs = screen.getAllByLabelText(/班投流费$/);
     expect(adInputs).toHaveLength(4);
 
     // 模拟逐字符输入，验证重渲染后受控值绝不被 useEffect 重置清空
@@ -189,7 +189,7 @@ describe("M1-R4b 受控表单输入保持与逻辑提交回归测试", () => {
     expect(adInputs[2]).toHaveValue("20");
     expect(adInputs[3]).toHaveValue("25");
 
-    fireEvent.click(screen.getByRole("button", { name: "保存全局默认参数" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存全局默认" }));
 
     await waitFor(() => {
       expect(putCall).not.toBeNull();
@@ -310,16 +310,12 @@ describe("M1-R4b 受控表单输入保持与逻辑提交回归测试", () => {
     renderWithProviders("/employer/shops", <ShopsPage />);
 
     const overrideBtn = await screen.findByRole("button", {
-      name: "分店提成与投流覆盖",
+      name: "参数设置",
     });
     fireEvent.click(overrideBtn);
 
-    const rateInput = await screen.findByPlaceholderText(
-      "留空继承全局默认，或输入如 70 / 72.5"
-    );
-    const shiftAdInputs = screen.getAllByPlaceholderText(
-      "留空继承全局，填 0 代表免投流"
-    );
+    const rateInput = await screen.findByLabelText("门店提成比例（%）");
+    const shiftAdInputs = screen.getAllByLabelText(/班投流费$/);
     expect(shiftAdInputs).toHaveLength(4);
 
     // 模拟输入 72.5 与下午班（index 1）0
@@ -336,7 +332,7 @@ describe("M1-R4b 受控表单输入保持与逻辑提交回归测试", () => {
     expect(shiftAdInputs[2]).toHaveValue("");
     expect(shiftAdInputs[3]).toHaveValue("");
 
-    fireEvent.click(screen.getByRole("button", { name: "保存分店覆盖" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存门店设置" }));
 
     await waitFor(() => {
       expect(putSettingsCall).not.toBeNull();
@@ -539,7 +535,7 @@ describe("M1-R4b 受控表单输入保持与逻辑提交回归测试", () => {
     renderWithProviders("/employer/shops", <ShopsPage />);
 
     // 1. 验证 EditShopDialog 受控输入不丢失
-    const editBtn = await screen.findByRole("button", { name: "编辑信息" });
+    const editBtn = await screen.findByRole("button", { name: "编辑" });
     fireEvent.click(editBtn);
 
     const editNameInput = await screen.findByLabelText("店铺名称");
@@ -561,7 +557,7 @@ describe("M1-R4b 受控表单输入保持与逻辑提交回归测试", () => {
     });
 
     // 2. 验证 CreateShopDialog 受控输入不丢失
-    fireEvent.click(screen.getByRole("button", { name: "新增店铺" }));
+    fireEvent.click(screen.getByRole("button", { name: "新建门店" }));
     const createNameInput = await screen.findByLabelText("店铺名称");
     fireEvent.change(createNameInput, { target: { value: "新开三店" } });
     expect(createNameInput).toHaveValue("新开三店");

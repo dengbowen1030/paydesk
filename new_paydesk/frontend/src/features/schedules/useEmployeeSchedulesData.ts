@@ -4,31 +4,19 @@ import { m1Api } from "@/api/m1";
 import { m2Api } from "@/api/m2";
 import { schedulePublicationApi } from "@/api/m55";
 import type { EmployeeScheduleItem, EmployeeShop } from "@/api/types";
-import {
-  SHIFT_META,
-  addDaysYmd,
-  getBeijingTodayYmd,
-  getWeekMondayYmd,
-  listDateRangeYmd,
-} from "@/lib/format";
+import { SHIFT_META, addDaysYmd, getBeijingTodayYmd, getWeekMondayYmd, listDateRangeYmd } from "@/lib/format";
 
-export function useEmployeeSchedulesData() {
+export function useEmployeeSchedulesData(date: string) {
   const todayYmd = React.useMemo(() => getBeijingTodayYmd(), []);
-  const [anchorDate, setAnchorDate] = React.useState<string>(todayYmd);
+  const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && addDaysYmd(date, 0) === date ? date : todayYmd;
   const [shopFilter, setShopFilter] = React.useState<string>("all");
 
   const [historyOpen, setHistoryOpen] = React.useState<boolean>(false);
   const [historyDate, setHistoryDate] = React.useState<string>(todayYmd);
 
-  const mondayYmd = React.useMemo(
-    () => getWeekMondayYmd(anchorDate),
-    [anchorDate],
-  );
+  const mondayYmd = React.useMemo(() => getWeekMondayYmd(selectedDate), [selectedDate]);
   const sundayYmd = React.useMemo(() => addDaysYmd(mondayYmd, 6), [mondayYmd]);
-  const weekDates = React.useMemo(
-    () => listDateRangeYmd(mondayYmd, sundayYmd, 7),
-    [mondayYmd, sundayYmd],
-  );
+  const weekDates = React.useMemo(() => listDateRangeYmd(mondayYmd, sundayYmd, 7), [mondayYmd, sundayYmd]);
 
   const shopsQuery = useQuery({
     queryKey: ["shops"],
@@ -36,12 +24,8 @@ export function useEmployeeSchedulesData() {
   });
 
   const weekQuery = useQuery({
-    queryKey: [
-      "schedules",
-      "employee-week",
-      mondayYmd,
-      shopFilter === "all" ? null : shopFilter,
-    ],
+    queryKey: ["schedules", "employee-week", mondayYmd, shopFilter === "all" ? null : shopFilter],
+    refetchInterval: 15_000,
     queryFn: () =>
       m2Api.getWeekSchedules({
         date: mondayYmd,
@@ -57,58 +41,23 @@ export function useEmployeeSchedulesData() {
 
   const publicWeekQuery = useQuery({
     queryKey: ["schedules", "public-week", mondayYmd, shopFilter],
-    queryFn: () =>
-      schedulePublicationApi.getWeek(
-        mondayYmd,
-        shopFilter === "all" ? undefined : shopFilter,
-      ),
+    queryFn: () => schedulePublicationApi.getWeek(mondayYmd, shopFilter === "all" ? undefined : shopFilter),
     refetchInterval: 15_000,
   });
 
-  const shops: EmployeeShop[] = React.useMemo(
-    () => shopsQuery.data?.items ?? [],
-    [shopsQuery.data],
-  );
+  const shops: EmployeeShop[] = React.useMemo(() => shopsQuery.data?.items ?? [], [shopsQuery.data]);
 
   const weekItems: EmployeeScheduleItem[] = React.useMemo(() => {
     if (!weekQuery.data || weekQuery.data.role !== "employee") {
       return [];
     }
-    return [...weekQuery.data.items].sort((a, b) => {
-      if (a.date !== b.date) return a.date.localeCompare(b.date);
-      return (
-        (SHIFT_META[a.slot]?.order ?? 99) - (SHIFT_META[b.slot]?.order ?? 99)
-      );
-    });
+    return weekQuery.data.items
+      .filter((item) => item.status !== "cancelled")
+      .sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return (SHIFT_META[a.slot]?.order ?? 99) - (SHIFT_META[b.slot]?.order ?? 99);
+      });
   }, [weekQuery.data]);
-
-  const itemsByDate = React.useMemo(() => {
-    const map = new Map<string, EmployeeScheduleItem[]>();
-    for (const d of weekDates) {
-      map.set(d, []);
-    }
-    for (const item of weekItems) {
-      const arr = map.get(item.date);
-      if (arr) {
-        arr.push(item);
-      } else {
-        map.set(item.date, [item]);
-      }
-    }
-    return map;
-  }, [weekDates, weekItems]);
-
-  const goPrevWeek = React.useCallback(() => {
-    setAnchorDate((prev) => addDaysYmd(getWeekMondayYmd(prev), -7));
-  }, []);
-
-  const goThisWeek = React.useCallback(() => {
-    setAnchorDate(todayYmd);
-  }, [todayYmd]);
-
-  const goNextWeek = React.useCallback(() => {
-    setAnchorDate((prev) => addDaysYmd(getWeekMondayYmd(prev), 7));
-  }, []);
 
   const openHistoryDrawer = React.useCallback((date?: string) => {
     if (date) {
@@ -118,16 +67,14 @@ export function useEmployeeSchedulesData() {
   }, []);
 
   return {
-    publicItems: publicWeekQuery.data?.published
-      ? publicWeekQuery.data.items
-      : [],
+    publicItems: !publicWeekQuery.isError && publicWeekQuery.data?.published ? publicWeekQuery.data.items : [],
     published: publicWeekQuery.data?.published ?? false,
     isLoadingPublic: publicWeekQuery.isLoading,
     publicError: publicWeekQuery.error,
     weekError: weekQuery.error,
-    refetch: () =>
-      Promise.all([weekQuery.refetch(), publicWeekQuery.refetch()]),
-    setAnchorDate,
+    shopsError: shopsQuery.error,
+    refetch: () => Promise.all([weekQuery.refetch(), publicWeekQuery.refetch(), shopsQuery.refetch()]),
+    selectedDate,
     todayYmd,
     mondayYmd,
     sundayYmd,
@@ -137,10 +84,6 @@ export function useEmployeeSchedulesData() {
     setShopFilter,
     isLoadingWeek: weekQuery.isLoading,
     weekItems,
-    itemsByDate,
-    goPrevWeek,
-    goThisWeek,
-    goNextWeek,
     historyOpen,
     setHistoryOpen,
     historyDate,

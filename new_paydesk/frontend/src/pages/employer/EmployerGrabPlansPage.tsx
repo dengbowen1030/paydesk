@@ -1,748 +1,532 @@
-import {
-  Ban,
-  Clock,
-  Loader2,
-  Pencil,
-  Plus,
-  Sparkles,
-  Timer,
-  Users,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useMemo, useState } from "react";
+import type { ManagerGrabPlanItem } from "@/api/types";
+import { PageActions } from "@/components/employer/PageActions";
+import { ShopMultiSelect, WeekScheduleGrid } from "@/components/employer/WeekScheduleGrid";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useEmployerGrabPlansData } from "@/features/grab/useEmployerGrabPlansData";
 import {
   SHIFT_META,
   formatBeijingDateTime,
-  formatGrabRoundTime,
-  formatYmdWithWeekday,
+  formatBeijingHHmm,
+  getBeijingTodayYmd,
+  listDateRangeYmd,
+  parseBeijingDateTimeMs,
 } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import "@/styles/employer-ops.css";
 
-const GRAB_EVENT_LABELS: Record<string, string> = {
-  create: "创建计划",
-  update: "修改计划",
-  close: "提前关闭计划",
-  claim: "员工抢班占位",
-};
+type GrabData = ReturnType<typeof useEmployerGrabPlansData>;
+const icons = import.meta.env.BASE_URL + "figma/employer-ops/";
+const actions = { create: "创建计划", update: "修改计划", close: "提前关闭计划", claim: "抢得" };
+const shortDay = (date: string) => Number(date.slice(5, 7)) + "月" + Number(date.slice(8, 10)) + "日";
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function RoundTime({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [date, time] = draft.split("T");
+  const [hour, minute] = time.split(":");
+  return (
+    <div>
+      <span>{label}</span>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          if (next) setDraft(value);
+          setOpen(next);
+        }}
+      >
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" className="pd-grab-time" aria-label={label + " " + value}>
+            {value.replace(/-/g, ".").replace("T", " ")}
+            <img alt="" width="16" src={icons + "clock.svg"} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="pd-grab-clock" aria-label={label}>
+          <div className="pd-ops-between">
+            <strong>{label}</strong>
+            <strong>{time}</strong>
+          </div>
+          <Input
+            aria-label={label + "日期"}
+            type="date"
+            value={date}
+            onChange={(e) => setDraft(e.target.value + "T" + time)}
+          />
+          <div className="flex items-center gap-3">
+            <label>
+              时
+              <select
+                aria-label="时"
+                value={hour}
+                onChange={(e) => setDraft(date + "T" + e.target.value + ":" + minute)}
+              >
+                {Array.from({ length: 24 }, (_, n) => (
+                  <option key={n}>{pad(n)}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              分
+              <select
+                aria-label="分"
+                value={minute}
+                onChange={(e) => setDraft(date + "T" + hour + ":" + e.target.value)}
+              >
+                {Array.from({ length: 60 }, (_, n) => (
+                  <option key={n}>{pad(n)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              取消
+            </Button>
+            <Button
+              type="button"
+              disabled={!date}
+              onClick={() => {
+                onChange(draft);
+                setOpen(false);
+              }}
+            >
+              确定
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function PlanForm({ data }: { data: GrabData }) {
+  const [showGrid, setShowGrid] = useState(false);
+  const { editingPlan, refillPlan, isSavingPlan, cells } = data;
+  return (
+    <Sheet open={data.planDialogOpen} onOpenChange={data.handlePlanDialogOpenChange}>
+      <SheetContent className="pd-grab-drawer">
+        <SheetTitle>{editingPlan ? "编辑计划" : refillPlan ? "补发空班" : "新建计划"}</SheetTitle>
+        <SheetDescription className="sr-only">设置排班门店、日期、抢班时间及每轮名额</SheetDescription>
+        <form onSubmit={data.handleSavePlan}>
+          <fieldset disabled={isSavingPlan}>
+            <h3>计划范围</h3>
+            <label>
+              计划名称
+              <Input maxLength={80} value={data.name} onChange={(event) => data.setName(event.target.value)} />
+            </label>
+            <div className="pd-grab-scope">
+              <div>
+                <span>排班日期</span>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="date"
+                    aria-label="排班开始日期"
+                    min={refillPlan?.startDate}
+                    max={refillPlan?.endDate}
+                    value={data.startDate}
+                    onChange={(e) => data.setStartDate(e.target.value)}
+                  />
+                  –
+                  <Input
+                    type="date"
+                    aria-label="排班结束日期"
+                    min={refillPlan?.startDate}
+                    max={refillPlan?.endDate}
+                    value={data.endDate}
+                    onChange={(e) => data.setEndDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div>
+                <span>参与门店</span>
+                <ShopMultiSelect shops={data.formShops} value={data.batchShopIds} onChange={data.selectShops} />
+              </div>
+            </div>
+            <details open={showGrid} onToggle={(e) => setShowGrid(e.currentTarget.open)}>
+              <summary className="pd-ops-link cursor-pointer">
+                开放班次 · {data.openCount} 个
+                {data.assignedCount > 0 && (
+                  <span className="ml-3">已排班 {data.assignedCount} 个，自动跳过</span>
+                )}
+              </summary>
+              {showGrid && cells.length > 0 && (
+                <div className="pd-grab-capacity mt-2 divide-y divide-[#E7DFED] rounded-lg border border-[#E7DFED] px-3">
+                  {cells.map((c) => {
+                    const key = c.date + c.slot + c.shopId;
+                    const employee = data.assigned.get(key);
+                    return (
+                      <label key={key} className={employee ? "cursor-not-allowed" : "cursor-pointer"}>
+                        <input
+                          type="checkbox"
+                          checked={c.capacity > 0}
+                          disabled={employee !== undefined}
+                          className="shrink-0 accent-[#7C2EE6]"
+                          onChange={(e) => data.updateCellCapacity(c.date, c.slot, c.shopId, e.target.checked)}
+                        />
+                        {c.date} · {SHIFT_META[c.slot].label} · {data.shopNameMap.get(c.shopId) ?? c.shopId}
+                        {employee && <span className="pd-ops-status ml-auto">已排班 · {employee}</span>}
+                        {c.capacity > 1 && <strong>原名额 {c.capacity} 人，请重新选择</strong>}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </details>
+            <p>
+              {refillPlan ? "仅补发原计划中的空班，已有排班不变。" : "已公开的周排班也可发布抢班计划，仅开放空班。"}
+            </p>
+            <div className="pd-ops-between">
+              <h3>三轮时间与额度</h3>
+              <span>北京时间</span>
+            </div>
+            <p>每轮额度分别计算，均为本轮可新增抢到的班次数。</p>
+            {data.rounds.map((round, index) => (
+              <section key={index} className="pd-grab-edit-round">
+                <div className="pd-ops-between">
+                  <strong>第 {index + 1} 轮</strong>
+                  <label>
+                    本轮每人最多
+                    <Input
+                      type="number"
+                      min={0}
+                      max={1000}
+                      required
+                      value={round.quota}
+                      onChange={(e) => data.updateRoundField(index, "quota", e.target.value)}
+                    />
+                    班
+                  </label>
+                </div>
+                <div className="pd-grab-times">
+                  <RoundTime
+                    label="开始时间"
+                    value={round.opens}
+                    onChange={(v) => data.updateRoundField(index, "opens", v)}
+                  />
+                  <RoundTime
+                    label="结束时间"
+                    value={round.closes}
+                    onChange={(v) => data.updateRoundField(index, "closes", v)}
+                  />
+                </div>
+              </section>
+            ))}
+            <label>
+              操作原因
+              <Textarea maxLength={500} value={data.reason} onChange={(e) => data.setReason(e.target.value)} />
+            </label>
+          </fieldset>
+          <footer>
+            {data.scopeError ? (
+              <p role="status">
+                {data.scopeError}
+                {data.rosterFailed && (
+                  <button type="button" className="pd-ops-link ml-2" onClick={() => void data.refreshRoster()}>
+                    重新加载
+                  </button>
+                )}
+              </p>
+            ) : data.formError && <p role="alert">{data.formError}</p>}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSavingPlan}
+              onClick={() => data.handlePlanDialogOpenChange(false)}
+            >
+              取消
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSavingPlan || Boolean(data.scopeError)}
+              aria-label={editingPlan ? "保存计划修改" : "发布抢班计划"}
+            >
+              {isSavingPlan ? "保存中…" : editingPlan ? "保存修改" : "发布计划"}
+            </Button>
+          </footer>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function PlanResults({ plan, data }: { plan: ManagerGrabPlanItem; data: GrabData }) {
+  const [shopIds, setShopIds] = useState<string[]>([]);
+  const [offset, setOffset] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const { shops, cells, events } = useMemo(
+    () => ({
+      shops: Array.from(
+        new Map(plan.cells.map((c) => [c.shopId, { id: c.shopId, name: c.shopName }])).values(),
+      ),
+      cells: new Map(plan.cells.map((c) => [c.date + c.slot + c.shopId, c])),
+      events: [...plan.events].sort((a, b) => b.id - a.id),
+    }),
+    [plan],
+  );
+  const days = listDateRangeYmd(plan.startDate, plan.endDate, 31);
+  const dates = days.slice(offset, offset + 7);
+  const eventDay = events.length ? formatBeijingDateTime(events[0].createdAt).slice(0, 10) : "";
+  const closed = plan.closed || data.selectedPlanMeta?.status.phase === "ended";
+  return (
+    <>
+      <section className="pd-card pd-grab-rounds" aria-label="抢班进度">
+        {plan.rounds.map((round, index) => {
+          const ended = parseBeijingDateTimeMs(round.closes) <= data.nowMs;
+          const active = !closed && !ended && plan.currentRound === index + 1;
+          const waiting = parseBeijingDateTimeMs(round.opens) > data.nowMs;
+          return (
+            <div key={index} data-active={active}>
+              <h3>
+                <b>0{index + 1}</b>第 {index + 1} 轮
+              </h3>
+              <div>
+                <div className="pd-ops-between">
+                  <span>
+                    {shortDay(round.opens)}
+                    {round.opens.slice(0, 10) !== round.closes.slice(0, 10) && " – " + shortDay(round.closes)}
+                  </span>
+                  <span>
+                    {ended
+                      ? "已结束"
+                      : plan.closed
+                        ? "已关闭"
+                        : active
+                          ? "进行中 · " + round.closes.slice(11, 16) + " 截止"
+                          : waiting
+                            ? "待开放"
+                            : "同步中"}
+                  </span>
+                </div>
+                <strong>
+                  {round.opens.slice(11, 16)}—{round.closes.slice(11, 16)}
+                </strong>
+                <div>
+                  每人最多 <b>{round.quota}</b> 班
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+      <section className="pd-panel pd-grab-results">
+        <div className="pd-ops-between mb-2">
+          <div>
+            <h3>抢班结果</h3>
+            <small>
+              {dates[0]?.slice(0, 4)}年{shortDay(dates[0])}–{shortDay(dates[dates.length - 1])}
+            </small>
+          </div>
+          {days.length > 7 && (
+            <div className="pd-toolbar">
+              <button className="pd-ops-link" disabled={!offset} onClick={() => setOffset(offset - 7)}>
+                上周
+              </button>
+              <button
+                className="pd-ops-link"
+                disabled={offset + 7 >= days.length}
+                onClick={() => setOffset(offset + 7)}
+              >
+                下周
+              </button>
+            </div>
+          )}
+          <div className="pd-toolbar">
+            <small className="pd-grab-key">
+              <i />
+              已抢
+              <img alt="" width="16" src={icons + "grab-add.svg"} />
+              {closed ? "未抢" : "待抢"}
+            </small>
+            <ShopMultiSelect shops={shops} value={shopIds} onChange={setShopIds} />
+          </div>
+        </div>
+        <WeekScheduleGrid
+          shops={shops.filter((shop) => !shopIds.length || shopIds.includes(shop.id))}
+          dates={dates}
+          today={getBeijingTodayYmd(data.nowMs)}
+          renderSummary={(id) => {
+            const scoped = plan.cells.filter((c) => c.shopId === id && dates.includes(c.date));
+            const used = scoped.reduce((total, c) => total + c.used, 0);
+            const remaining = scoped.reduce((total, c) => total + (c.shopActive ? c.remaining : 0), 0);
+            return (
+              <small className="ml-auto">
+                已抢 {used} 班 · {closed ? "未抢" : "待抢"} {remaining} 班
+              </small>
+            );
+          }}
+          renderCell={(id, date, slot) => {
+            const cell = cells.get(date + slot + id);
+            if (!cell || !cell.capacity) return "—";
+            if (!cell.assignees.length && !cell.shopActive) return <small>停用</small>;
+            if (!cell.assignees.length && !cell.remaining) return <small>已占用</small>;
+            if (!cell.assignees.length)
+              return (
+                <img
+                  alt={closed ? "未抢" : "待抢"}
+                  width="20"
+                  className="mx-auto"
+                  src={icons + "grab-add.svg"}
+                />
+              );
+            return cell.assignees.map((a) => (
+              <span className="pd-grab-name" key={a.employeeId} title={"第 " + a.roundNumber + " 轮"}>
+                {a.employeeName}
+              </span>
+            ));
+          }}
+        />
+      </section>
+      <section className="pd-panel">
+        <div className="pd-ops-between mb-3">
+          <h3>抢班动态</h3>
+          <small>{eventDay && shortDay(eventDay)}</small>
+        </div>
+        {!events.length && <small>暂无抢班动态</small>}
+        {(expanded ? events : events.slice(0, 3)).map((event, index) => {
+          const day = formatBeijingDateTime(event.createdAt).slice(0, 10);
+          return (
+            <div key={event.id} className="pd-grab-event">
+              <time>
+                {day !== eventDay && shortDay(day) + " "}
+                {formatBeijingHHmm(event.createdAt)}
+              </time>
+              <strong>{event.actorName}</strong>
+              <span>{actions[event.action]}</span>
+              {event.date && shortDay(event.date)}
+              {event.shopIds?.map((id) => (
+                <span key={id}>
+                  <img alt="" width="16" src={icons + "shop.svg"} />
+                  {data.shopNameMap.get(id) ?? id}
+                </span>
+              ))}
+              {event.slot && <b>{SHIFT_META[event.slot].label}</b>}
+              {event.reason && <small>{event.reason}</small>}
+              {!index && <small className="ml-auto">最新</small>}
+            </div>
+          );
+        })}
+        {events.length > 3 && (
+          <button className="pd-ops-link" onClick={() => setExpanded(!expanded)}>
+            {expanded ? "收起" : "查看全部动态"}
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
 
 export function EmployerGrabPlansPage() {
   const data = useEmployerGrabPlansData();
-
+  const [listOpen, setListOpen] = useState(false);
+  const plan = data.selectedPlan;
   return (
-    <div className="space-y-6">
-      {/* 页头 */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">
-            三轮自动抢班管理
-          </h1>
-          <p className="text-sm text-slate-500">
-            配置三轮依次开放的抢班窗口与单轮个人限额，批量生成门店班次名额矩阵并追踪占位名单
-          </p>
-        </div>
-
+    <div className="pd-ops">
+      <PageActions>
+        {plan && (
+          <Select value={plan.id} onValueChange={data.setSelectedPlanId}>
+            <SelectTrigger className="w-[248px] max-w-full" aria-label="选择抢班计划">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {data.plansWithStatus.map((item) => (
+                <SelectItem key={item.plan.id} value={item.plan.id}>
+                  {item.plan.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        <button className="pd-ops-link ml-auto" disabled={!plan} onClick={() => setListOpen(true)}>
+          查看全部计划
+        </button>
+        {data.canRefill ? (
+          <Button variant="outline" onClick={data.openRefillPlanDialog}>
+            补发空班
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            disabled={!plan || plan.closed || data.selectedPlanMeta?.status.phase === "ended"}
+            onClick={() => data.setClosingPlan(plan)}
+          >
+            提前关闭计划
+          </Button>
+        )}
         <Button
-          type="button"
-          variant="default"
-          size="touch"
-          className="sm:h-9 sm:min-h-0"
+          aria-label="新建抢班计划"
+          disabled={data.isLoading || !data.activeShops.length}
           onClick={data.openCreatePlanDialog}
         >
-          <Plus className="h-4 w-4" />
-          新建抢班计划
+          新建计划
         </Button>
-      </div>
-
+      </PageActions>
       {data.isLoading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-32 w-full rounded-lg" />
-          <Skeleton className="h-64 w-full rounded-lg" />
+        <div role="status">正在加载抢班计划…</div>
+      ) : data.error ? (
+        <div className="pd-panel" role="alert">
+          {data.error.message}{" "}
+          <button className="pd-ops-link" onClick={data.refetch}>
+            重试
+          </button>
         </div>
-      ) : data.plansWithStatus.length === 0 ? (
-        <EmptyState
-          icon={<Timer className="h-5 w-5" />}
-          title="尚未创建三轮抢班计划"
-          description="点击右上角「新建抢班计划」即可按门店与日期范围一键生成三轮抢班名额矩阵。"
-          action={
-            <Button size="touch" onClick={data.openCreatePlanDialog}>
-              <Plus className="h-4 w-4" />
-              新建抢班计划
-            </Button>
-          }
-        />
+      ) : plan ? (
+        <PlanResults key={plan.id + ":" + plan.startDate + ":" + plan.endDate} plan={plan} data={data} />
       ) : (
-        <>
-          {/* 计划卡片选择列表 */}
-          <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-            {data.plansWithStatus.map(
-              ({ plan, status, totalCapacity, totalUsed }) => {
-                const isSelected = data.selectedPlan?.id === plan.id;
-                return (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    onClick={() => data.setSelectedPlanId(plan.id)}
-                    className={cn(
-                      "flex flex-col justify-between rounded-lg border bg-white p-4 text-left shadow-sm transition-colors",
-                      isSelected
-                        ? "border-slate-900 ring-1 ring-slate-900"
-                        : "border-slate-200 hover:border-slate-300"
-                    )}
-                  >
-                    <div className="space-y-2 w-full">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-slate-900">
-                          {plan.name}
-                        </span>
-                        <Badge variant={status.badgeVariant} className="shrink-0">
-                          {status.managerBadgeLabel}
-                        </Badge>
-                      </div>
-                      <div className="text-xs text-slate-500 tabular-nums">
-                        排班范围：{plan.startDate} ~ {plan.endDate} · v
-                        {plan.version}
-                      </div>
-                      {status.countdownText && (
-                        <div className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700 tabular-nums">
-                          <Clock className="h-3 w-3 text-slate-500" />
-                          <span>{status.countdownLabel}：</span>
-                          <span className="font-mono font-semibold">
-                            {status.countdownText}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs w-full tabular-nums">
-                      <span className="text-slate-500">已抢 / 开放总席位</span>
-                      <span className="font-semibold text-slate-900">
-                        {totalUsed} / {totalCapacity}
-                      </span>
-                    </div>
-                  </button>
-                );
-              }
-            )}
-          </div>
-
-          {/* 选中计划详情 */}
-          {data.selectedPlan && data.selectedPlanMeta && (
-            <div className="space-y-5">
-              <Card>
-                <CardHeader className="border-b border-slate-100 pb-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-lg">
-                          {data.selectedPlan.name}
-                        </CardTitle>
-                        <Badge
-                          variant={data.selectedPlanMeta.status.badgeVariant}
-                        >
-                          {data.selectedPlanMeta.status.managerBadgeLabel}
-                        </Badge>
-                        <span className="font-mono text-xs text-slate-500 tabular-nums">
-                          v{data.selectedPlan.version}
-                        </span>
-                      </div>
-                      <CardDescription className="tabular-nums">
-                        排班覆盖日期：{data.selectedPlan.startDate} ~{" "}
-                        {data.selectedPlan.endDate} · 已抢席位{" "}
-                        {data.selectedPlanMeta.totalUsed} / 总名额{" "}
-                        {data.selectedPlanMeta.totalCapacity}
-                      </CardDescription>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {data.selectedPlanMeta.canEdit ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="touch"
-                          className="sm:h-9 sm:min-h-0"
-                          onClick={() =>
-                            data.openEditPlanDialog(data.selectedPlan!)
-                          }
-                        >
-                          <Pencil className="h-4 w-4" />
-                          编辑计划
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-slate-400">
-                          {data.selectedPlan.closed
-                            ? "计划已提前关闭"
-                            : "已进入开抢周期，锁定不可编辑"}
-                        </span>
-                      )}
-
-                      {!data.selectedPlan.closed && (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="touch"
-                          className="sm:h-9 sm:min-h-0"
-                          onClick={() =>
-                            data.setClosingPlan(data.selectedPlan!)
-                          }
-                        >
-                          <Ban className="h-4 w-4" />
-                          提前关闭计划
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="pt-4 space-y-5">
-                  {/* 三轮时间窗口与每轮限额 */}
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {data.selectedPlan.rounds.map((r, idx) => {
-                      const rNum = idx + 1;
-                      const isCurrent =
-                        !data.selectedPlan!.closed &&
-                        data.selectedPlan!.currentRound === rNum;
-                      return (
-                        <div
-                          key={rNum}
-                          className={cn(
-                            "rounded-lg border p-3.5 space-y-1.5",
-                            isCurrent
-                              ? "border-emerald-300 bg-emerald-50/40"
-                              : "border-slate-200 bg-slate-50/60"
-                          )}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-900 tabular-nums">
-                              第 {rNum} 轮开放窗口
-                            </span>
-                            <Badge
-                              variant={isCurrent ? "emerald" : "secondary"}
-                              className="tabular-nums"
-                            >
-                              每人限额 {r.quota}
-                            </Badge>
-                          </div>
-                          <div className="font-mono text-xs text-slate-600 tabular-nums">
-                            开启：{formatGrabRoundTime(r.opens)}
-                          </div>
-                          <div className="font-mono text-xs text-slate-600 tabular-nums">
-                            截止：{formatGrabRoundTime(r.closes)}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* 名额矩阵与占位员工详情 */}
-                  <div className="space-y-2.5">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                      <Users className="h-4 w-4 text-slate-600" />
-                      门店班次名额与已抢员工名单
-                    </div>
-
-                    {/* 手机端自适应卡片 (< 768px) */}
-                    <div className="space-y-3 md:hidden">
-                      {data.selectedPlanGroups.map((group) => (
-                        <div
-                          key={group.key}
-                          className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 space-y-2"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-900 tabular-nums">
-                              {formatYmdWithWeekday(group.date)}
-                            </span>
-                            <Badge variant="default">
-                              {SHIFT_META[group.slot].label}
-                            </Badge>
-                          </div>
-                          <div className="space-y-2">
-                            {group.cells.map((cell) => (
-                              <div
-                                key={cell.shopId}
-                                className="rounded-md border border-slate-200 bg-white p-2.5 space-y-1.5 text-xs"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-medium text-slate-900">
-                                    {cell.shopName}
-                                  </span>
-                                  <span className="font-mono tabular-nums text-slate-700">
-                                    已占 {cell.used} / 名额 {cell.capacity}（剩{" "}
-                                    {cell.remaining}）
-                                  </span>
-                                </div>
-                                {cell.assignees.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1">
-                                    {cell.assignees.map((a) => (
-                                      <Badge
-                                        key={`${a.employeeId}-${a.roundNumber}`}
-                                        variant="emerald"
-                                        className="tabular-nums"
-                                      >
-                                        {a.employeeName} · 第{a.roundNumber}轮
-                                      </Badge>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <div className="text-slate-400">
-                                    暂无员工抢占
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* 电脑端名额矩阵表格 (>= 768px) */}
-                    <div className="hidden md:block rounded-lg border border-slate-200 bg-white">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>排班日期</TableHead>
-                            <TableHead>班次</TableHead>
-                            <TableHead>门店</TableHead>
-                            <TableHead className="text-right">
-                              已抢 / 总名额
-                            </TableHead>
-                            <TableHead className="text-right">
-                              剩余名额
-                            </TableHead>
-                            <TableHead>已抢员工名单（仅店长可见）</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {data.selectedPlan.cells.map((cell) => (
-                            <TableRow
-                              key={`${cell.date}-${cell.slot}-${cell.shopId}`}
-                            >
-                              <TableCell className="font-medium text-slate-900 tabular-nums">
-                                {formatYmdWithWeekday(cell.date)}
-                              </TableCell>
-                              <TableCell>
-                                <Badge variant="secondary">
-                                  {SHIFT_META[cell.slot].label}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="space-x-1.5">
-                                <span className="font-medium text-slate-900">
-                                  {cell.shopName}
-                                </span>
-                                {!cell.shopActive && (
-                                  <StatusBadge
-                                    kind="shopStatus"
-                                    value="inactive"
-                                  />
-                                )}
-                              </TableCell>
-                              <TableCell className="text-right font-mono text-xs text-slate-700 tabular-nums">
-                                {cell.used} / {cell.capacity}
-                              </TableCell>
-                              <TableCell className="text-right tabular-nums">
-                                <Badge
-                                  variant={
-                                    cell.remaining > 0 ? "emerald" : "rose"
-                                  }
-                                  className="tabular-nums"
-                                >
-                                  {cell.remaining}
-                                </Badge>
-                              </TableCell>
-                              <TableCell>
-                                {cell.assignees.length === 0 ? (
-                                  <span className="text-xs text-slate-400">
-                                    —
-                                  </span>
-                                ) : (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {cell.assignees.map((a) => (
-                                      <Badge
-                                        key={`${a.employeeId}-${a.roundNumber}`}
-                                        variant="emerald"
-                                        className="tabular-nums"
-                                      >
-                                        {a.employeeName}（第{a.roundNumber}轮）
-                                      </Badge>
-                                    ))}
-                                  </div>
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </div>
-
-                  {/* 计划操作与抢班事件流水 */}
-                  <div className="space-y-2 border-t border-slate-100 pt-4">
-                    <div className="text-sm font-semibold text-slate-900">
-                      计划操作与抢班事件流水（
-                      <span className="tabular-nums">
-                        {data.selectedPlan.events.length}
-                      </span>
-                      ）
-                    </div>
-                    {data.selectedPlan.events.length === 0 ? (
-                      <p className="text-xs text-slate-400">暂无事件记录</p>
-                    ) : (
-                      <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
-                        {data.selectedPlan.events.map((ev) => (
-                          <div
-                            key={ev.id}
-                            className="flex flex-col gap-0.5 border-b border-slate-200/70 pb-2 last:border-b-0 last:pb-0 text-xs sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant="outline">
-                                {GRAB_EVENT_LABELS[ev.action] ?? ev.action}
-                              </Badge>
-                              <span className="font-medium text-slate-900">
-                                {ev.actorName}
-                              </span>
-                              {ev.reason && (
-                                <span className="text-slate-600">
-                                  · {ev.reason}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-slate-400 tabular-nums">
-                              {formatBeijingDateTime(ev.createdAt)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-        </>
+        <EmptyState
+          title="尚未创建三轮抢班计划"
+          description={!data.activeShops.length ? "请先启用门店。" : undefined}
+        />
       )}
-
-      {/* 新建 / 编辑抢班计划弹窗 */}
-      <Dialog
-        open={data.planDialogOpen}
-        onOpenChange={data.handlePlanDialogOpenChange}
-      >
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>
-              {data.editingPlan ? "编辑三轮抢班计划" : "新建三轮抢班计划"}
-            </DialogTitle>
-            <DialogDescription>
-              覆盖 1~31 天，三轮依次开放且不重叠，第 3 轮须在排班首日 00:00 前结束。可使用批量配置器一键生成全部名额格。
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={data.handleSavePlan} className="space-y-4">
-            {/* 计划名称与排班起止日期 */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5 sm:col-span-1">
-                <Label htmlFor="grab-plan-name">计划名称</Label>
-                <Input
-                  id="grab-plan-name"
-                  value={data.name}
-                  onChange={(e) => data.setName(e.target.value)}
-                  placeholder="如：12月第一周抢班计划"
-                  maxLength={80}
-                  disabled={data.isSavingPlan}
-                  className="min-h-[44px]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="grab-plan-start">排班首日</Label>
-                <Input
-                  id="grab-plan-start"
-                  type="date"
-                  value={data.startDate}
-                  onChange={(e) => data.setStartDate(e.target.value)}
-                  disabled={data.isSavingPlan}
-                  className="min-h-[44px] tabular-nums"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="grab-plan-end">排班末日</Label>
-                <Input
-                  id="grab-plan-end"
-                  type="date"
-                  value={data.endDate}
-                  onChange={(e) => data.setEndDate(e.target.value)}
-                  disabled={data.isSavingPlan}
-                  className="min-h-[44px] tabular-nums"
-                />
-              </div>
-            </div>
-
-            {/* 三轮时间窗口与每轮限额 */}
-            <div className="space-y-2">
-              <Label>三轮北京时间开放窗口与每人限抢额度</Label>
-              <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                {data.rounds.map((r, idx) => (
-                  <div
-                    key={idx}
-                    className="grid gap-2.5 sm:grid-cols-7 items-end border-b border-slate-200/70 pb-2.5 last:border-b-0 last:pb-0"
-                  >
-                    <div className="sm:col-span-3 space-y-1">
-                      <Label
-                        htmlFor={`round-open-${idx}`}
-                        className="text-xs text-slate-600 tabular-nums"
-                      >
-                        第 {idx + 1} 轮开启（北京时间）
-                      </Label>
-                      <Input
-                        id={`round-open-${idx}`}
-                        type="datetime-local"
-                        value={r.opens}
-                        onChange={(e) =>
-                          data.updateRoundField(idx, "opens", e.target.value)
-                        }
-                        disabled={data.isSavingPlan}
-                        className="h-10 bg-white tabular-nums"
-                      />
-                    </div>
-                    <div className="sm:col-span-3 space-y-1">
-                      <Label
-                        htmlFor={`round-close-${idx}`}
-                        className="text-xs text-slate-600 tabular-nums"
-                      >
-                        第 {idx + 1} 轮截止（北京时间）
-                      </Label>
-                      <Input
-                        id={`round-close-${idx}`}
-                        type="datetime-local"
-                        value={r.closes}
-                        onChange={(e) =>
-                          data.updateRoundField(idx, "closes", e.target.value)
-                        }
-                        disabled={data.isSavingPlan}
-                        className="h-10 bg-white tabular-nums"
-                      />
-                    </div>
-                    <div className="sm:col-span-1 space-y-1">
-                      <Label
-                        htmlFor={`round-quota-${idx}`}
-                        className="text-xs text-slate-600"
-                      >
-                        每人限额
-                      </Label>
-                      <Input
-                        id={`round-quota-${idx}`}
-                        type="number"
-                        min={0}
-                        max={1000}
-                        value={r.quota}
-                        onChange={(e) =>
-                          data.updateRoundField(idx, "quota", e.target.value)
-                        }
-                        disabled={data.isSavingPlan}
-                        className="h-10 bg-white text-right tabular-nums"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 便捷名额格批量配置器 */}
-            <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-slate-900">
-                  便捷名额格配置器（所选在营门店 × 日期范围 × 4 标准班次）
-                </div>
-                <Badge variant="secondary" className="tabular-nums">
-                  当前共 {data.draftCellsInRange.length} 格
-                </Badge>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {data.activeShops.map((shop) => {
-                  const checked = data.batchShopIds.includes(shop.id);
-                  return (
-                    <label
-                      key={shop.id}
-                      className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        disabled={data.isSavingPlan}
-                        onCheckedChange={() => data.toggleBatchShop(shop.id)}
-                      />
-                      <span>{shop.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-end gap-2.5">
-                <div className="w-32 space-y-1">
-                  <Label
-                    htmlFor="batch-default-cap"
-                    className="text-xs text-slate-600"
-                  >
-                    默认每格名额
-                  </Label>
-                  <Input
-                    id="batch-default-cap"
-                    type="number"
-                    min={0}
-                    max={1000}
-                    value={data.batchDefaultCapacity}
-                    onChange={(e) =>
-                      data.setBatchDefaultCapacity(e.target.value)
-                    }
-                    disabled={data.isSavingPlan}
-                    className="h-9 bg-white text-right tabular-nums"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="touch"
-                  className="sm:h-9 sm:min-h-0"
-                  disabled={data.isSavingPlan}
-                  onClick={data.generateBatchCells}
+      <Sheet open={listOpen} onOpenChange={setListOpen}>
+        <SheetContent className="pd-grab-drawer">
+          <SheetTitle>全部计划</SheetTitle>
+          <SheetDescription className="sr-only">查看计划或修改尚未开始的计划</SheetDescription>
+          {data.plansWithStatus.map((item) => (
+            <div key={item.plan.id} className="pd-ops-between px-6 py-3 border-b">
+              <button
+                className="text-left"
+                onClick={() => {
+                  data.setSelectedPlanId(item.plan.id);
+                  setListOpen(false);
+                }}
+              >
+                <strong>{item.plan.name}</strong>
+                <p>
+                  {item.plan.startDate} – {item.plan.endDate} · 已抢 {item.totalUsed} / {item.totalCapacity}
+                </p>
+              </button>
+              <span>{item.status.managerBadgeLabel}</span>
+              {item.canEdit && (
+                <button
+                  className="pd-ops-mini"
+                  onClick={() => {
+                    setListOpen(false);
+                    data.openEditPlanDialog(item.plan);
+                  }}
                 >
-                  <Sparkles className="h-4 w-4" />
-                  一键生成名额格
-                </Button>
-              </div>
-
-              {/* 逐格微调矩阵 */}
-              {data.draftCellsInRange.length > 0 && (
-                <div className="max-h-52 overflow-y-auto rounded-md border border-slate-200 bg-white">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>日期</TableHead>
-                        <TableHead>班次</TableHead>
-                        <TableHead>门店</TableHead>
-                        <TableHead className="w-[120px] text-right">
-                          开放名额
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.draftCellsInRange.map((c) => (
-                        <TableRow key={`${c.date}-${c.slot}-${c.shopId}`}>
-                          <TableCell className="text-xs tabular-nums">
-                            {c.date}
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            {SHIFT_META[c.slot].label}
-                          </TableCell>
-                          <TableCell className="text-xs font-medium text-slate-900">
-                            {data.shopNameMap.get(c.shopId) ?? c.shopId}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <Input
-                              type="number"
-                              min={0}
-                              max={1000}
-                              aria-label={`名额 ${c.date} ${SHIFT_META[c.slot].label} ${data.shopNameMap.get(c.shopId) ?? c.shopId}`}
-                              value={c.capacity}
-                              onChange={(e) =>
-                                data.updateCellCapacity(
-                                  c.date,
-                                  c.slot,
-                                  c.shopId,
-                                  e.target.value
-                                )
-                              }
-                              disabled={data.isSavingPlan}
-                              className="ml-auto h-8 w-20 text-right tabular-nums"
-                            />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                  编辑
+                </button>
               )}
             </div>
-
-            {/* 操作原因 */}
-            <div className="space-y-1.5">
-              <Label htmlFor="grab-plan-reason">
-                操作原因（必填，1~500 字）
-              </Label>
-              <Textarea
-                id="grab-plan-reason"
-                value={data.reason}
-                onChange={(e) => data.setReason(e.target.value)}
-                placeholder="如：发布下周三轮自动抢班计划..."
-                maxLength={500}
-                disabled={data.isSavingPlan}
-                className="min-h-[72px]"
-              />
-            </div>
-
-            {data.formError && (
-              <p className="text-xs font-medium text-rose-600">
-                {data.formError}
-              </p>
-            )}
-
-            <DialogFooter className="gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                disabled={data.isSavingPlan}
-                onClick={() => data.handlePlanDialogOpenChange(false)}
-              >
-                取消
-              </Button>
-              <Button
-                type="submit"
-                size="touch"
-                disabled={data.isSavingPlan}
-              >
-                {data.isSavingPlan && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
-                {data.editingPlan ? "保存计划修改" : "发布抢班计划"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* 提前关闭计划二次确认弹窗 */}
+          ))}
+        </SheetContent>
+      </Sheet>
+      <PlanForm data={data} />
       <ConfirmActionDialog
         open={Boolean(data.closingPlan)}
         onOpenChange={(open) => !open && data.setClosingPlan(null)}

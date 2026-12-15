@@ -1,36 +1,160 @@
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
-import { MoneyText } from "@/components/shared/MoneyText";
-import { ErrorNotice } from "@/components/handoff/HandoffDetails";
-import { AmountRow, Choice, EventHistory, Field, MutationNotice, NoteField, PayFilters, PayTitle } from "@/components/pay/PayShared";
-import { useEmployerWagesData } from "@/features/wages/useEmployerWagesData";
-import { paymentMethods } from "@/features/pay/shared";
-import { formatBeijingDateTime, SHIFT_META } from "@/lib/format";
-import type { M4Schemas } from "@/api/m4";
 import { HistoricalWageSummary } from "@/components/finance/HistoricalWageSummary";
+import { useEmployerWagesData } from "@/features/wages/useEmployerWagesData";
+import { WageToolbar, WageSummary, AnnualSummary, type WageView } from "@/features/wages/WageToolbar";
+import { WageLedger } from "@/features/wages/WageLedger";
+import { WageDialogs } from "@/features/wages/WageDialogs";
+import { WageDetailSheet } from "@/features/wages/WageDetailSheet";
+import { PaymentRecordDialog, useWagePayments, type PaymentRecord } from "@/features/wages/WagePayments";
+import { useWageMonths, yearMonths } from "@/features/wages/WageComparison";
+import { annualEmployees, wageStage, type WageRow } from "@/features/wages/wageView";
+import "@/styles/employer-wages.css";
 
-const statusLabels = { pending: "待公布", stale: "已过期", published: "已公布", cancelled: "已撤销" } as const;
 export function EmployerWagesPage() {
-  const d = useEmployerWagesData(), detail = d.detail.data;
-  const locked = d.mutation.locked || d.mutation.conflict;
-  const actionTitle = d.action?.kind === "confirm" ? "确认或刷新待公布单" : d.action?.kind === "publish" ? "公布工资单" : d.action?.kind === "cancel" ? "撤销待公布单" : "作废发放记录";
-  return <div className="min-w-0 space-y-5"><PayTitle title="月度工资结算与发放" description="确认月度来源后公布；上游变化需刷新待公布单，已公布单永久保留。" /><PayFilters open={d.mobileOpen} onOpen={d.setMobileOpen}><Field id="wage-month" label="结算月份" type="month" value={d.month} onChange={d.setMonth} /><Choice id="wage-employee" label="查看员工" value={d.employeeId} onChange={d.setEmployeeId} options={(d.overview.data?.items ?? []).map(employee => ({ value: employee.employeeId, label: employee.employeeName }))} /></PayFilters>
-    <ErrorNotice error={d.overview.error} retry={() => void d.overview.refetch()} />{d.overview.data && <Card><CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-4"><AmountRow label="最新应发" cents={d.overview.data.summary.latestTotalCents} /><AmountRow label="已公布" cents={d.overview.data.summary.publishedTotalCents} /><AmountRow label="已登记发放" cents={d.overview.data.summary.paidTotalCents} /><p className="text-sm tabular-nums text-slate-500">待公布 {d.overview.data.summary.pendingCount} · 过期 {d.overview.data.summary.stalePendingCount}</p></CardContent></Card>}
-    {d.overview.data && <HistoricalWageSummary data={d.overview.data.summary} />}
-    {d.overview.isLoading ? <Skeleton className="h-40" /> : !d.overview.data?.items.length ? <EmptyState title="本月暂无工资数据" /> : <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">{d.overview.data.items.map(employee => <button type="button" key={employee.employeeId} onClick={() => d.setEmployeeId(employee.employeeId)} className={`min-w-0 rounded-lg border bg-white p-4 text-left shadow-sm ${d.employeeId === employee.employeeId ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200"}`}><p className="mb-2 font-semibold">{employee.employeeName}</p><AmountRow label="最新应发" cents={employee.latestTotalCents} /><AmountRow label="已公布" cents={employee.publishedTotalCents} /><HistoricalWageSummary data={employee} /><div className="mt-2 flex flex-wrap gap-2">{employee.pendingStatement && <Badge variant={employee.pendingStatement.isStale ? "rose" : "amber"}>{employee.pendingStatement.isStale ? "待公布单已过期" : "待公布"}</Badge>}{employee.hasUnconfirmedDiff && <Badge variant="amber">存在未确认差额</Badge>}{!employee.canConfirmOrRefresh && <Badge variant="rose">来源待处理</Badge>}</div></button>)}</div>}
-    <MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} /><ErrorNotice error={d.detail.error} retry={() => void d.refresh()} />{d.employeeId && d.detail.isLoading && <Skeleton className="h-72" />}
-    {detail && <><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{detail.employeeName} · <span className="tabular-nums">{detail.month}</span></h2><Button size="touch" variant="outline" disabled={d.mutation.locked} onClick={() => void d.refresh()}>刷新员工结算</Button></div><Card><CardContent className="space-y-3 p-4"><AmountRow label="班次提成合计" cents={detail.shiftCommissionCents} /><AmountRow label="奖金" cents={detail.bonusCents} /><AmountRow label="扣款" cents={detail.deductionCents} /><AmountRow label="最新应发总额" cents={detail.latestTotalCents} /><AmountRow label="拟确认差额" cents={detail.proposedDiffCents} signed />{detail.issues.map(issue => <p key={issue} className="break-words text-sm text-rose-700">{issue}</p>)}{detail.pendingIsStale && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">待公布单已过期，禁止公布。请先处理过期班次，再刷新待公布单。</p>}<Button size="touch" disabled={locked || !detail.canConfirmOrRefresh} onClick={() => d.setAction({ kind: "confirm" })}>{detail.pendingStatementId ? "刷新待公布单" : "确认月度工资单"}</Button><p className="text-xs text-slate-500">刷新会撤销旧待公布单；差额为 0 时只撤销，不新增补差单。</p></CardContent></Card>
-      <HistoricalWageSummary data={detail} expanded /><details className="rounded-lg border border-slate-200 bg-white p-4"><summary className="min-h-[44px] py-2 font-semibold">班次快照与奖惩明细</summary><div className="space-y-3 pt-3">{detail.shifts.map(shift => <div key={shift.shiftId} className="space-y-2 rounded-lg bg-slate-50 p-3"><p className="text-sm tabular-nums">{shift.date} · {SHIFT_META[shift.slot].label} · v{shift.revision ?? "—"} {shift.stale && <Badge variant="rose">已过期</Badge>}</p><AmountRow label="本班合计" cents={shift.amountCents} />{shift.shopIds.map((shop, index) => <AmountRow key={shop} label={shift.shopNames[index] ?? "门店"} cents={shift.shopAmounts[shop]} />)}{shift.issues.map(issue => <p key={issue} className="text-xs text-rose-700">{issue}</p>)}</div>)}{detail.adjustments.map(item => <div key={item.id} className="space-y-1 rounded-lg bg-slate-50 p-3"><AmountRow label={`${item.type} · ${item.shopName}${item.voided ? "（已作废）" : ""}`} cents={item.signedAmountCents} signed /><p className="break-words text-xs tabular-nums text-slate-500">{item.date} · {item.note}</p></div>)}</div></details>
-      <section className="space-y-4"><h2 className="text-lg font-semibold">工资单与发放记录</h2>{!detail.statements.length && <EmptyState title="尚未确认工资单" />}{detail.statements.map(statement => <Card key={statement.id} className="min-w-0"><CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2"><span>{statement.kind === "original" ? "首份工资单" : "工资补差单"} <span className="text-sm tabular-nums">v{statement.revision}</span></span><Badge variant={statement.isStale ? "rose" : statement.status === "published" ? "emerald" : statement.status === "cancelled" ? "slate" : "amber"}>{statusLabels[statement.isStale ? "stale" : statement.status]}</Badge></CardTitle></CardHeader><CardContent className="space-y-3"><AmountRow label="本单金额" cents={statement.amountCents} signed /><AmountRow label="目标月度总额" cents={statement.targetTotalCents} /><AmountRow label="已登记发放" cents={statement.paidCents} /><AmountRow label="本单剩余" cents={statement.remainingCents} /><p className="text-xs tabular-nums text-slate-500">创建 {formatBeijingDateTime(statement.createdAt)}{statement.publishedAt ? ` · 公布 ${formatBeijingDateTime(statement.publishedAt)}` : ""}{statement.cancelledAt ? ` · 撤销 ${formatBeijingDateTime(statement.cancelledAt)}` : ""}</p>{statement.recoveryRequired && <p className="text-sm text-rose-700">负补差待回收处理，不能登记负向发放。</p>}
-        <div className="flex flex-wrap gap-2">{(statement.status === "pending" || statement.status === "stale") && <><Button size="touch" disabled={locked || statement.isStale || statement.status === "stale" || detail.pendingIsStale} onClick={() => d.setAction({ kind: "publish", statement })}>公布本单</Button><Button size="touch" variant="outline" disabled={locked} onClick={() => d.setAction({ kind: "cancel", statement })}>撤销待公布单</Button></>}{statement.status === "published" && <Button size="touch" disabled={locked || statement.amountCents <= 0 || statement.remainingCents <= 0} onClick={() => d.openPayment(statement)}>登记分次发放</Button>}</div>
-        {statement.isStale && <p className="text-sm text-rose-700">请使用上方“刷新待公布单”后再公布。</p>}
-        <div className="space-y-2">{statement.payments.map(payment => <div key={payment.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3"><div className="space-y-1"><div className="text-sm"><MoneyText cents={payment.amountCents} /> · {paymentMethods[payment.method]} {payment.voided && <Badge variant="slate">已作废</Badge>}</div><p className="text-xs tabular-nums text-slate-500">{payment.paidOn} · {payment.actorName}</p><p className="break-words text-xs text-slate-500">{payment.note}</p></div><Button size="touch" variant="outline" disabled={locked || payment.voided} onClick={() => d.setAction({ kind: "void", statement, paymentId: payment.id })}>作废该笔发放</Button></div>)}</div><EventHistory events={statement.history} title="工资单操作历史" /></CardContent></Card>)}</section></>}
-    <Sheet open={Boolean(d.paymentStatement)} onOpenChange={open => { if (!open) d.closePayment(); }}><SheetContent side="right"><SheetHeader><SheetTitle>登记线下工资发放</SheetTitle><SheetDescription>仅登记实际已完成的付款，可分次登记。</SheetDescription></SheetHeader><AmountRow label="本单剩余应发" cents={d.paymentStatement?.remainingCents} /><Field id="payment-amount" label="本次发放金额（元）" value={d.payment.amount} onChange={amount => d.patchPayment({ amount })} disabled={locked} /><Field id="payment-date" label="发放日期" type="date" max={d.today} value={d.payment.paidOn} onChange={paidOn => d.patchPayment({ paidOn })} disabled={locked} /><Choice id="payment-method" label="支付方式" value={d.payment.method} onChange={method => d.patchPayment({ method: method as M4Schemas["PaymentMethod"] })} options={Object.entries(paymentMethods).map(([value, label]) => ({ value, label }))} disabled={locked} /><NoteField id="payment-note" label="付款备注" value={d.payment.note} onChange={note => d.patchPayment({ note })} disabled={locked} /><NoteField id="payment-reason" value={d.payment.reason} onChange={reason => d.patchPayment({ reason })} disabled={locked} /><MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} /><Button size="touch" disabled={locked} onClick={d.pay}>{d.mutation.isSubmitting ? "正在登记…" : "保存发放记录"}</Button></SheetContent></Sheet>
-    <ConfirmActionDialog open={Boolean(d.action)} onOpenChange={open => { if (!open && !d.mutation.locked) d.setAction(null); }} title={actionTitle} description={<><p>{d.action?.kind === "publish" ? "公布后员工可见最新月度总额，工资单永久冻结。" : d.action?.kind === "confirm" ? "本次确认采用打开弹窗时已检查的来源与金额。" : "本次操作会留存原记录和操作历史。"}</p>{d.action?.kind === "confirm" && <><p className="font-medium">{d.action.intent.employeeName} · {d.action.intent.body.month}</p><AmountRow label="本次目标月度总额" cents={d.action.intent.latestTotalCents} /><AmountRow label="本次拟确认差额" cents={d.action.intent.proposedDiffCents} signed />{d.confirmationChanged && <div role="alert" className="space-y-2 text-rose-700"><p>月度来源或待公布单已变化，请重新检查后再打开确认框。</p><Button variant="outline" disabled={d.mutation.locked} onClick={() => void d.refresh()}>重新检查月度来源</Button></div>}</>}<MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} /></>} destructive={d.action?.kind === "cancel" || d.action?.kind === "void"} withReason reasonLabel="操作原因（必填）" reasonRequired maxReasonLength={500} isSubmitting={d.mutation.locked} onConfirm={d.confirmAction} />
-  </div>;
+  const d = useEmployerWagesData();
+  const [view, setView] = useState<WageView>("list");
+  const [quick, setQuick] = useState<WageRow | null>(null);
+  const [recordId, setRecordId] = useState<number | null>(null);
+  const rows = d.overview.data?.items ?? [];
+  const payments = useWagePayments(d.month, view === "pay" ? rows : []);
+  const history = useWageMonths(view === "annual" ? yearMonths(d.month, d.today) : []);
+  const employees = annualEmployees(history.data);
+  const activeRecord = payments.records.find((r) => r.payment.id === recordId);
+  const annual = view === "annual";
+  const showDialog = Boolean(d.action || d.paymentStatement);
+  const loading = annual ? history.loading : d.overview.isLoading || payments.loading;
+  const error = annual ? history.error : d.overview.error || payments.error;
+
+  function clear() {
+    setQuick(null);
+    setRecordId(null);
+    d.setMobileOpen(false);
+    d.setEmployeeId("");
+  }
+  function open(id: string, month = d.month) {
+    setQuick(null);
+    setRecordId(null);
+    if (month !== d.month) d.setMonth(month);
+    d.setEmployeeId(id);
+    d.setMobileOpen(true);
+  }
+  function viewPayment(r: PaymentRecord) {
+    setQuick(null);
+    d.setEmployeeId(r.employeeId);
+    setRecordId(r.payment.id);
+  }
+  // Fetch fresh employee detail before opening any action from an overview row.
+  // If the expected operation changed, return to inspection instead of switching actions.
+  useEffect(() => {
+    if (!quick || quick.employeeId !== d.employeeId || d.detail.isFetching || d.detail.isLoading) return;
+    const detail = d.detail.data;
+    setQuick(null);
+    if (!detail || d.detail.error) {
+      d.setMobileOpen(true);
+      return;
+    }
+    const stage = wageStage(detail);
+    const pending = detail.statements.find((s) => s.id === detail.pendingStatementId);
+    if (
+      stage !== wageStage(quick) ||
+      detail.employeeId !== quick.employeeId ||
+      detail.sourceHash !== quick.sourceHash ||
+      detail.latestTotalCents !== quick.latestTotalCents ||
+      detail.positiveRemainingCents !== quick.positiveRemainingCents ||
+      detail.latestRevision !== quick.latestRevision ||
+      quick.pendingStatement?.version !== pending?.version ||
+      quick.pendingStatement?.id !== pending?.id
+    ) {
+      toast.info("工资信息已变化，请重新核对");
+      void d.overview.refetch();
+      d.setMobileOpen(true);
+    } else if (stage === "confirm" || stage === "diff" || stage === "refresh") {
+      d.setAction({ kind: "confirm" });
+    } else if (stage === "publish" && pending) {
+      d.setAction({ kind: "publish", statement: pending });
+    } else {
+      const due = detail.statements.find(
+        (s) => s.status === "published" && s.amountCents > 0 && s.remainingCents > 0,
+      );
+      if (due) d.openPayment(due);
+      else d.setMobileOpen(true);
+    }
+  }, [quick, d]);
+
+  useEffect(() => {
+    if (showDialog && recordId !== null) setRecordId(null);
+    if (d.employeeId && !d.mobileOpen && !quick && !showDialog && !activeRecord && !d.mutation.locked)
+      d.setEmployeeId("");
+  }, [d, quick, showDialog, activeRecord, recordId]);
+
+  return (
+    <div className="wg">
+      <WageToolbar
+        month={d.month}
+        today={d.today}
+        view={view}
+        pick={(m) => {
+          clear();
+          d.setMonth(m);
+        }}
+        switchView={(v) => {
+          clear();
+          setView(v);
+        }}
+      />
+      {annual ? (
+        history.loading ? (
+          <Skeleton className="my-4 h-28" />
+        ) : (
+          !history.error && <AnnualSummary rows={employees} />
+        )
+      ) : d.overview.data ? (
+        <WageSummary data={d.overview.data} />
+      ) : (
+        <Skeleton className="my-4 h-28" />
+      )}
+      <WageLedger
+        key={view + d.month}
+        view={view}
+        rows={rows}
+        records={payments.records}
+        employees={employees}
+        open={open}
+        quick={(row) => {
+          d.setEmployeeId(row.employeeId);
+          setQuick(row);
+        }}
+        viewRecord={viewPayment}
+        inspect={(month, id) => {
+          setView("list");
+          open(id, month);
+        }}
+        busyId={quick?.employeeId}
+        loading={loading}
+        error={error}
+        retry={() => {
+          if (annual) history.retry();
+          else if (d.overview.error) void d.overview.refetch();
+          else payments.retry();
+        }}
+      />
+      {!annual && !!d.overview.data?.summary.historicalRecordCount && (
+        <div className="history-note">
+          <HistoricalWageSummary data={d.overview.data.summary} />
+        </div>
+      )}
+      {activeRecord && !showDialog && (
+        <PaymentRecordDialog
+          record={activeRecord}
+          data={d}
+          close={clear}
+          viewEmployee={() => open(activeRecord.employeeId)}
+        />
+      )}
+      {d.mobileOpen && <WageDetailSheet data={d} close={clear} />}
+      <WageDialogs data={d} />
+    </div>
+  );
 }

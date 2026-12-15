@@ -1,33 +1,306 @@
-import { Plus } from "lucide-react";
-import { useEmployerDailyLedgersData, dailyFields, type LedgerView } from "@/features/daily-ledgers/useEmployerDailyLedgersData";
-import { PayTitle, PayFilters, Choice, Field, NoteField, AmountRow, MutationNotice, EventHistory } from "@/components/pay/PayShared";
+import { useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/handoff/HandoffDetails";
-import { FinanceWarnings, HistoricalNote } from "@/components/finance/FinanceShared";
-import { LedgerCalendar } from "@/components/finance/LedgerCalendar";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
-import { MoneyText } from "@/components/shared/MoneyText";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { addDaysYmd, getWeekMondayYmd } from "@/lib/format";
+import {
+  useEmployerDailyLedgersData,
+  type LedgerView,
+} from "@/features/daily-ledgers/useEmployerDailyLedgersData";
+import { useLedgerReport } from "@/features/daily-ledgers/useLedgerReport";
+import {
+  LedgerBook,
+  LedgerOverview,
+  matches,
+  scopeLabel,
+  type BookView,
+  type Filter,
+} from "@/features/daily-ledgers/LedgerBook";
+import { LedgerDialogs, type LedgerPopup } from "@/features/daily-ledgers/LedgerDialogs";
+import { LedgerDetails } from "@/features/daily-ledgers/LedgerDetails";
+import type { Grain } from "@/features/daily-ledgers/ledgerReport";
+import "@/styles/employer-daily-ledgers.css";
+
+type Location = {
+  date: string;
+  period: LedgerView;
+  ids: string[] | null;
+  mode: BookView;
+  weekly: boolean;
+  filter: Filter;
+};
+const firstDate = "1900-01-01";
+const narrow = () => window.matchMedia?.("(max-width: 1060px)").matches ?? false;
+const normalizeDate = (date: string) => (date.length === 7 ? date + "-01" : date);
 
 export function EmployerDailyLedgersPage() {
-  const d = useEmployerDailyLedgersData(), draft = d.draft, locked = d.mutation.locked || d.mutation.conflict || d.historicalConfirm;
-  const records = d.view === "daily" ? d.query.data?.items ?? [] : d.query.data?.items.filter(item => item.date === d.selectedDate) ?? [];
-  return <div className="min-w-0 space-y-5"><PayTitle title="每日经营流水" description="缺失日期显示未录入；租号分成仅供参考，不扣利润。" action={<Button size="touch" disabled={d.mutation.locked} onClick={() => d.open()}><Plus />新增流水</Button>} />
-    <PayFilters open={d.mobileOpen} onOpen={d.setMobileOpen}><Field id="ledger-month" type="month" label="月份" value={d.month} onChange={d.setMonth} /><Choice id="ledger-shop" label="门店" value={d.shopId} onChange={d.setShopId} options={[{ value: "all", label: "全部门店" }, ...d.shops.map(shop => ({ value: shop.id, label: shop.name }))]} /><Choice id="ledger-view" label="视图" value={d.view} onChange={value => d.setView(value as LedgerView)} options={[{ value: "daily", label: "日流水表" }, { value: "month", label: "月日历" }, { value: "half", label: "半年日历" }, { value: "year", label: "年日历" }]} /><div className="flex min-h-[44px] items-center gap-2"><Checkbox id="ledger-voided" checked={d.includeVoided} onCheckedChange={value => d.setIncludeVoided(value === true)} /><Label htmlFor="ledger-voided">显示已作废</Label></div></PayFilters>
-    <ErrorNotice error={d.query.error} retry={() => void d.query.refetch()} /><MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} />
-    <FinanceWarnings warnings={d.query.data?.warnings ?? []} />
-    {d.query.isLoading ? <Skeleton className="h-48" /> : <>{d.view !== "daily" && <><div className={`grid min-w-0 gap-4 ${d.view === "month" ? "max-w-xl" : "lg:grid-cols-2 xl:grid-cols-3"}`}>{d.months.map(month => <LedgerCalendar key={month} month={month} items={d.query.data?.items ?? []} missing={d.query.data?.missingDays ?? []} selected={d.selectedDate} onSelect={d.setSelectedDate} />)}</div><h2 className="text-base font-semibold tabular-nums">{d.selectedDate} 经营记录</h2></>}
-    {!records.length ? <EmptyState title={d.view === "daily" ? "该范围尚无流水记录" : "当日流水未录入"} description="未录入不代表零收入。可新增记录或调整筛选范围。" /> : <div className="grid min-w-0 gap-4 xl:grid-cols-2">{records.map(item => <Card key={item.id} className="min-w-0"><CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2"><span>{item.shopName} <span className="tabular-nums">{item.date}</span></span><Badge variant={item.voided ? "slate" : item.isHistorical ? "slate" : "emerald"}>{item.voided ? "已作废" : item.isHistorical ? "历史" : "已录入"}</Badge></CardTitle></CardHeader><CardContent className="space-y-3"><div className="grid gap-2 sm:grid-cols-2">{dailyFields.map(([key, label]) => <AmountRow key={key} label={label} cents={item[key]} />)}<AmountRow label="实际营收" cents={item.actualRevenueCents} signed /><AmountRow label="流水利润" cents={item.ledgerProfitCents} signed /></div><div className="rounded-md bg-slate-50 p-3 text-xs"><p>已核交接班参考：退款 <MoneyText cents={item.referenceRefundCents} />；转账 <MoneyText cents={item.referenceTransferCents} /></p><p className="mt-1">退款{item.refundManual ? "手工录入" : "未标记手工"} · 转账{item.transferManual ? "手工录入" : "未标记手工"}</p></div><p className="break-words text-sm text-slate-500">{item.note || "无备注"}</p><div className="flex flex-wrap gap-2"><Button size="touch" variant="outline" disabled={d.mutation.locked || item.voided} onClick={() => d.open(item)}>{item.isHistorical ? "修订历史" : "编辑流水"}</Button><Button size="touch" variant="outline" disabled={d.mutation.locked} onClick={() => d.setAction({ item, kind: item.voided ? "restore" : "void" })}>{item.voided ? "恢复流水" : "作废流水"}</Button><Button size="touch" variant="ghost" onClick={() => d.setSelectedDate(item.date)}>查看当日排班</Button></div><EventHistory events={item.history ?? []} /></CardContent></Card>)}</div>}
-    </>}
-    <Card><CardHeader><CardTitle className="tabular-nums">{d.selectedDate} 排班联动</CardTitle></CardHeader><CardContent className="space-y-3"><ErrorNotice error={d.schedules.error} />{d.schedules.isLoading ? <Skeleton className="h-20" /> : d.schedules.data?.items.length ? d.schedules.data.items.map(item => <p key={item.id} className="break-words text-sm">{"employeeName" in item ? String(item.employeeName) : "排班"} · {item.slot} · {item.shopNames.join("、")} {item.isHistorical ? "（历史输入，完成状态未知）" : ""}</p>) : <p className="text-sm text-slate-500">当日暂无排班记录</p>}</CardContent></Card>
-    <Sheet open={Boolean(draft)} onOpenChange={open => { if (!open) d.close(); }}><SheetContent side="right" className="w-full sm:max-w-xl"><SheetHeader><SheetTitle>{draft?.historical ? "修订历史流水" : draft?.id ? "编辑流水" : "新增流水"}</SheetTitle><SheetDescription>同店同日只保留一条有效流水，修改原因会留痕。</SheetDescription></SheetHeader>{draft && <div className="space-y-4">{draft.historical && <HistoricalNote>修订保留版本并更新有效账目，导入原档永久保留。</HistoricalNote>}<Choice id="ledger-edit-shop" label="门店" value={draft.shopId} onChange={shopId => d.patch({ shopId })} disabled={locked || Boolean(draft.id)} options={d.shops.map(shop => ({ value: shop.id, label: shop.name }))} /><Field id="ledger-edit-date" label="日期" type="date" value={draft.date} onChange={date => d.patch({ date })} disabled={locked || Boolean(draft.id)} />{dailyFields.map(([key, label]) => <Field key={key} id={`ledger-${key}`} label={`${label}（元）`} value={draft[key]} onChange={value => d.patch({ [key]: value, ...(key === "refundCents" ? { refundManual: true } : key === "transferCents" ? { transferManual: true } : {}) })} disabled={locked} />)}<div className="flex flex-wrap gap-4">{(["refundManual", "transferManual"] as const).map(key => <div key={key} className="flex min-h-[44px] items-center gap-2"><Checkbox id={key} checked={draft[key]} onCheckedChange={value => d.patch({ [key]: value === true })} disabled={locked} /><Label htmlFor={key}>{key === "refundManual" ? "退款" : "转账"}使用手工金额</Label></div>)}</div>{draft.referenceRefundCents !== null && <div className="space-y-2"><AmountRow label="已核退款参考" cents={draft.referenceRefundCents} /><AmountRow label="已核转账参考" cents={draft.referenceTransferCents} /></div>}<NoteField id="ledger-note" label="备注" value={draft.note} onChange={note => d.patch({ note })} disabled={locked} maxLength={2000} /><NoteField id="ledger-reason" value={draft.reason} onChange={reason => d.patch({ reason })} disabled={locked} /><MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} /><Button size="touch" disabled={locked} onClick={() => d.save()}>{d.mutation.isSubmitting ? "正在保存…" : "保存流水"}</Button></div>}</SheetContent></Sheet>
-    <ConfirmActionDialog open={d.historicalConfirm} onOpenChange={open => { if (!d.mutation.locked) d.setHistoricalConfirm(open); }} title="确认修订历史流水" description={<><p>本次更正会更新历史经营汇总并保留修改前版本，原始 JSON 不变。</p><MutationNotice mutation={d.mutation} /></>} isSubmitting={d.mutation.locked} onConfirm={() => d.save(true)} />
-    <ConfirmActionDialog open={Boolean(d.action)} onOpenChange={open => { if (!open && !d.mutation.locked) d.setAction(null); }} title={d.action?.kind === "restore" ? "恢复流水" : "作废流水"} description={<><p>此操作会更新经营汇总并保留历史版本。</p><MutationNotice mutation={d.mutation} /></>} destructive={d.action?.kind === "void"} withReason reasonRequired maxReasonLength={500} isSubmitting={d.mutation.locked} onConfirm={d.performAction} />
-  </div>;
+  const data = useEmployerDailyLedgersData();
+  const { selectedDate: date, view: period, today, shops } = data;
+  const [ids, setIds] = useState<string[] | null>(null);
+  const [mode, setMode] = useState<BookView>("list");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [weekly, setWeekly] = useState(false);
+  const [back, setBack] = useState<Location | null>(null);
+  const [popup, setPopup] = useState<LedgerPopup | null>(null);
+  const [small, setSmall] = useState(narrow);
+  const [sheet, setSheet] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const selected = ids === null ? shops : shops.filter((s) => ids.includes(s.id));
+  const grain: Grain = period === "year" ? "month" : weekly ? "week" : "day";
+  const current = { date, period, ids, mode, weekly, filter };
+  const report = useLedgerReport(
+    data,
+    selected.map((s) => s.id),
+    grain,
+  );
+  const { rows, total, pending } = report;
+  const activeIndex = rows.findIndex((r) => r.key <= date && r.end >= date);
+  const row = rows[activeIndex];
+
+  useEffect(() => {
+    const resize = () => setSmall(narrow());
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function leave(action: () => void) {
+    if (data.mutation.locked) return;
+    setPopup(null);
+    const run = () => {
+      data.close();
+      data.setAction(null);
+      data.setHistoricalConfirm(false);
+      setDirty(false);
+      action();
+    };
+    if (dirty) setPendingAction(() => run);
+    else run();
+  }
+  function navigate(change: Partial<Location>, inspect = false, returnTo = back) {
+    const next = { ...current, filter: "all" as Filter, ...change };
+    if (next.date > today || next.date < firstDate) return;
+    leave(() => {
+      data.setSelectedDate(next.date);
+      data.setView(next.period);
+      setIds(next.ids);
+      setMode(next.mode);
+      setFilter(next.filter);
+      setWeekly(next.weekly && next.period === "month" && next.mode === "trend");
+      setBack(returnTo);
+      setSheet(inspect);
+    });
+  }
+  function move(step: number) {
+    if (period === "week") {
+      const start = addDaysYmd(getWeekMondayYmd(date), step * 7);
+      navigate({ date: start < firstDate ? firstDate : start });
+      return;
+    }
+    const start = new Date(date.slice(0, 7) + "-01T00:00:00Z");
+    start.setUTCMonth(start.getUTCMonth() + (period === "year" ? 12 : 1) * step);
+    navigate({ date: start.toISOString().slice(0, 10) });
+  }
+  function selectRow(key: string) {
+    if (key === row?.key) {
+      setSheet(true);
+      return;
+    }
+    navigate({ date: normalizeDate(key), filter }, true);
+  }
+  function openStore(id: string, day?: string) {
+    navigate(
+      {
+        ids: [id],
+        date: day ?? date,
+        period: day && period === "year" ? "month" : period,
+        weekly: day ? false : weekly,
+      },
+      true,
+      selected.length > 1 ? current : back,
+    );
+  }
+  function applyStores(next: string[]) {
+    if (next.length === selected.length && selected.every((s) => next.includes(s.id))) {
+      setPopup(null);
+      return;
+    }
+    navigate({ ids: next.length === shops.length ? null : next }, false, null);
+  }
+  function changeMode(next: BookView) {
+    if (next === mode) return;
+    if (weekly) {
+      navigate({ mode: next, weekly: false });
+      return;
+    }
+    if (next === "trend") setFilter("all");
+    setMode(next);
+  }
+  function changeFilter(key: Filter) {
+    const next = key === filter ? "all" : key;
+    const target = rows.filter((r) => matches(next, r)).at(-1);
+    if (target && row && !matches(next, row)) navigate({ filter: next, date: normalizeDate(target.key) });
+    else setFilter(next);
+  }
+  function changeGrain(next: Grain) {
+    if (next === grain) return;
+    navigate({
+      period: next === "month" ? "year" : next === "day" && period === "week" ? "week" : "month",
+      weekly: next === "week",
+    });
+  }
+  const error = data.shopError ?? data.query.error;
+  const retry = () => {
+    if (data.shopError) void data.retryShops();
+    if (data.query.error) void data.query.refetch();
+  };
+  if (!data.query.data || data.shopsLoading || !shops.length)
+    return (
+      <div className="pd-ledger">
+        {error ? (
+          <ErrorNotice error={error} retry={retry} />
+        ) : (
+          <div className="empty panel" role="status">
+            {data.query.isPending || data.shopsLoading ? "正在读取经营流水…" : "暂无可查看的门店"}
+          </div>
+        )}
+      </div>
+    );
+  if (!selected.length || !row)
+    return (
+      <div className="pd-ledger">
+        <div className="empty panel">
+          当前范围暂无可用流水
+          <button
+            className="link"
+            onClick={() => navigate({ ids: null, date: today, period: "month" }, false, null)}
+          >
+            查看全部门店
+          </button>
+        </div>
+      </div>
+    );
+  const another = pending.filter((d) => d.date !== date).reverse();
+  const next = another.find((d) => !d.voided) ?? another[0];
+  const previous = back ? (back.ids === null ? shops : shops.filter((s) => back.ids?.includes(s.id))) : [];
+  const closeSheet = () => leave(() => setSheet(false));
+  const details = (
+    <LedgerDetails
+      data={data}
+      shops={selected}
+      grain={grain}
+      row={row}
+      backLabel={previous.length ? scopeLabel(previous, shops.length) : ""}
+      previous={rows[activeIndex - 1]?.profit ?? null}
+      onBack={() => {
+        if (back) navigate(back, true, null);
+      }}
+      onDrill={() => navigate({ date: normalizeDate(row.key), period: "month", weekly: false })}
+      onStore={(id) => openStore(id)}
+      close={closeSheet}
+      hasNext={!!next}
+      onDirty={setDirty}
+      onSaved={(more) => {
+        setDirty(false);
+        setFilter("all");
+        if (more && next) data.setSelectedDate(next.date);
+      }}
+    />
+  );
+  return (
+    <div className={"pd-ledger ledgerPage" + (period === "year" ? " annualLedger" : "")}>
+      {error && <ErrorNotice error={error} retry={retry} />}
+      {report.payError && <ErrorNotice error={report.payError} retry={report.retryPay} />}
+      <LedgerOverview
+        shops={selected}
+        shopCount={shops.length}
+        total={total}
+        period={period}
+        date={date}
+        today={today}
+        move={move}
+        open={setPopup}
+        change={(v) => {
+          if (v !== period) navigate({ period: v, weekly: false });
+        }}
+        goToday={() => navigate({ date: today, period: period === "year" ? "month" : period })}
+      />
+      <div className="desk">
+        <LedgerBook
+          rows={rows}
+          selected={row.key}
+          period={period}
+          today={today}
+          filter={filter}
+          multi={selected.length > 1}
+          mode={mode}
+          grain={grain}
+          onSelect={selectRow}
+          onMode={changeMode}
+          onFilter={changeFilter}
+          onGrain={changeGrain}
+          onMissing={() => setPopup("queue")}
+        />
+        {!small ? (
+          details
+        ) : (
+          <Dialog
+            open={sheet || dirty || !!data.action || data.mutation.locked}
+            onOpenChange={(open) => {
+              if (!open) closeSheet();
+            }}
+          >
+            <DialogContent
+              className="pd-ledger ledgerSheet"
+              aria-describedby={undefined}
+              hideCloseButton
+              onOpenAutoFocus={(event) => event.preventDefault()}
+            >
+              <DialogTitle className="sr-only">流水详情</DialogTitle>
+              {details}
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+      {popup && (
+        <LedgerDialogs
+          kind={popup}
+          close={() => setPopup(null)}
+          shops={shops}
+          selected={selected}
+          total={popup === "shops" && shops.length !== selected.length ? report.allStores() : total}
+          pending={pending}
+          date={date}
+          today={today}
+          apply={applyStores}
+          jump={(s, month) => navigate({ date: s, period: "month", weekly: month && weekly }, !month)}
+          inspect={openStore}
+        />
+      )}
+      <ConfirmActionDialog
+        open={!!pendingAction}
+        title="放弃未保存的流水？"
+        description="当前表单有未保存的输入，离开后需要重新填写。"
+        destructive
+        cancelLabel="继续填写"
+        confirmLabel="放弃修改"
+        onOpenChange={(open) => {
+          if (!open) setPendingAction(null);
+        }}
+        onConfirm={() => {
+          setPendingAction(null);
+          pendingAction?.();
+        }}
+      />
+    </div>
+  );
 }

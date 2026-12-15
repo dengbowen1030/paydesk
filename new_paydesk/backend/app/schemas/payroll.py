@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import Field, model_validator
 
 from .business import BusinessEntryItem
-from .common import Cents, ContractModel, Identifier, RateBp, UserStatus
+from .common import Cents, ContractModel, Identifier, RateBp, ShiftKey, UserStatus
 from .m4_common import YearMonth
 from .schedules import IsoDate, IsoTimestamp, M2Reason, ManagerScheduleItem, SignedCents
 
@@ -190,3 +190,55 @@ class GeneratePayrollSnapshotRequest(ContractModel):
     latest_revision: int = Field(strict=True, ge=0)
     shop_input_versions: dict[Identifier, Annotated[int, Field(strict=True, ge=0)]]
     reason: M2Reason
+
+
+class PayrollWeekItem(PayrollOverviewShiftItem):
+    source_hash: str
+    shop_input_versions: dict[Identifier, int]
+    review_complete: bool = Field(description="各店凭证及归属业务均已核对，不表示计薪参数已齐。")
+    performance_cents: SignedCents | None = Field(description="整班各店均可按标准公式计算时的计提业绩。")
+    ad_cents: Cents | None = Field(description="整班各店均可按标准公式计算时的投流费合计。")
+
+
+class PayrollWeekConfirmedShift(ContractModel):
+    shift_id: Identifier
+    date: IsoDate
+    slot: ShiftKey
+    shop_names: list[str]
+    amount_cents: SignedCents
+    revision: int = Field(ge=1)
+
+
+class PayrollWeekConfirmation(ContractModel):
+    week_start: IsoDate
+    employee_id: Identifier
+    total_cents: SignedCents
+    actor_name: str
+    created_at: IsoTimestamp
+    items: list[PayrollWeekConfirmedShift]
+
+
+class PayrollWeekResponse(ContractModel):
+    week_start: IsoDate
+    items: list[PayrollWeekItem]
+    history: list[PayrollWeekConfirmation]
+
+
+class PayrollWeekShiftVersion(ContractModel):
+    shift_id: Identifier
+    source_hash: str = Field(min_length=16, max_length=128)
+    latest_revision: int = Field(strict=True, ge=0)
+    shop_input_versions: dict[Identifier, Annotated[int, Field(strict=True, ge=0)]]
+
+
+class ConfirmPayrollWeekRequest(ContractModel):
+    week_start: IsoDate
+    employee_id: Identifier
+    items: list[PayrollWeekShiftVersion] = Field(min_length=1, description="员工在该周所有有效班次的版本，含已确认班次。")
+    reason: M2Reason
+
+    @model_validator(mode="after")
+    def distinct_shifts(self) -> Self:
+        if len({item.shift_id for item in self.items}) != len(self.items):
+            raise ValueError("周工资确认不可重复提交同一班次")
+        return self

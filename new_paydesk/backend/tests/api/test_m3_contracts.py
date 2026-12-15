@@ -44,6 +44,37 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
         current = deepcopy(document["components"]["schemas"][name])
         if name == "ErrorCode":
             current["enum"] = [code for code in current["enum"] if code not in added_codes]
+        if name == "ShopCheckinItem":
+            assert set(current["properties"]) - set(model["properties"]) == {"checkedOut", "exitedAt"}
+            checked = current["properties"].pop("checkedOut")
+            exited = current["properties"].pop("exitedAt")
+            assert checked["type"] == "boolean" and checked["default"] is False
+            assert exited["anyOf"] == model["properties"]["enteredAt"]["anyOf"]
+            assert exited.get("default") is None
+        if name in {"GrabCellInput", "EmployeeGrabCell", "ManagerGrabCell"}:
+            # Only the per-shop capacity changed. Round quotas retain their full range.
+            capacity = current["properties"]["capacity"]
+            original = model["properties"]["capacity"]
+            assert capacity["maximum"] == 1 and original["maximum"] == 1000
+            capacity["maximum"] = original["maximum"]
+        if name in {"BusinessEntryItem", "GrabEventItem"}:
+            def field_type(schema, field):
+                spec = locked["components"]["schemas"][schema]["properties"][field]
+                return {k: v for k, v in without_annotations(spec).items() if k != "title"}
+
+            additions = {
+                "rejectionReason": {"type": "string"},
+                "rejectedAt": field_type("BusinessEntryItem", "firstSubmittedAt"),
+            } if name == "BusinessEntryItem" else {
+                "date": field_type("ManagerGrabCell", "date"),
+                "slot": {"$ref": "#/components/schemas/ShiftKey"},
+                "shopIds": {"type": "array", "items": field_type("ManagerGrabCell", "shopId")},
+            }
+            assert set(current["properties"]) - set(model["properties"]) == set(additions)
+            assert not set(additions).intersection(current.get("required", []))
+            for field, spec in additions.items():
+                extension = current["properties"].pop(field)
+                assert without_annotations(extension["anyOf"]) == [spec, {"type": "null"}]
         if name == "AttributionMode":
             # M5.5 added the checked-in employee's recent attribution choices.
             assert current["enum"] == [*model["enum"], "recent"]

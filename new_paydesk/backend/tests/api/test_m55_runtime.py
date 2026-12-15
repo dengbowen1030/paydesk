@@ -35,7 +35,7 @@ def test_local_bootstrap_shares_empty_database_and_production_token_guard(tmp_pa
 
 def test_public_week_private_until_publish_and_grab_gate(client):
     w=M2World(client)
-    mine=w.schedule('e0');other=w.schedule('e1')
+    mine=w.schedule('e0');other=w.schedule('e1',slot='afternoon')
     before=w.call('e0','GET',f'/schedules/public-week?date={w.date}').json()
     assert before['published'] is False and before['items']==[]
     assert w.call('e0','GET','/shift-changes/colleagues/e1/shifts').json()['items']==[]
@@ -52,14 +52,14 @@ def test_public_week_private_until_publish_and_grab_gate(client):
     assert set(public['items'][0])=={'id','date','slot','employeeId','employeeName','shopIds','shopNames','startsAt','endsAt'}
     assert len(w.call('e0','GET',f'/schedules/week?date={w.date}').json()['items'])==1
     assert len(w.call('e0','GET','/shift-changes/colleagues/e1/shifts').json()['items'])==1
-    assert_error(w.claim(plan),'WEEK_ALREADY_PUBLISHED')
+    assert_error(w.claim(plan),'GRAB_NOT_OPEN')
     assert_error(w.call('e0','POST','/schedules/week/publish',{'date':w.date}),'FORBIDDEN',403)
 
 
 def test_public_week_clips_inactive_shops_but_own_history_remains(client):
     w=M2World(client)
     w.schedule('e0',['A','B'])
-    w.schedule('e1',['B'])
+    w.schedule('e1',['B'],slot='afternoon')
     w.call('m0','POST','/schedules/week/publish',{'date':w.date})
     w.sql("UPDATE shops SET status='inactive' WHERE id='B'")
     result=w.call('e0','GET',f'/schedules/public-week?date={w.date}').json()
@@ -69,14 +69,14 @@ def test_public_week_clips_inactive_shops_but_own_history_remains(client):
     assert w.call('e0','GET',f'/schedules/week?date={w.date}').json()['items'][0]['shopIds']==['A','B']
 
 
-def test_proof_requires_exact_shop_checkin_and_own_artifact(client,monkeypatch):
+def test_end_proof_requires_exact_shop_checkin_and_own_artifact(client,monkeypatch):
     w=M3World(client,monkeypatch)
     shift=w.schedule('e0',['A','B'])
-    assert_error(w.upload('e0','proofs',shift=shift),'PROOF_CONFLICT')
-    assert w.checkin(shift,shops=['A']).status_code==200
+    assert_error(w.upload('e0','proofs',shift=shift,phase='end'),'PROOF_CONFLICT')
     proof=w.proof(shift)
-    assert_error(w.upload('e0','proofs',shift=shift,shop='B'),'PROOF_CONFLICT')
-    w.enter('e1',['A'])
+    assert w.checkin(shift,shops=['A']).status_code==200
+    assert_error(w.upload('e0','proofs',shift=shift,shop='B',phase='end'),'PROOF_CONFLICT')
+    w.legacy_enter('e1',['A'])
     assert_error(w.call('e1','GET',f"/proofs/files/{proof['mainFileId']}"),'SHOP_WINDOW_FORBIDDEN',403)
     assert w.call('m0','GET',f"/proofs/files/{proof['mainFileId']}").status_code==200
     w.at(w.now+3600)
@@ -87,7 +87,7 @@ def test_proof_requires_exact_shop_checkin_and_own_artifact(client,monkeypatch):
 
 def test_business_default_time_and_unpublished_attribution(client,monkeypatch):
     w=M3World(client,monkeypatch)
-    source=w.enter('e0');target=w.enter('e1')
+    source=w.enter('e0');target=w.legacy_enter('e1')
     eid=uuid4().hex
     upload=w.upload('e0','business-entries',shift=source,entry_id=eid).json()['fileId']
     body=w.business_body(source,target,upload)

@@ -1,0 +1,986 @@
+.pd-pay,
+body[data-paydesk-theme="employer"] .pay-modal {
+  --pay-purple: #7c2ee6;
+  --pay-tint: #f2eafd;
+  --pay-line: #e7dfed;
+  --pay-muted: #6f5e7b;
+  --pay-ink: #200936;
+  --pay-pale: #f7f6f8;
+  color: var(--pay-ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pd-pay,
+.pd-pay .pay-stack,
+.pay-modal .pay-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 16px;
+}
+.pd-pay :is(h2, h3),
+.pay-modal h3 {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--pay-ink);
+}
+.pd-pay h3,
+.pay-modal h3 {
+  font-size: 16px;
+  line-height: 24px;
+}
+.pd-pay :is(button, summary):focus-visible {
+  outline: 2px solid var(--pay-purple);
+  outline-offset: 1px;
+}
+.pd-pay button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.pd-pay :is(small, .pay-meta),
+.pay-modal .pay-meta {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--pay-muted);
+}
+.pd-pay .pay-accent,
+.pay-modal .pay-accent {
+  color: var(--pay-purple);
+  white-space: pre-wrap;
+}
+.pd-pay .pay-warn {
+  color: #a85b04;
+  font-size: 12px;
+}
+.pd-pay .pay-error,
+.pay-modal .pay-error {
+  color: #c52920;
+}
+.pd-pay .pay-ok {
+  color: #177449;
+}
+.pd-pay .pay-line,
+.pay-modal .pay-line,
+.pd-pay .pay-actions,
+.pay-modal .pay-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.pd-pay .pay-actions,
+.pay-modal .pay-actions {
+  gap: 12px;
+  justify-content: flex-end;
+}
+.pd-pay .pay-actions button,
+.pay-modal .pay-actions button {
+  min-height: 44px;
+  min-width: 120px;
+}
+.pd-pay .pay-actions button:last-child {
+  min-width: 180px;
+}
+.pd-pay .pay-grid {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 20px;
+  min-height: calc(100dvh - 112px);
+}
+.pd-pay .pay-calendar ~ .pay-grid {
+  min-height: calc(100dvh - 196px);
+}
+.pd-pay .pay-card {
+  background: white;
+  border-radius: 8px;
+  min-width: 0;
+}
+.pd-pay .pay-box,
+.pay-modal .pay-box {
+  border-radius: 12px;
+  border: 1px solid var(--pay-line);
+  padding: 16px;
+  min-width: 0;
+}
+.pd-pay .pay-aside {
+  padding: 12px;
+}
+.pd-pay .pay-main {
+  padding: 20px;
+}
+.pd-pay .pay-tint,
+.pay-modal .pay-tint {
+  background: var(--pay-tint);
+  border-radius: 12px;
+  padding: 16px;
+}
+.pd-pay .pay-large,
+.pay-modal .pay-large {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 48px;
+}
+.pd-pay .pay-period {
+  display: flex;
+  align-items: center;
+  color: var(--pay-muted);
+  min-height: 32px;
+  font-weight: 500;
+}
+.pd-pay .pay-period button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.pd-pay .pay-period label {
+  flex: 1;
+  text-align: center;
+  position: relative;
+  cursor: pointer;
+}
+.pd-pay .pay-period input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pd-pay .pay-period input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.pd-pay .pay-period label:focus-within {
+  outline: 2px solid var(--pay-purple);
+}
+.pd-pay .pay-period svg,
+.pd-pay .pay-shop svg,
+.pd-pay .pay-disclosure summary svg {
+  width: 16px;
+  height: 16px;
+  color: var(--pay-muted);
+}
+.pd-pay .pay-calendar {
+  display: grid;
+  grid-template-columns: 284px 1fr;
+  min-height: 68px;
+}
+.pd-pay .pay-calendar .pay-period {
+  padding-inline: 6px;
+  color: var(--pay-ink);
+}
+.pd-pay .pay-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-block: 6px;
+}
+.pd-pay .pay-calendar-days button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pay-muted);
+  border-radius: 8px;
+}
+.pd-pay .pay-calendar-days strong {
+  display: block;
+  font-size: 18px;
+  line-height: 30px;
+  width: 32px;
+  color: var(--pay-ink);
+  border-radius: 8px;
+}
+.pd-pay .pay-calendar-days button[aria-pressed="true"] {
+  color: var(--pay-purple);
+}
+.pd-pay .pay-calendar-days button[aria-pressed="true"] strong {
+  background: var(--pay-purple);
+  color: white;
+}
+.pd-pay .pay-group + .pay-group {
+  border-top: 1px solid var(--pay-line);
+  padding-top: 8px;
+}
+.pd-pay .pay-shop {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.pd-pay .pay-shift {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.pd-pay .pay-review-shift {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.pd-pay .pay-review-shift small {
+  display: block;
+  margin-top: 4px;
+}
+.pd-pay .pay-review-shift > span:last-child {
+  width: 48%;
+  padding: 6px;
+  text-align: center;
+  background: var(--pay-pale);
+  border-radius: 8px;
+}
+.pd-pay .pay-shift[aria-pressed="true"],
+.pd-pay .pay-review-shift[aria-pressed="true"] > span:last-child,
+.pd-pay .pay-tabs button[aria-pressed="true"] {
+  background: var(--pay-tint);
+  color: var(--pay-purple);
+}
+.pd-pay :is(.pay-calendar-days button, .pay-shift, .pay-shop, .pay-period button, .pay-tabs button):hover {
+  background: #f8f4fd;
+}
+.pd-pay .pay-review-summary {
+  min-height: 117px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+}
+.pd-pay .pay-choice {
+  width: min(264px, 100%);
+}
+.pd-pay .pay-choice label {
+  display: none;
+}
+.pd-pay .pay-choice [role="combobox"] {
+  margin-top: 0;
+  min-height: 40px;
+  background: white;
+}
+.pd-pay summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--pay-muted);
+}
+.pd-pay .pay-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pay-ink);
+  font-size: 17px;
+  font-weight: 700;
+  min-height: 32px;
+}
+.pd-pay .pay-disclosure[open] > summary {
+  margin-bottom: 12px;
+}
+.pd-pay .pay-disclosure:not([open]) > summary svg {
+  transform: rotate(-90deg);
+}
+.pd-pay .pay-disclosure > .pay-stack {
+  gap: 12px;
+}
+.pd-pay .pay-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  background: var(--pay-pale);
+  border-radius: 8px;
+}
+.pd-pay .pay-tabs button {
+  flex: 1;
+  padding-inline: 16px;
+  min-height: 44px;
+  text-align: left;
+  color: var(--pay-muted);
+  border-radius: 8px;
+}
+.pd-pay .pay-proof {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.pd-pay .pay-proof img {
+  width: 100%;
+  height: clamp(140px, 18vw, 240px);
+  object-fit: contain;
+}
+.pd-pay .pay-proof-field {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 320px);
+  gap: 16px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 400;
+}
+.pd-pay .pay-proof-field input {
+  min-height: 44px;
+  font-size: 16px;
+}
+.pd-pay .pay-diff {
+  border-radius: 8px;
+  padding: 9px 16px;
+}
+.pd-pay .pay-diff span {
+  color: var(--pay-muted);
+  font-size: 13px;
+}
+.pd-pay .pay-entry {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pd-pay .pay-entry img {
+  width: 244px;
+  max-width: 100%;
+  height: 176px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--pay-pale);
+  cursor: zoom-in;
+}
+.pd-pay .pay-entry :is(.pay-approve, .pay-decline) {
+  display: grid;
+  place-items: center;
+  background: #177449;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  color: #fff;
+}
+.pd-pay .pay-entry .pay-decline {
+  background: #d92d20;
+}
+.pd-pay .pay-picker {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--pay-line);
+  border-radius: 8px;
+}
+.pd-pay .pay-picker svg {
+  color: var(--pay-muted);
+}
+.pd-pay .pay-week {
+  padding-block: 12px;
+  border-top: 1px solid var(--pay-line);
+  margin-top: 12px;
+}
+.pd-pay .pay-week .pay-period {
+  margin-block: 12px;
+}
+.pd-pay .pay-weekday {
+  display: block;
+  margin: 10px 0 4px;
+}
+.pd-pay .pay-week .pay-shift {
+  min-height: 82px;
+  justify-content: center;
+}
+.pd-pay .pay-total {
+  padding: 20px 24px;
+  min-height: 160px;
+}
+.pd-pay .pay-total strong {
+  display: block;
+  margin-block: 8px;
+  font-size: clamp(32px, 3.5vw, 48px);
+  line-height: 1.25;
+}
+.pd-pay .pay-preview {
+  min-height: 130px;
+  padding: 20px;
+}
+.pd-pay .pay-preview .pay-large {
+  display: block;
+  margin-top: 8px;
+  font-size: 34px;
+}
+.pd-pay .pay-unit {
+  display: grid;
+  gap: 10px;
+  align-content: space-between;
+  min-height: 223px;
+  font-size: 13px;
+}
+.pd-pay .pay-params {
+  display: grid;
+  grid-template-columns: 120px 120px minmax(0, 320px);
+  gap: 12px;
+  color: var(--pay-muted);
+  font-size: 12px;
+}
+.pd-pay .pay-params :is(input, [role="combobox"]) {
+  margin-block: 4px;
+  min-height: 36px;
+  height: 36px;
+  background: white;
+  color: var(--pay-ink);
+}
+.pd-pay .pay-params .pay-choice {
+  width: auto;
+}
+@media (max-width: 1140px) {
+  .pd-pay .pay-grid {
+    grid-template-columns: 226px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .pd-pay .pay-params {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pd-pay .pay-params > :last-child {
+    grid-column: 1/-1;
+  }
+  .pd-pay .pay-calendar {
+    grid-template-columns: 240px 1fr;
+  }
+}
+@media (max-width: 920px) {
+  .pd-pay .pay-grid {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+  }
+  .pd-pay .pay-aside {
+    max-height: 340px;
+    overflow-y: auto;
+  }
+  .pd-pay .pay-calendar {
+    grid-template-columns: 1fr;
+  }
+  .pd-pay .pay-calendar-days button {
+    font-size: 11px;
+  }
+  .pd-pay .pay-calendar-days button span {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .pd-pay .pay-main,
+  .pd-pay .pay-total,
+  .pd-pay .pay-box,
+  .pd-pay .pay-tint {
+    padding: 12px;
+  }
+  .pd-pay .pay-proof-field {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pd-pay .pay-entry {
+    gap: 10px;
+  }
+  .pd-pay .pay-entry img {
+    height: 128px;
+    width: 100%;
+  }
+  .pd-pay .pay-entry > button:first-child {
+    width: 100%;
+  }
+  .pd-pay .pay-actions button {
+    flex: 1;
+  }
+}
+
+body[data-paydesk-theme="employer"] .pay-modal > * {
+  flex-shrink: 0;
+}
+body[data-paydesk-theme="employer"] .pay-modal h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.pay-modal .pay-tabs {
+  display: flex;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--pay-pale);
+}
+.pay-modal .pay-tabs button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 8px;
+}
+.pay-modal .pay-tabs button[aria-pressed="true"] {
+  color: var(--pay-purple);
+  background: var(--pay-tint);
+}
+
+/* Adjustments */
+.pd-pay .pay-adjust :is(.pay-aside, .pay-main, .pay-adjust-total) {
+  border: 1px solid var(--pay-line);
+  border-radius: 12px;
+}
+.pd-pay .pay-adjust .pay-aside {
+  padding: 13px;
+}
+.pd-pay .pay-adjust .pay-aside :is(input, .pay-picker) {
+  background: var(--pay-pale);
+  border: 0;
+  height: 44px;
+  font-size: 16px;
+}
+.pd-pay .pay-adjust-total {
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) repeat(2, 156px);
+  padding: 24px 24px 24px 28px;
+  min-height: 160px;
+}
+.pd-pay .pay-adjust-total strong {
+  display: block;
+  font-size: 24px;
+  margin-top: 8px;
+}
+.pd-pay .pay-adjust-total > div:first-child strong {
+  font-size: clamp(30px, 3vw, 44px);
+  line-height: 60px;
+}
+.pd-pay .pay-adjust-total .pay-card {
+  display: grid;
+  align-content: center;
+  min-height: 100px;
+  padding: 16px;
+  color: var(--pay-muted);
+}
+.pd-pay .pay-adjust-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 92px) minmax(110px, 192px) minmax(110px, 140px) minmax(100px, 1fr);
+  align-items: center;
+  color: #493953;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.pd-pay .pay-adjust-row > * {
+  padding-right: 8px;
+}
+.pd-pay div.pay-adjust-row {
+  background: var(--pay-tint);
+  border-radius: 6px;
+}
+.pd-pay summary.pay-adjust-row {
+  min-height: 88px;
+}
+.pd-pay summary.pay-adjust-row strong {
+  font-size: 18px;
+}
+.pd-pay .pay-adjust-item {
+  border-bottom: 1px solid var(--pay-line);
+}
+.pd-pay summary.pay-adjust-row:hover {
+  background: var(--pay-pale);
+}
+
+/* Wage overview and employee drawer */
+.pd-pay .pay-months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  justify-items: center;
+  align-items: center;
+}
+.pd-pay .pay-months button {
+  width: 48px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pd-pay .pay-months button:hover {
+  background: var(--pay-tint);
+}
+.pd-pay .pay-months button[aria-pressed="true"] {
+  color: white;
+  background: var(--pay-purple);
+}
+.pd-pay .pay-wage-stats {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pd-pay .pay-wage-stats > div {
+  border: 1px solid var(--pay-line);
+  padding: 18px 20px 8px;
+  color: var(--pay-muted);
+  min-height: 124px;
+}
+.pd-pay .pay-wage-stats > div:first-child {
+  background: var(--pay-tint);
+}
+.pd-pay .pay-wage-stats strong {
+  display: block;
+  font-size: clamp(22px, 2vw, 30px);
+  color: var(--pay-ink);
+  margin-block: 6px;
+}
+.pd-pay .pay-employees {
+  gap: 20px;
+  min-height: 480px;
+}
+.pd-pay .pay-search {
+  width: min(100%, 240px);
+  position: relative;
+}
+.pd-pay .pay-search input {
+  height: 40px;
+  border: 0;
+  background: var(--pay-pale);
+  padding-left: 40px;
+}
+.pd-pay .pay-search svg {
+  color: var(--pay-muted);
+  position: absolute;
+  left: 12px;
+  top: 11px;
+}
+.pd-pay .pay-wage-line {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-width: 730px;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  border-bottom: 1px solid var(--pay-line);
+  min-height: 48px;
+  color: var(--pay-muted);
+  font-size: 13px;
+}
+.pd-pay .pay-wage-line > * {
+  padding: 8px 0 8px 16px;
+  text-align: left;
+}
+.pd-pay button.pay-wage-line {
+  color: #493953;
+  font-size: 14px;
+  min-height: 76px;
+}
+.pd-pay button.pay-wage-line:hover {
+  background: var(--pay-pale);
+}
+.pd-pay .pay-wage-line strong {
+  font-size: 16px;
+}
+body[data-paydesk-theme="employer"] .pay-wage-sheet {
+  padding: 28px;
+  gap: 28px;
+}
+body[data-paydesk-theme="employer"] .pay-wage-sheet > div:first-child {
+  background: var(--pay-purple);
+  margin: -28px -28px 0;
+  padding: 28px 64px 18px 28px;
+}
+body[data-paydesk-theme="employer"] .pay-wage-sheet > div:first-child h2,
+body[data-paydesk-theme="employer"] .pay-wage-sheet > button[aria-label] {
+  color: white;
+}
+body[data-paydesk-theme="employer"] .pay-wage-sheet > button[aria-label] {
+  top: 24px;
+  right: 24px;
+}
+.pay-wage-sheet .pay-wage-hero {
+  background: var(--pay-purple);
+  color: white;
+  margin: -29px -28px 0;
+  padding: 0 28px 32px;
+}
+.pay-wage-sheet .pay-wage-hero button {
+  border-bottom: 3px solid transparent;
+  font-size: 18px;
+  font-weight: 700;
+  color: #dbc5f8;
+  min-width: 94px;
+  height: 44px;
+  text-align: left;
+}
+.pay-wage-sheet .pay-wage-hero button[aria-pressed="true"] {
+  border-color: white;
+  color: white;
+}
+.pay-wage-sheet .pay-wage-hero .pay-line {
+  margin-block: 24px 12px;
+}
+.pay-wage-sheet .pay-wage-hero strong {
+  font-size: 44px;
+}
+.pay-wage-sheet .pay-wage-paid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  color: var(--pay-muted);
+  font-size: 12px;
+}
+.pay-wage-sheet .pay-wage-paid strong {
+  color: var(--pay-ink);
+  display: block;
+  font-size: 20px;
+  margin-top: 4px;
+}
+.pay-wage-sheet .pay-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-block: 12px;
+}
+.pay-wage-sheet .pay-chart > div {
+  min-width: 88px;
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  color: var(--pay-muted);
+  font-size: 12px;
+}
+.pay-wage-sheet .pay-chart > div[data-current="true"] {
+  color: var(--pay-purple);
+  font-weight: 700;
+}
+.pay-wage-sheet .pay-chart i {
+  width: 36px;
+  background: var(--pay-tint);
+  border-radius: 5px 5px 0 0;
+}
+.pay-wage-sheet .pay-chart [data-current="true"] i {
+  background: var(--pay-purple);
+}
+.pay-wage-sheet .pay-chart > div i[data-negative="true"] {
+  background: #d92d20;
+}
+.pay-wage-sheet .pay-composition {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  grid-template-columns: 15% 1fr 31%;
+}
+.pay-wage-sheet .pay-composition strong {
+  font-size: 16px;
+  text-align: right;
+}
+.pay-wage-sheet .pay-composition div {
+  height: 8px;
+  background: var(--pay-pale);
+  border-radius: 8px;
+}
+.pay-wage-sheet .pay-composition i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+}
+@media (max-width: 1180px) {
+  .pd-pay .pay-months {
+    grid-template-columns: repeat(6, 1fr);
+    padding-block: 6px;
+  }
+  .pd-pay .pay-wage-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-pay .pay-adjust-total {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+    gap: 8px;
+  }
+  .pd-pay .pay-adjust-total > div:first-child {
+    grid-column: 1/-1;
+  }
+  .pd-pay .pay-adjust-row {
+    grid-template-columns: 16% 29% 26% 29%;
+  }
+}
+@media (max-width: 760px) {
+  .pd-pay .pay-wage-stats {
+    gap: 8px;
+  }
+  .pd-pay .pay-wage-stats > div {
+    padding: 12px;
+    min-height: 100px;
+  }
+  .pd-pay .pay-wage-stats strong {
+    font-size: 18px;
+  }
+  .pd-pay .pay-adjust-total .pay-card {
+    padding: 10px;
+    min-height: 72px;
+  }
+  .pd-pay .pay-adjust-total strong {
+    font-size: 18px;
+  }
+  .pd-pay .pay-adjust-row {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .pd-pay summary.pay-adjust-row strong {
+    font-size: 14px;
+  }
+  .pay-wage-sheet .pay-wage-hero strong {
+    font-size: 32px;
+  }
+  .pay-wage-sheet .pay-wage-paid strong {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 1141px) and (min-height: 700px) {
+  .pd-pay .pay-grid {
+    height: calc(100dvh - 112px);
+  }
+  .pd-pay .pay-calendar ~ .pay-grid {
+    height: calc(100dvh - 196px);
+  }
+  .pd-pay .pay-grid > .pay-stack {
+    min-height: 0;
+  }
+  .pd-pay :is(.pay-aside, .pay-main) {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #e7dfed transparent;
+  }
+  .pd-pay :is(.pay-aside, .pay-main) > * {
+    flex-shrink: 0;
+  }
+}
+.pd-pay .pay-total {
+  padding-block: 20px 12px;
+}
+.pd-pay .pay-total strong {
+  margin-bottom: 6px;
+}
+.pd-pay .pay-shift[aria-pressed="true"] {
+  background: var(--pay-tint);
+}
+.pd-pay .pay-choice [role="combobox"] > span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.pd-pay .pay-params [role="combobox"] {
+  width: 100%;
+}
+.pd-pay .pay-adjust .pay-month-input {
+  display: flex;
+  width: 100%;
+  background: var(--pay-pale);
+  padding: 0 12px;
+  color: var(--pay-ink);
+  border-radius: 8px;
+  min-height: 44px;
+  align-items: center;
+  font-size: 16px;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.pd-pay .pay-month-input svg {
+  color: var(--pay-muted);
+}
+body[data-paydesk-theme="employer"] .pay-month-menu {
+  border-color: #e7dfed;
+  color: #200936;
+}
+.pay-month-menu input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.pay-month-menu input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+@media (max-width: 920px) {
+  .pd-pay .pay-week .pay-empty-weekday {
+    display: none;
+  }
+  .pd-pay .pay-week {
+    padding-bottom: 0;
+  }
+  .pd-pay .pay-week .pay-period {
+    margin-block: 4px;
+  }
+  .pd-pay .pay-week .pay-shift {
+    min-height: 68px;
+    padding-block: 6px;
+  }
+  .pd-pay .pay-aside:has(.pay-week) {
+    max-height: 398px;
+  }
+  .pd-pay .pay-total {
+    min-height: 118px;
+    padding-block: 14px;
+  }
+  .pd-pay .pay-review-summary .pay-choice {
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .pd-pay .pay-employees {
+    min-height: auto;
+    gap: 12px;
+  }
+  .pd-pay .pay-wage-line {
+    min-width: 0;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px 10px;
+  }
+  .pd-pay .pay-wage-line > * {
+    padding: 0;
+  }
+  .pd-pay div.pay-wage-line {
+    display: flex;
+    justify-content: flex-end;
+    min-height: 34px;
+  }
+  .pd-pay div.pay-wage-line span {
+    display: none;
+  }
+  .pd-pay button.pay-wage-line {
+    padding: 12px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 13px;
+  }
+  .pd-pay button.pay-wage-line > :nth-child(6) {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+  .pd-pay button.pay-wage-line > :nth-child(2) {
+    font-size: 15px;
+  }
+  .pd-pay button.pay-wage-line > :nth-child(n + 3):nth-child(-n + 5)::before {
+    display: block;
+    font-size: 11px;
+    color: var(--pay-muted);
+  }
+  .pd-pay button.pay-wage-line > :nth-child(3)::before {
+    content: "已公布";
+  }
+  .pd-pay button.pay-wage-line > :nth-child(4)::before {
+    content: "已登记发放";
+  }
+  .pd-pay button.pay-wage-line > :nth-child(5)::before {
+    content: "剩余待发";
+  }
+}

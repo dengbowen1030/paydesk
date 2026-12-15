@@ -45,7 +45,7 @@ def grab_env(client, manager):
     rounds = [{"opens": fmt(now + 300 + i * 1200), "closes": fmt(now + 900 + i * 1200), "quota": 1}
               for i in range(3)]
     opens = [int(datetime.fromisoformat(row["opens"]).replace(tzinfo=TZ).timestamp()) for row in rounds]
-    cells = [{"date": day, "slot": slot, "shopId": shop, "capacity": 2}
+    cells = [{"date": day, "slot": slot, "shopId": shop, "capacity": 1}
              for slot in ("morning", "afternoon", "evening", "overnight") for shop in shops]
     body = {"name": "三轮验证", "startDate": day, "endDate": day, "rounds": rounds,
             "cells": cells, "reason": "准备排班"}
@@ -103,11 +103,15 @@ def test_create_update_close_plan_versions_overlap_and_replay(client, grab_env):
     assert closed.status_code == 200, closed.text
     assert closed.json()["plan"]["closed"] is True
     assert_error(client.post(f"/api/v1/grab-plans/{plan['id']}/close", json={"version": 3, "reason": "重关"}), "GRAB_PLAN_LOCKED")
-    # A closed range remains reserved, matching the existing business rule.
-    assert_error(client.post("/api/v1/grab-plans", json=body, headers=headers()), "GRAB_PLAN_OVERLAP")
-    assert len(db_rows(client, "SELECT * FROM grab_events")) == 3
+    # Reopening vacancies creates a separate plan without reviving the closed one.
+    replacement = client.post("/api/v1/grab-plans", json=body, headers=headers())
+    assert replacement.status_code == 201, replacement.text
+    assert replacement.json()["plan"]["id"] != plan["id"]
+    original = next(item for item in client.get("/api/v1/grab-plans").json()["items"] if item["id"] == plan["id"])
+    assert original == closed.json()["plan"]
+    assert len(db_rows(client, "SELECT * FROM grab_events")) == 4
     assert [r["action"] for r in db_rows(client, "SELECT action FROM audit_logs WHERE action LIKE 'grab_plan.%' ORDER BY id")] == [
-        "grab_plan.create", "grab_plan.update", "grab_plan.close"]
+        "grab_plan.create", "grab_plan.update", "grab_plan.close", "grab_plan.create"]
 
 
 def test_plan_requires_future_first_round_and_active_shops(client, grab_env):
@@ -171,7 +175,8 @@ def test_claim_replay_precedes_business_checks_and_scopes_key_to_actor_path_and_
     sql(client, "UPDATE grab_plans SET closed=0,version=1")
     login(client, grab_env["users"][1]["name"])
     with patch("time.time", return_value=grab_env["opens"][0]):
-        assert claim(client, grab_env, key=key).status_code == 200
+        assert_error(claim(client, grab_env, key=key), "GRAB_CAPACITY_FULL")
+        assert claim(client, grab_env, key=key, shops=grab_env["shops"][1:2]).status_code == 200
     assert len(db_rows(client, "SELECT * FROM grab_units")) == 2
     assert len(db_rows(client, "SELECT * FROM idempotency_keys")) == 2
 

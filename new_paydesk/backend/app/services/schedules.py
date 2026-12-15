@@ -60,7 +60,9 @@ def normalize_snapshot(connection, snapshot, *, manager=False):
     data['shopCheckins'] = [
         {'shopId': identifier, 'shopName': name,
          'checkedIn': bool(checkins.get(identifier, {}).get('checkedIn', False)),
-         'enteredAt': checkins.get(identifier, {}).get('enteredAt')}
+         'enteredAt': checkins.get(identifier, {}).get('enteredAt'),
+         'checkedOut': bool(checkins.get(identifier, {}).get('checkedOut', False)),
+         'exitedAt': checkins.get(identifier, {}).get('exitedAt')}
         for identifier, name in zip(ids, data['shopNames'])
     ]
     if manager:
@@ -147,8 +149,8 @@ def schedule_items(connection, rows, *, manager=False):
     checkins = {}
     if normal_ids:
         placeholders = ','.join('?' for _ in normal_ids)
-        checkins = {(r['shift_id'], r['shop_id']): r['entered_at'] for r in connection.execute(
-            f'SELECT shift_id,shop_id,entered_at FROM work_entries WHERE shift_id IN ({placeholders})', normal_ids)}
+        checkins = {(r['shift_id'], r['shop_id'], r['employee_id']): r for r in connection.execute(
+            f'SELECT shift_id,shop_id,employee_id,entered_at,exited_at FROM work_entries WHERE shift_id IN ({placeholders})', normal_ids)}
     result = []
     for row in rows:
         historical = 'import_digest' in row.keys()
@@ -165,10 +167,14 @@ def schedule_items(connection, rows, *, manager=False):
             'shopCheckins': [], 'startsAt': starts_at, 'endsAt': ends_at,
         }
         for identifier, name in zip(shop_ids, names):
-            entered_at = None if historical else checkins.get((row['id'], identifier))
+            attendance = None if historical else checkins.get((row['id'], identifier, row['employee_id']))
+            entered_at = attendance['entered_at'] if attendance is not None else None
+            exited_at = attendance['exited_at'] if attendance is not None else None
             item['shopCheckins'].append({'shopId': identifier, 'shopName': name,
                                         'checkedIn': entered_at is not None,
-                                        'enteredAt': epoch_iso(entered_at) if entered_at is not None else None})
+                                         'enteredAt': epoch_iso(entered_at) if entered_at is not None else None,
+                                         'checkedOut': exited_at is not None,
+                                         'exitedAt': epoch_iso(exited_at) if exited_at is not None else None})
         if manager and historical:
             item.update(historyDigest=row['import_digest'], legacyEmployeeId=row['legacy_employee_id'],
                         historyWages=json.loads(row['wages_json']), sourceRowCount=len(json.loads(row['ordinals_json'])))
@@ -192,10 +198,12 @@ def schedule_item(connection, row, *, manager=False):
 
 
 def write_history(connection, actor_id, action, before, after, reason, now):
-    connection.execute('''INSERT INTO schedule_history(schedule_id,actor_id,action,reason,before_json,after_json,created_at)
+    cursor = connection.execute('''INSERT INTO schedule_history(schedule_id,actor_id,action,reason,before_json,after_json,created_at)
                           VALUES (?,?,?,?,?,?,?)''',
                        (after['id'], actor_id, action, reason, json.dumps(before, ensure_ascii=False),
                         json.dumps(after, ensure_ascii=False), now))
+    from app.services.schedule_cells import record_notices
+    record_notices(connection, cursor.lastrowid, before, after, now)
 
 
 def find_schedules(connection, actor, start, end, *, shop_id=None, employee_id=None, slot=None, include_historical=True):
@@ -259,6 +267,14 @@ def save_schedule(connection, actor_id, action, body, now, identifier=None):
             raise AppError('VALIDATION_ERROR', 422, '请选择审核通过且未停用的员工')
         shops = {r['id']: r['status'] for r in connection.execute('SELECT id,status FROM shops')}
         for shop_id in body.shop_ids:
+            # Existing legacy collisions may shrink. Never add a new occupant.
+            retained = (before and before['date'] == body.date and before['slot'] == body.slot
+                        and shop_id in before['shopIds'] and before['employeeId'] == body.employee_id)
+            if not retained and connection.execute(
+                    """SELECT 1 FROM schedules s, json_each(s.shop_ids_json) j
+                       WHERE s.status='active' AND s.date=? AND s.slot=? AND j.value=? AND s.id<>?""",
+                    (body.date, body.slot, shop_id, identifier or '')).fetchone():
+                raise AppError('SCHEDULE_CONFLICT', 409, '该门店班次已有负责人，请刷新后换人')
             if shop_id not in shops or (shops[shop_id] != 'active' and (before is None or shop_id not in before['shopIds'])):
                 raise AppError('VALIDATION_ERROR', 422, '不能新增不存在或已停用的店铺')
             if connection.execute("SELECT 1 FROM m5_legacy_records WHERE kind='shifts' AND voided=0 AND employee_id=? AND date=? AND slot=? AND shop_id=?", (body.employee_id, body.date, body.slot, shop_id)).fetchone():

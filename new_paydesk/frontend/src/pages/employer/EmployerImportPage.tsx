@@ -1,47 +1,314 @@
-import { Plus, Download, Upload } from "lucide-react";
-import { useEmployerImportData } from "@/features/import/useEmployerImportData";
-import { PayTitle, PayFilters, Field, Choice, NoteField, MutationNotice } from "@/components/pay/PayShared";
-import { FinanceWarnings, HistoricalNote, LegacyState } from "@/components/finance/FinanceShared";
-import { LegacyModuleEditor } from "@/components/finance/LegacyModuleEditor";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { m5Api, type M5 } from "@/api/m5";
+import { PageActions } from "@/components/employer/PageActions";
+import { Field, Choice, MutationNotice } from "@/components/pay/PayShared";
 import { ErrorNotice } from "@/components/handoff/HandoffDetails";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
 import { MoneyText } from "@/components/shared/MoneyText";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { SHIFT_META, SHIFT_ORDER, formatBeijingDateTime } from "@/lib/format";
-import type { ShiftKey } from "@/api/types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AdminBadge, AdminIcon } from "@/features/admin/AdminUI";
+import { useEmployerImportData } from "@/features/import/useEmployerImportData";
+import { ImportDialog, LegacyShiftDialog, type ImportPanel } from "@/features/import/ImportDialogs";
+import { getBeijingTodayYmd, SHIFT_META } from "@/lib/format";
+
+function range({ firstDate, lastDate }: M5["LegacyDateRange"]) {
+  if (!firstDate || !lastDate) return "—";
+  const start = firstDate.slice(0, 4) === lastDate.slice(0, 4) ? 5 : 0;
+  return firstDate.slice(start).replaceAll("-", ".") + " – " + lastDate.slice(start).replaceAll("-", ".");
+}
+
+function Reconciliation({ id }: { id: string }) {
+  const query = useQuery({
+    queryKey: ["m5", "reconciliation", id],
+    queryFn: () => m5Api.reconciliation(id),
+    staleTime: 30_000,
+  });
+  if (query.error)
+    return (
+      <button className="pda-link" onClick={() => void query.refetch()}>
+        重试对账查询
+      </button>
+    );
+  if (!query.data) return <Skeleton className="h-5 w-14" />;
+  if (query.data.status === "passed") return <span className="text-emerald-700">对账通过</span>;
+  if (query.data.status === "failed") return <span className="text-amber-700">存在差异</span>;
+  return <span className="pd-muted">尚未执行</span>;
+}
+
+const batchColumns = ["原档名称", "班次日期", "门店 / 员工", "导入状态", "对账结果", "操作"];
+const shiftColumns = ["日期 / 班次", "门店", "员工", "数据来源", "录入状态", "操作"];
 
 export function EmployerImportPage() {
-  const d = useEmployerImportData(), p = d.preview, draft = d.draft;
-  const locked = d.mutation.locked || d.mutation.conflict || d.commitOpen || d.revisionOpen;
-  return <div className="min-w-0 space-y-5"><PayTitle title="旧版迁移与手工补录" description="保留原始备份，按实际日期承接旧账。导入不会自动公布工资或登记付款。" /><HistoricalNote />
-    <Card><CardHeader><CardTitle>1. 上传旧 JSON 体检</CardTitle></CardHeader><CardContent className="space-y-4"><div className="min-w-0 space-y-2"><Label htmlFor="legacy-json-file">选择 v1～v6 旧版 JSON 原档（最多 4 MiB）</Label><Input id="legacy-json-file" type="file" accept=".json,application/json" className="min-h-[44px] min-w-0 max-w-full text-xs" disabled={locked} onChange={event => d.setFile(event.target.files?.[0] ?? null)} /></div><Button size="touch" disabled={!d.file || locked} onClick={d.prepare}><Upload />{d.mutation.isSubmitting ? "正在处理…" : "上传并预览"}</Button><Choice id="import-batch" label="查看已留存批次" value={d.batchId || "none"} onChange={value => d.chooseBatch(value === "none" ? "" : value)} disabled={locked} options={[{ value: "none", label: "请选择批次" }, ...(d.batches.data?.items ?? []).map(item => ({ value: item.id, label: `${item.name} · ${item.status === "committed" ? "已导入" : item.status === "duplicate" ? "重复备份" : "待确认"}` }))]} /><ErrorNotice error={d.batches.error ?? d.batch.error} /></CardContent></Card>
-    <MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} />
-    {d.batch.isLoading && <Skeleton className="h-44" />}
-    {p && <Card><CardHeader><CardTitle>2. 核对范围、关联关系与冲突</CardTitle></CardHeader><CardContent className="space-y-5"><div className="flex flex-wrap items-center gap-2"><Badge variant="slate">{p.batch.sourceKind === "manual" ? "手工来源" : `旧版 v${p.batch.sourceVersion}`}</Badge><Badge variant={p.batch.status === "committed" ? "emerald" : "amber"}>{p.batch.status === "committed" ? "已导入" : p.batch.status === "duplicate" ? "重复备份" : "尚未写入业务账"}</Badge></div><div className="grid gap-2 text-sm tabular-nums sm:grid-cols-2"><p>店铺 {p.batch.counts.shops} · 员工 {p.batch.counts.employees}</p><p>班次输入 {p.batch.counts.shifts} · 日流水 {p.batch.counts.daily}</p><p>奖惩 {p.batch.counts.adjustments} · 其他收支 {p.batch.counts.expenses}</p><p>公式 {p.batch.counts.formulas}</p><p>班次：{p.batch.shiftRange.firstDate ?? "无"} ～ {p.batch.shiftRange.lastDate ?? "无"}</p><p>流水：{p.batch.dailyRange.firstDate ?? "无"} ～ {p.batch.dailyRange.lastDate ?? "无"}</p></div><FinanceWarnings warnings={p.batch.warnings} /><div className="flex flex-wrap gap-2"><Button size="touch" variant="outline" disabled={locked || !p.batch.originalAvailable} onClick={d.downloadOriginal}><Download />原样下载原档</Button>{!p.batch.originalAvailable && <span className="self-center text-xs text-slate-500">手工来源没有导入原档</span>}</div><details className="rounded-md bg-slate-50 p-3 text-xs"><summary className="min-h-[44px] cursor-pointer py-3">文件校验信息</summary><p className="break-all">原始字节 SHA-256：{p.batch.rawSha256 ?? "不适用"}</p><p className="mt-2 break-all">规范化 SHA-256：{p.batch.normalizedSha256}</p></details>
-      {p.batch.status !== "committed" && p.batch.sourceKind === "json" && <>{(["shops", "employees"] as const).map(kind => <div key={kind} className="space-y-3"><h3 className="font-medium">{kind === "shops" ? "店铺关联" : "员工账号关联"}</h3>{p[kind].map((candidate, index) => {
-        const mapping = (kind === "shops" ? d.shopMappings : d.employeeMappings)[index];
-        if (!mapping) return null;
-        const targets = kind === "shops" ? d.shops : d.users;
-        return <div key={candidate.legacyId} className="grid min-w-0 gap-3 rounded-lg border p-3 md:grid-cols-2"><Choice id={`mapping-${kind}-${index}`} label={`原档：${candidate.name}`} value={mapping.targetId ?? "create"} onChange={targetId => d.updateMapping(kind, index, { targetId: targetId === "create" ? null : targetId })} disabled={locked} options={[{ value: "create", label: kind === "shops" ? "新建店铺" : "新建员工账号" }, ...targets.map(item => ({ value: item.id, label: `关联 ${item.name}` }))]} />{mapping.targetId === null && <Field id={`mapping-name-${kind}-${index}`} label="新建名称（重名时可区分）" value={mapping.name ?? candidate.name} onChange={name => d.updateMapping(kind, index, { name })} disabled={locked} />}</div>;
-      })}</div>)}
-      {p.conflicts.length > 0 && <div className="space-y-3"><h3 className="font-medium">重叠记录处理</h3>{p.conflicts.map((conflict, index) => <div key={conflict.key} className="min-w-0 rounded-lg border border-amber-200 bg-amber-50 p-3"><p className="break-words text-sm">{conflict.message}</p><p className="mt-1 break-all text-xs text-slate-500">{conflict.kind} · {conflict.legacyId}</p>{conflict.type === "revision" ? <Choice id={`conflict-${index}`} label="处理方式" value={d.conflicts.find(item => item.key === conflict.key)?.action ?? "skip"} disabled={locked} onChange={action => d.setConflicts(items => items.map(item => item.key === conflict.key ? { ...item, action: action as "skip" | "revise" } : item))} options={[{ value: "skip", label: "保留现有版本，不重复导入" }, { value: "revise", label: "明确修订为本次备份内容（留版本）" }]} /> : <p className="mt-2 text-xs">{conflict.type === "unchanged" ? "相同记录自动跳过" : "保留现有记录，不重复记账"}</p>}</div>)}</div>}
-      <NoteField id="import-reason" label="导入 / 修订原因（必填）" value={d.commitReason} onChange={d.setCommitReason} disabled={locked} /><Button size="touch" disabled={!p.canCommit || locked} onClick={() => d.setCommitOpen(true)}>检查并确认导入</Button></>}
-      <div className="rounded-md bg-slate-50 p-3 text-sm"><p>旧程序对账：{d.reconciliation.data?.status === "passed" ? "已通过" : d.reconciliation.data?.status === "failed" ? "存在差异" : "尚未执行"}</p><p className="mt-1 text-xs text-slate-500">{d.reconciliation.data?.message ?? "尚无可显示的对账结果"}</p>{d.reconciliation.data && <p className="mt-1 tabular-nums">逐班 {d.reconciliation.data.comparedShifts} · 人月 {d.reconciliation.data.comparedEmployeeMonths} · 店月 {d.reconciliation.data.comparedShopMonths} · 差异 {d.reconciliation.data.differenceCount}</p>}</div>
-    </CardContent></Card>}
-    {d.result && <Card><CardHeader><CardTitle>导入结果</CardTitle></CardHeader><CardContent className="space-y-4"><p className="text-sm tabular-nums">新增 {d.result.importedCount} · 修订 {d.result.revisedCount} · 跳过 {d.result.skippedCount}{d.result.duplicate ? " · 本次为重复导入，未重复记账" : ""}</p><FinanceWarnings warnings={d.result.warnings} />{!!d.accountsWithPasswords.length && <><p className="text-sm text-amber-800">以下新建账号初始密码仅本次展示，请妥善保存并交本人修改。</p><div className="flex flex-wrap gap-2"><Button size="touch" variant="outline" onClick={() => d.setShowPasswords(!d.showPasswords)}>{d.showPasswords ? "隐藏密码" : "显示初始密码"}</Button><Button size="touch" variant="outline" onClick={d.downloadAccounts}><Download />下载账号清单</Button></div><div className="space-y-2">{d.accountsWithPasswords.map(account => <p key={account.userId} className="break-all rounded-md bg-slate-50 p-2 text-sm">{account.name}：<span className="font-mono">{d.showPasswords ? account.initialPassword : "••••••••"}</span></p>)}</div></>}{!!d.accountsNeedingReset.length && <div role="status" className="space-y-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900"><p>以下账号已创建，本次回执不含初始密码。请到人员管理重置密码。</p>{d.accountsNeedingReset.map(account => <p key={account.userId} className="break-words">{account.name} · 已创建，需重置密码</p>)}</div>}</CardContent></Card>}
-    <PayTitle title="历史班次与七模块补录" description="上下班差额、退款、转账、佣金、存款、成本、售后；空数组保留为空白，勾核标记不等同新版凭证核对。" action={<Button size="touch" disabled={locked || d.reading} onClick={() => void d.openShift()}><Plus />手工补录</Button>} />
-    <PayFilters open={d.mobileOpen} onOpen={d.setMobileOpen}><Field id="history-month" label="月份" type="month" value={d.month} onChange={d.setMonth} /><Choice id="history-shop" label="门店" value={d.shopId} onChange={d.setShopId} options={[{ value: "all", label: "全部门店" }, ...d.shops.map(shop => ({ value: shop.id, label: shop.name }))]} /><Choice id="history-employee" label="员工" value={d.employeeId} onChange={d.setEmployeeId} options={[{ value: "all", label: "全部员工" }, ...d.users.map(user => ({ value: user.id, label: user.name }))]} /></PayFilters><ErrorNotice error={d.shifts.error} retry={() => void d.shifts.refetch()} />
-    {d.shifts.isLoading ? <Skeleton className="h-48" /> : !d.shifts.data?.items.length ? <EmptyState title="该范围没有历史班次" description="可调整月份，或直接手工补录，无需先上传旧档。" /> : <div className="grid min-w-0 gap-4 xl:grid-cols-2">{d.shifts.data.items.map(item => <Card key={item.id} className="min-w-0"><CardHeader><CardTitle className="flex flex-wrap justify-between gap-2"><span>{item.employeeName} · {item.shopName}</span><MoneyText cents={item.calculatedCents} signed /></CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-sm tabular-nums">{item.date} · {SHIFT_META[item.slot].label} · v{item.version}</p><LegacyState inputState={item.inputState} isFuture={item.isFuture} /><p className="text-xs text-slate-500">上方为旧口径计算值；公布和付款状态未知。</p><Button size="touch" variant="outline" disabled={locked || d.reading} onClick={() => void d.openShift(item)}>查看 / 修订历史输入</Button></CardContent></Card>)}</div>}
-    {!!d.shifts.data?.total && <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm tabular-nums">共 {d.shifts.data.total} 条，当前 {d.offset + 1}～{Math.min(d.offset + 50, d.shifts.data.total)}</p><div className="flex gap-2"><Button size="touch" variant="outline" disabled={d.offset === 0} onClick={() => d.setOffset(Math.max(0, d.offset - 50))}>上一页</Button><Button size="touch" variant="outline" disabled={d.offset + 50 >= d.shifts.data.total} onClick={() => d.setOffset(d.offset + 50)}>下一页</Button></div></div>}
-    <Sheet open={Boolean(draft)} onOpenChange={open => { if (!open) d.closeDraft(); }}><SheetContent side="right" className="w-full sm:max-w-2xl"><SheetHeader><SheetTitle>{draft?.id ? "修订历史班次" : "手工补录班次"}</SheetTitle><SheetDescription>按旧口径冻结计算，保留原档与每次修订；不会自动公布或付款。</SheetDescription></SheetHeader>{draft && <div className="space-y-4"><HistoricalNote /><Choice id="manual-shop" label="门店" value={draft.shopId} disabled={locked || Boolean(draft.id)} onChange={shopId => d.patchDraft({ shopId })} options={d.shops.map(shop => ({ value: shop.id, label: shop.name }))} /><Choice id="manual-employee" label="员工" value={draft.employeeId} disabled={locked || Boolean(draft.id)} onChange={employeeId => d.patchDraft({ employeeId })} options={d.users.filter(user => user.role === "employee" || user.id === draft.employeeId).map(user => ({ value: user.id, label: user.name }))} /><Field id="manual-date" label="日期" type="date" value={draft.date} disabled={locked || Boolean(draft.id)} onChange={date => d.patchDraft({ date })} /><Choice id="manual-slot" label="班次" value={draft.slot} disabled={locked || Boolean(draft.id)} onChange={slot => d.patchDraft({ slot: slot as ShiftKey })} options={SHIFT_ORDER.map(slot => ({ value: slot, label: SHIFT_META[slot].label }))} /><Field id="manual-rate" label="冻结提成比例（%）" value={draft.rate} disabled={locked} onChange={rate => d.patchDraft({ rate })} /><Field id="manual-ad" label="本店本班投流（元）" value={draft.adSpend} disabled={locked} onChange={adSpend => d.patchDraft({ adSpend })} /><NoteField id="manual-formula" label="冻结公式表达式" value={draft.formulaExpr} disabled={locked} maxLength={1000} onChange={formulaExpr => d.patchDraft({ formulaExpr })} /><LegacyModuleEditor modules={draft.modules} disabled={locked} update={d.updateCell} add={d.addCell} remove={d.removeCell} /><NoteField id="manual-note" label="备注" value={draft.note} disabled={locked} maxLength={2000} onChange={note => d.patchDraft({ note })} /><NoteField id="manual-reason" label="补录 / 修订原因（必填）" value={draft.reason} disabled={locked} onChange={reason => d.patchDraft({ reason })} /><MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} /><Button size="touch" disabled={locked} onClick={() => d.saveShift()}>{d.mutation.isSubmitting ? "正在保存…" : draft.id ? "保存历史修订" : "保存手工补录"}</Button>{draft.history.length > 0 && <details className="rounded-md border p-3"><summary className="min-h-[44px] cursor-pointer py-2 text-sm font-medium">修订版本</summary><div className="space-y-3">{draft.history.map(version => <div key={version.version} className="border-t pt-3 text-sm"><p className="tabular-nums">v{version.version} · {version.actorName} · {formatBeijingDateTime(version.createdAt)}</p><p className="break-words text-slate-600">{version.reason}</p><MoneyText cents={version.calculatedCents} signed /></div>)}</div></details>}</div>}</SheetContent></Sheet>
-    <ConfirmActionDialog open={d.commitOpen} onOpenChange={open => { if (!d.mutation.locked) d.setCommitOpen(open); }} title="确认导入旧账" description={<><p>将按已选关联关系新增或修订历史账目，重叠记录按所选方式处理。工资公布与付款状态仍为未知。</p><p className="mt-2 break-words">操作原因：{d.commitReason || "尚未填写，请返回补充"}</p><MutationNotice mutation={d.mutation} /></>} isSubmitting={d.mutation.locked} onConfirm={d.commit} />
-    <ConfirmActionDialog open={d.revisionOpen} onOpenChange={open => { if (!d.mutation.locked) d.setRevisionOpen(open); }} title="确认修订历史班次" description={<><p>将创建新版本并刷新有效历史计算结果；如涉及已公布工资，继续通过补差处理，原单不覆盖。</p><MutationNotice mutation={d.mutation} /></>} isSubmitting={d.mutation.locked} onConfirm={() => d.saveShift(true)} />
-  </div>;
+  const d = useEmployerImportData();
+  const [panel, setPanel] = useState<ImportPanel | null>(null);
+  const [batchOffset, setBatchOffset] = useState(0);
+  const locked = d.mutation.locked || d.reading;
+  const batches = d.batches.data?.items ?? [];
+  const pendingCount = batches.filter((item) => item.status === "prepared").length;
+  const sources = new Map(batches.map((batch) => [batch.id, batch.sourceKind]));
+  const showPanel = (next: ImportPanel | null, id = "") => {
+    if (locked) return;
+    d.chooseBatch(id);
+    d.setFile(null);
+    setPanel(next);
+  };
+  const reset = () => {
+    d.setMonth(getBeijingTodayYmd().slice(0, 7));
+    d.setShopId("all");
+    d.setEmployeeId("all");
+  };
+
+  return (
+    <div className="pda">
+      <PageActions>
+        <Button disabled={locked} onClick={() => showPanel("upload")}>
+          上传旧账
+        </Button>
+      </PageActions>
+      {!panel && !d.draft && d.mutation.error && (
+        <MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} />
+      )}
+      <section className="pd-card pda-box">
+        <div className="pda-bar">
+          <h2>导入批次</h2>
+          {pendingCount > 0 && <AdminBadge tone="warning">{pendingCount} 个待确认</AdminBadge>}
+          <span className="pd-muted ml-auto">支持旧版 v1–v6 JSON，单个文件不超过 4 MiB</span>
+        </div>
+        {d.batches.error && <ErrorNotice error={d.batches.error} retry={() => void d.batches.refetch()} />}
+        {d.batches.isLoading ? (
+          <Skeleton className="h-44" />
+        ) : batches.length === 0 ? (
+          !d.batches.error && (
+            <EmptyState title="暂无导入批次" description="上传旧版 JSON 进行体检，或直接手工补录班次。" />
+          )
+        ) : (
+          <Table className="pda-table pda-batches" aria-label="导入批次">
+            <colgroup>
+              {["25.4%", "15.3%", "13.7%", "11%", "14.1%", "20.5%"].map((w) => (
+                <col key={w} style={{ width: w }} />
+              ))}
+            </colgroup>
+            <TableHeader>
+              <TableRow>
+                {batchColumns.map((label) => (
+                  <TableHead key={label}>{label}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {batches.slice(batchOffset, batchOffset + 10).map((b) => (
+                <TableRow key={b.id}>
+                  <TableCell data-label={batchColumns[0]}>
+                    <div className="pda-person">
+                      <span className="pda-icon">
+                        <AdminIcon name={b.sourceKind === "manual" ? "history" : "json"} />
+                      </span>
+                      <strong>{b.name}</strong>
+                      {b.sourceVersion != null && <small>v{b.sourceVersion}</small>}
+                    </div>
+                  </TableCell>
+                  <TableCell data-label={batchColumns[1]}>{range(b.shiftRange)}</TableCell>
+                  <TableCell data-label={batchColumns[2]}>
+                    {b.counts.shops} 家 / {b.counts.employees} 人
+                  </TableCell>
+                  <TableCell data-label={batchColumns[3]}>
+                    <AdminBadge
+                      tone={
+                        b.status === "prepared" ? "warning" : b.status === "committed" ? "success" : "muted"
+                      }
+                    >
+                      {b.status === "prepared" ? "待确认" : b.status === "committed" ? "已导入" : "重复备份"}
+                    </AdminBadge>
+                  </TableCell>
+                  <TableCell data-label={batchColumns[4]}>
+                    <Reconciliation id={b.id} />
+                  </TableCell>
+                  <TableCell data-label={batchColumns[5]}>
+                    <div className="pda-actions">
+                      <button
+                        className={b.status === "prepared" ? "pda-soft" : "pda-link"}
+                        disabled={locked}
+                        onClick={() => showPanel("batch", b.id)}
+                      >
+                        {b.status === "prepared" ? "继续核对" : "查看详情"}
+                      </button>
+                      {b.originalAvailable && (
+                        <button
+                          className="pda-link"
+                          disabled={locked}
+                          onClick={() => showPanel("download", b.id)}
+                        >
+                          下载原档
+                        </button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {(batchOffset > 0 || batches.length > 10) && (
+          <div className="pda-actions mt-4">
+            <Button
+              variant="outline"
+              disabled={batchOffset === 0}
+              onClick={() => setBatchOffset(batchOffset - 10)}
+            >
+              上一页
+            </Button>
+            <Button
+              variant="outline"
+              disabled={batchOffset + 10 >= batches.length}
+              onClick={() => setBatchOffset(batchOffset + 10)}
+            >
+              下一页
+            </Button>
+          </div>
+        )}
+      </section>
+
+      <section className="pd-card pda-box">
+        <div className="pda-bar pda-history-filters">
+          <h2 className="mr-auto">历史班次</h2>
+          <Field id="history-month" label="月份" type="month" value={d.month} onChange={d.setMonth} />
+          <Choice
+            id="history-shop"
+            label="门店"
+            value={d.shopId}
+            onChange={d.setShopId}
+            options={[
+              { value: "all", label: "全部门店" },
+              ...d.shops.map((shop) => ({ value: shop.id, label: shop.name })),
+            ]}
+          />
+          <Choice
+            id="history-employee"
+            label="员工"
+            value={d.employeeId}
+            onChange={d.setEmployeeId}
+            options={[
+              { value: "all", label: "全部员工" },
+              ...d.users.map((user) => ({ value: user.id, label: user.name })),
+            ]}
+          />
+          <button className="pda-soft" disabled={locked} onClick={() => void d.openShift()}>
+            手工补录
+          </button>
+        </div>
+        {d.shifts.error && <ErrorNotice error={d.shifts.error} retry={() => void d.shifts.refetch()} />}
+        {d.shifts.isLoading ? (
+          <Skeleton className="h-48" />
+        ) : !d.shifts.data?.items.length ? (
+          !d.shifts.error && (
+            <EmptyState title="该范围没有历史班次" description="可调整月份，或直接手工补录，无需先上传旧档。" />
+          )
+        ) : (
+          <Table className="pda-table pda-history" aria-label="历史班次">
+            <colgroup>
+              {["21.2%", "15.9%", "14.8%", "16.6%", "15%", "16.5%"].map((w) => (
+                <col key={w} style={{ width: w }} />
+              ))}
+            </colgroup>
+            <TableHeader>
+              <TableRow>
+                {shiftColumns.map((label) => (
+                  <TableHead key={label}>{label}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {d.shifts.data.items.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell data-label={shiftColumns[0]}>
+                    <strong className="mr-3">{item.date.slice(5).replace("-", ".")}</strong>
+                    {SHIFT_META[item.slot].label}
+                    {item.isFuture && <small>未来班次</small>}
+                  </TableCell>
+                  <TableCell data-label={shiftColumns[1]}>{item.shopName}</TableCell>
+                  <TableCell data-label={shiftColumns[2]}>
+                    <strong>{item.employeeName}</strong>
+                  </TableCell>
+                  <TableCell data-label={shiftColumns[3]}>
+                    <span className="pd-muted">
+                      {sources.get(item.importId) === "manual"
+                        ? "手工补录"
+                        : sources.get(item.importId) === "json"
+                          ? "旧账导入"
+                          : "—"}
+                    </span>
+                  </TableCell>
+                  <TableCell data-label={shiftColumns[4]}>
+                    <AdminBadge
+                      tone={
+                        item.inputState === "recorded"
+                          ? "success"
+                          : item.inputState === "partial"
+                            ? "warning"
+                            : "muted"
+                      }
+                    >
+                      {item.inputState === "recorded"
+                        ? "已录入"
+                        : item.inputState === "partial"
+                          ? "部分录入"
+                          : "空白输入"}
+                    </AdminBadge>
+                    {item.isFuture && <small>完成状态未知</small>}
+                  </TableCell>
+                  <TableCell data-label={shiftColumns[5]}>
+                    {item.isFuture && (
+                      <>
+                        <MoneyText cents={item.calculatedCents} signed />
+                        <small>上方为旧口径计算值；公布和付款状态未知。</small>
+                      </>
+                    )}
+                    <button className="pda-link" disabled={locked} onClick={() => void d.openShift(item)}>
+                      查看与修订
+                    </button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        <div className="pda-bar mt-3">
+          <p className="pd-muted">录入状态仅反映旧账内容，历史工资是否公布、是否发放仍未知。</p>
+          <button className="pda-link ml-auto" onClick={reset}>
+            重置筛选
+          </button>
+        </div>
+        {(d.shifts.data?.total ?? 0) > 50 && d.shifts.data && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm tabular-nums">
+              共 {d.shifts.data.total} 条，当前 {d.offset + 1}～{Math.min(d.offset + 50, d.shifts.data.total)}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="touch"
+                variant="outline"
+                disabled={d.offset === 0}
+                onClick={() => d.setOffset(Math.max(0, d.offset - 50))}
+              >
+                上一页
+              </Button>
+              <Button
+                size="touch"
+                variant="outline"
+                disabled={d.offset + 50 >= d.shifts.data.total}
+                onClick={() => d.setOffset(d.offset + 50)}
+              >
+                下一页
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+      {panel && <ImportDialog panel={panel} d={d} close={() => showPanel(null)} />}
+      {d.draft && <LegacyShiftDialog d={d} />}
+    </div>
+  );
 }

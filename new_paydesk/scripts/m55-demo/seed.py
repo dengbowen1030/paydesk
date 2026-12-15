@@ -44,7 +44,7 @@ with TestClient(create_app(Settings(data_dir=data))) as client:
     w.schedule("e1",["B"],tomorrow,"morning")
     pending=w.change(upcoming,kind="transfer",recipient="e1")
     assert pending.status_code in (200,201), pending.text
-    plan=w.plan({"A":3,"B":2},quota=2,date=str(today+timedelta(days=2)))
+    plan=w.plan({"A":1,"B":1},quota=2,date=str(today+timedelta(days=2)))
     w.sql("UPDATE grab_plans SET name=? WHERE id=?",("周末开放排班（演示）",plan))
     w.at(int(current.timestamp()))
     for actor,txt in (("m0","今日交接请写清退款与转账，遇到问题在这里留言。"),("e0","收到，晨班材料已整理好。")):

@@ -479,9 +479,39 @@ def save_shift(conn, actor, body, identifier=None):
     return {"shift": _shift_item(conn, row, True)}
 
 
+def _reconciliation_months(conn, identifier):
+    # Match verify_legacy_json's first-import ownership. A later revision changes
+    # the effective amounts, not the owning batch. Do not count finance mirrors.
+    rows = conn.execute("""
+        WITH grouped AS (
+            SELECT substr(date, 1, 7) AS month, kind, COUNT(*) AS row_count,
+                   COUNT(DISTINCT shop_id) AS shop_count,
+                   COUNT(*) FILTER (WHERE calculated_cents < 0) AS negatives
+            FROM m5_legacy_records
+            WHERE first_import_id = ? AND voided = 0 AND date IS NOT NULL
+            GROUP BY kind, employee_id, date, slot
+        )
+        SELECT month,
+               SUM(CASE WHEN kind = 'daily' THEN row_count ELSE 0 END) AS daily,
+               SUM(CASE WHEN kind = 'shifts' THEN row_count ELSE 0 END) AS shifts,
+               COUNT(*) FILTER (WHERE kind = 'shifts') AS schedules,
+               COUNT(*) FILTER (WHERE kind = 'shifts' AND shop_count > 1) AS crossShopShifts,
+               SUM(CASE WHEN kind = 'adjustments' THEN row_count ELSE 0 END) AS adjustments,
+               SUM(CASE WHEN kind = 'expenses' THEN row_count ELSE 0 END) AS expenses,
+               SUM(CASE WHEN kind = 'monthFees' THEN row_count ELSE 0 END) AS monthFees,
+               SUM(CASE WHEN kind = 'shifts' THEN negatives ELSE 0 END) AS negativeWages
+        FROM grouped GROUP BY month ORDER BY month
+    """, (identifier,))
+    return [dict(row) for row in rows]
+
+
 def reconciliation(conn, identifier):
     batch = _get(conn, "m5_imports", identifier)
-    return json.loads(batch["reconciliation_json"]) if batch["reconciliation_json"] else {"importId": identifier, "status": "not_run", "message": "尚未执行同份原档与旧程序的独立对账，不能标记通过。", "details": []}
+    report = json.loads(batch["reconciliation_json"]) if batch["reconciliation_json"] else {
+        "importId": identifier, "status": "not_run",
+        "message": "尚未执行同份原档与旧程序的独立对账，不能标记通过。", "details": [],
+    }
+    return {**report, "months": _reconciliation_months(conn, identifier)}
 
 
 def historical_wages_by_shop(conn, start_date, end_date, shop_ids=None):

@@ -466,7 +466,7 @@ def test_notification_migration_preserves_payroll_defaults_and_unique_events(tmp
         migrate(conn, target_version=8)
         conn.execute("UPDATE payroll_settings SET rate_bp=7000,ad_morning_cents=1234,version=5")
         before_columns = [tuple(row) for row in conn.execute("PRAGMA table_info(payroll_settings)")]
-        assert migrate(conn) == [9]
+        assert migrate(conn) == [9, 10, 11]
         assert migrate(conn) == []
         row = conn.execute("SELECT * FROM payroll_settings").fetchone()
         assert (row["rate_bp"], row["ad_morning_cents"], row["version"]) == (7000, 1234, 5)

@@ -1,0 +1,378 @@
+@import "./employer-components.css";
+
+body[data-paydesk-theme="employer"] {
+  --pd-purple: #7c2ee6;
+  --pd-muted: #6f5e7b;
+  --pd-body: #493953;
+  --pd-ink: #200936;
+  --pd-bg: #f7f6f8;
+  --pd-border: #e7dfed;
+  --pd-tint: #f2eafd;
+  --pd-danger: #b30825;
+  --pd-nav: #290052;
+  --pd-nav-hover: #3b1262;
+  --pd-nav-active: #7130b9;
+  --pd-space-4: 4px;
+  --pd-space-8: 8px;
+  --pd-space-12: 12px;
+  --pd-space-16: 16px;
+  --pd-space-20: 20px;
+  --pd-space-24: 24px;
+  --pd-radius-8: 8px;
+  --pd-radius-12: 12px;
+  --pd-radius-16: 16px;
+  /* Keep the viewport as the sticky sidebar's scroll container. */
+  overflow-x: clip;
+  background: var(--pd-bg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pd-employer {
+  display: flex;
+  min-height: 100dvh;
+  --rail: 240px;
+}
+.pd-employer[data-compact="true"] {
+  --rail: 72px;
+}
+.pd-desktop-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: var(--rail);
+  flex: none;
+}
+.pd-manager-nav,
+.pd-nav-flyout {
+  color: #dfcfef;
+  background: #290052;
+  font:
+    500 16px/24px "Noto Sans SC",
+    sans-serif;
+}
+.pd-manager-nav {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  gap: 24px;
+}
+.pd-nav-brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 56px;
+}
+.pd-nav-brand span {
+  font:
+    800 28px/40px Manrope,
+    sans-serif;
+  letter-spacing: -1px;
+  color: white;
+}
+.pd-nav-brand button {
+  height: 36px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  margin-right: -8px;
+  border-radius: 8px;
+}
+.pd-nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #542b74 transparent;
+}
+.pd-nav-scroll,
+.pd-nav-footer,
+.pd-subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pd-nav-footer {
+  border-top: 1px solid #542b74;
+  padding-top: 12px;
+}
+.pd-nav-line {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 8px;
+  text-align: left;
+}
+.pd-nav-line span {
+  flex: 1;
+}
+.pd-nav-line:hover,
+.pd-nav-line[data-current="true"],
+.pd-nav-brand button:hover,
+.pd-subnav a:hover {
+  background: var(--pd-nav-hover);
+  color: white;
+}
+.pd-nav-line[aria-current],
+.pd-subnav a[aria-current],
+.pd-manager-nav[data-compact="true"] .pd-nav-line[data-current="true"] {
+  background: #7130b9;
+  color: white;
+}
+.pd-nav-line[aria-current] img {
+  filter: brightness(2);
+}
+.pd-nav-caption {
+  font-size: 12px;
+  line-height: 18px;
+  padding: 12px 12px 4px;
+  color: #bca6d0;
+}
+.pd-subnav {
+  gap: 4px;
+  padding: 4px 0 0 40px;
+  font-size: 14px;
+}
+.pd-subnav a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.pd-manager-nav[data-compact="true"] :is(.pd-nav-line, .pd-nav-brand) {
+  justify-content: center;
+  padding: 0;
+}
+.pd-manager-nav[data-compact="true"] .pd-nav-brand button {
+  margin: 0;
+}
+body[data-paydesk-theme="employer"] .pd-nav-flyout {
+  width: 200px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+}
+.pd-nav-flyout strong {
+  display: block;
+  padding: 6px 12px;
+}
+.pd-nav-flyout .pd-subnav {
+  padding: 4px 0;
+}
+.pd-manager-main {
+  padding: 28px;
+  min-width: 0;
+  flex: 1;
+}
+.pd-manager-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--pd-gap);
+  min-height: 40px;
+  gap: 12px;
+}
+.pd-page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-left: auto;
+  gap: 12px;
+}
+.pd-page-actions:empty {
+  display: none;
+}
+.pd-employer h1 {
+  font:
+    700 24px/34px "Noto Sans SC",
+    sans-serif;
+  color: var(--pd-ink);
+}
+.pd-employer:is([data-page="首页"], [data-page="排班管理"], [data-page="其他收支"], [data-page="利润报表"]) h1 {
+  font-size: 28px;
+  line-height: 38px;
+}
+.pd-manager-tools {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 8px;
+}
+.pd-page-actions:not(:empty) + .pd-manager-tools {
+  margin-left: 8px;
+}
+.pd-manager-header .pd-page-actions:not(:empty) {
+  margin-left: auto;
+}
+.pd-manager-tools button,
+.pd-menu-trigger {
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--pd-muted);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.pd-manager-tools button:hover,
+.pd-manager-tools button[data-state="open"],
+.pd-manager-tools .pd-manager-avatar {
+  background: var(--pd-tint);
+  color: var(--pd-purple);
+}
+.pd-manager-tools .pd-manager-avatar {
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  font-weight: 600;
+}
+.pd-manager-tools svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+.pd-manager-tools i {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  background: #b30825;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+.pd-menu-trigger {
+  display: none;
+}
+body[data-paydesk-theme="employer"] .pd-mobile-sidebar {
+  width: 260px;
+  padding: 0;
+  background: #290052;
+  border: none;
+  color: white;
+}
+.pd-mobile-sidebar .pd-manager-nav {
+  padding-top: 14px;
+}
+body[data-paydesk-theme="employer"] :is(.pd-calendar-popup, .pd-notice-popup, .pd-account-menu, .pd-shop-menu) {
+  border-radius: 16px;
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  color: var(--pd-ink);
+  border-color: var(--pd-border);
+  box-shadow: 0 10px 30px #29005215;
+}
+body[data-paydesk-theme="employer"] .pd-calendar-popup {
+  width: 322px;
+  padding: 20px;
+}
+.pd-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 4px;
+}
+.pd-calendar-days > * {
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.pd-calendar-days [data-muted="true"],
+.pd-calendar-days span {
+  color: #93849e;
+}
+.pd-calendar-days a:hover {
+  background: var(--pd-tint);
+}
+.pd-calendar-days [data-active="true"] {
+  background: var(--pd-purple);
+  color: white;
+}
+.pd-jump {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 12px;
+  color: var(--pd-purple);
+}
+body[data-paydesk-theme="employer"] .pd-notice-popup {
+  width: 480px;
+  padding: 24px;
+}
+.pd-inbox h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.pd-inbox > a,
+.pd-inbox > p {
+  display: block;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--pd-border);
+}
+.pd-inbox p {
+  color: var(--pd-muted);
+  margin-top: 4px;
+}
+.pd-inbox > a:hover {
+  color: var(--pd-purple);
+}
+body[data-paydesk-theme="employer"] .pd-account-menu {
+  width: 244px;
+}
+.pd-account-menu > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  width: 100%;
+  border-radius: 8px;
+}
+.pd-account-menu :is(a, button):hover {
+  background: var(--pd-tint);
+}
+@media (max-width: 1023px) {
+  .pd-desktop-sidebar {
+    display: none;
+  }
+  .pd-menu-trigger {
+    display: grid;
+    margin-left: -8px;
+  }
+  .pd-manager-main {
+    padding: 18px;
+  }
+}
+@media (max-width: 640px) {
+  .pd-manager-main {
+    padding: 12px;
+  }
+  .pd-manager-header {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .pd-employer .pd-manager-header h1 {
+    font-size: 19px;
+    line-height: 27px;
+  }
+  .pd-manager-tools {
+    gap: 0;
+  }
+  .pd-manager-tools button {
+    width: 34px;
+  }
+  .pd-employer[data-page="首页"] .pd-manager-header h1 {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+  .pd-page-actions {
+    max-width: 100%;
+    gap: 8px;
+  }
+}

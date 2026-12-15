@@ -144,7 +144,7 @@ describe("R3-P2-02 纯只读会话同步", () => {
     expect(calls.every(call => call.method === "GET")).toBe(true);
   });
 
-  it("同账号焦点核验隐藏表单及 portal，但保留原节点和未提交输入", async () => {
+  it("同账号焦点核验隐藏内联公式表单，但保留原节点和未提交输入", async () => {
     let checking = false; const auth = deferred<Response>();
     install("/employer/formulas", MANAGER, path => path === "/api/v1/auth/me" && checking ? auth.promise : undefined);
     render(<App />);
@@ -174,14 +174,22 @@ describe("R3-P2-02 纯只读会话同步", () => {
     await waitFor(() => expect(amount).toBeVisible());
   });
 
-  it("公式抽屉核验失败后，键盘可达的真实指针重试不关闭抽屉或丢草稿", async () => {
+  it("公式保存弹窗核验失败后，键盘可达的真实指针重试不关闭弹窗或丢草稿", async () => {
     let checking = false, fail = true;
-    install("/employer/formulas", MANAGER, path => path === "/api/v1/auth/me" && checking && fail ? Promise.reject(new TypeError("Failed to fetch")) : undefined);
+    install("/employer/formulas", MANAGER, path => {
+      if (path === "/api/v1/auth/me" && checking && fail) return Promise.reject(new TypeError("Failed to fetch"));
+      if (path.endsWith("/evaluate")) return json({ valid: true, roundingMode: "ROUND_HALF_UP", normalizedVariables: {}, unroundedYuan: "505", amountCents: 50500 });
+    });
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "新建公式" }));
     const input = screen.getByLabelText("公式名称");
     fireEvent.change(input, { target: { value: "失败重试也保留" } });
-    act(() => input.focus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "保存新版本" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "保存新版本" }));
+    const dialog = await screen.findByRole("dialog", { name: "保存新版本" });
+    const reason = within(dialog).getByLabelText(/操作原因/);
+    fireEvent.change(reason, { target: { value: "调整提成" } });
+    act(() => reason.focus());
     checking = true; fireEvent(window, new Event("focus"));
     const retry = await screen.findByRole("button", { name: "重新核实账号" });
     expect(retry).toBeVisible();
@@ -189,25 +197,30 @@ describe("R3-P2-02 纯只读会话同步", () => {
     fireEvent.keyDown(retry, { key: "Tab" });
     expect(retry).toHaveFocus();
     expect(input).not.toBeVisible();
+    expect(reason).not.toBeVisible();
     fail = false;
     fireEvent.pointerDown(retry, { button: 0, pointerType: "mouse" });
     fireEvent.mouseDown(retry, { button: 0 });
     fireEvent.pointerUp(retry, { button: 0, pointerType: "mouse" });
     fireEvent.mouseUp(retry, { button: 0 });
     fireEvent.click(retry);
+    await waitFor(() => expect(dialog).toBeVisible());
+    expect(screen.getByRole("dialog", { name: "保存新版本" })).toBe(dialog);
+    expect(within(dialog).getByLabelText(/操作原因/)).toBe(reason);
+    expect(reason).toHaveValue("调整提成");
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
     await waitFor(() => expect(input).toBeVisible());
     expect(screen.getByLabelText("公式名称")).toBe(input);
     expect(input).toHaveValue("失败重试也保留");
-    expect(screen.getByRole("dialog")).toBeVisible();
   });
 
   it("店长切员工只读核验后卸载店长结算，员工不能沿用旧管理路由", async () => {
     let switched = false;
     install("/employer/wages", MANAGER, path => path === "/api/v1/auth/me" && switched ? json({ user: employeeB, csrfToken: "csrf-b" }) : undefined);
-    render(<App />); expect(await screen.findByRole("heading", { name: "月度工资结算与发放" })).toBeVisible();
+    render(<App />); expect(await screen.findByRole("heading", { name: "员工工资" })).toBeVisible();
     switched = true; fireEvent(window, new Event("focus"));
     await waitFor(() => expect(window.location.pathname).toBe("/employee"));
-    expect(screen.queryByText("月度工资结算与发放")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "员工工资" })).not.toBeInTheDocument();
   });
 
   it.each(["signed-out", "disabled", "manager"] as const)("重新核验得到 %s 时卸载旧工资并遵守角色/状态隔离", async next => {

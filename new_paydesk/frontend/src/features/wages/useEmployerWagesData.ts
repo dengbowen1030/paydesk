@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { m1Api } from "@/api/m1";
 import { m4Api, type M4Schemas, type WageDetail, type WageStatement } from "@/api/m4";
-import { getBeijingTodayYmd } from "@/lib/format";
+import { centsToYuanInput, getBeijingTodayYmd } from "@/lib/format";
 import { useCalibratedNowMs } from "@/features/grab/grabClock";
 import { useM4Mutation } from "@/features/pay/useM4Mutation";
 import { MAX_POSITIVE_CENTS, moneyInput, requireReason } from "@/features/pay/shared";
@@ -17,6 +17,19 @@ function confirmationIntent(detail: WageDetail) {
   };
 }
 type Action = Exclude<ActionRequest, { kind: "confirm" }> | { kind: "confirm"; intent: ReturnType<typeof confirmationIntent> };
+export function monthQuery(month: string) {
+  return {
+    queryKey: ["m4", "manager-wages", month],
+    queryFn: async () => {
+      const result = await m4Api.wages(month);
+      if (result.role !== "manager") throw new Error("当前会话无权查看店长工资明细，请重新登录");
+      return result;
+    },
+  };
+}
+export function employeeQuery(month: string, employeeId: string) {
+  return { queryKey: ["m4", "wage", month, employeeId], queryFn: () => m4Api.wage(month, employeeId) };
+}
 export function useEmployerWagesData() {
   const qc = useQueryClient();
   const [month, setMonthValue] = React.useState(() => getBeijingTodayYmd().slice(0, 7));
@@ -29,12 +42,8 @@ export function useEmployerWagesData() {
   const time = useQuery({ queryKey: ["server-time"], queryFn: m1Api.getServerTime, staleTime: 30000 });
   const nowMs = useCalibratedNowMs(time.data?.epochMs);
   const today = getBeijingTodayYmd(nowMs);
-  const overview = useQuery({ queryKey: ["m4", "manager-wages", month], queryFn: async () => {
-    const result = await m4Api.wages(month);
-    if (result.role !== "manager") throw new Error("当前会话无权查看店长工资明细，请重新登录");
-    return result;
-  } });
-  const detail = useQuery({ queryKey: ["m4", "wage", month, employeeId], queryFn: () => m4Api.wage(month, employeeId), enabled: Boolean(month && employeeId) });
+  const overview = useQuery(monthQuery(month));
+  const detail = useQuery({ ...employeeQuery(month, employeeId), enabled: Boolean(month && employeeId) });
   const confirmationChanged = action?.kind === "confirm" && (!detail.data?.canConfirmOrRefresh || JSON.stringify(action.intent) !== JSON.stringify(confirmationIntent(detail.data)));
   React.useEffect(() => { setActionValue(null); setPaymentStatement(null); setPayment({ amount: "", paidOn: getBeijingTodayYmd(), method: "bank", note: "", reason: "" }); }, [month, employeeId]);
   function setAction(next: ActionRequest | null) {
@@ -69,7 +78,7 @@ export function useEmployerWagesData() {
   }
   function openPayment(statement: WageStatement) {
     if (mutation.locked || statement.status !== "published" || statement.amountCents <= 0 || statement.remainingCents <= 0) return;
-    mutation.clear(); setPaymentStatement(statement); setPayment({ amount: "", paidOn: today, method: "bank", note: "", reason: "" });
+    mutation.clear(); setPaymentStatement(statement); setPayment({ amount: centsToYuanInput(statement.remainingCents), paidOn: today, method: "bank", note: "", reason: "" });
   }
   function pay() {
     if (!paymentStatement || mutation.locked || mutation.conflict) return;
@@ -84,6 +93,6 @@ export function useEmployerWagesData() {
   }
   return { month, setMonth: changeMonth, employeeId, setEmployeeId: changeEmployee, overview, detail, mutation, mobileOpen, setMobileOpen, action, setAction, confirmAction, confirmationChanged,
     paymentStatement, closePayment: () => { if (!mutation.locked) { setPaymentStatement(null); mutation.clear(); } }, payment, patchPayment: (patch: Partial<typeof payment>) => { if (!mutation.locked && !mutation.conflict) setPayment(old => ({ ...old, ...patch })); }, openPayment, pay, today,
-    refresh: async () => { mutation.clear(); setActionValue(null); setPaymentStatement(null); await detail.refetch(); },
+    refresh: async () => { mutation.clear(); setActionValue(null); setPaymentStatement(null); await Promise.all([detail.refetch(), overview.refetch()]); },
   };
 }

@@ -12,8 +12,9 @@ class M4World(M3World):
             "proofVersions": unit["currentProofVersions"], "reason": "核对测试",
         }, key)
 
-    def ready(self, *, actor="e0", shops=None, date=None, slot="morning", start=10000, end=110000):
-        shift = self.enter(actor, shops or ["A"], date, slot)
+    def ready(self, *, actor="e0", shops=None, date=None, slot="morning", start=10000, end=110000, legacy=False):
+        enter = self.legacy_enter if legacy else self.enter
+        shift = enter(actor, shops or ["A"], date, slot)
         for shop in shift["shopIds"]:
             self.proof(shift, shop=shop)
             self.proof(shift, shop=shop, phase="end")

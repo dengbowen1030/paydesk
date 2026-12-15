@@ -517,6 +517,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schedules/cell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 单店补人、换人、取消 */
+        post: operations["change_cell_api_v1_schedules_cell_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 本人的排班变动 */
+        get: operations["schedule_inbox_api_v1_schedules_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/notifications/{notice_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 标记本人的排班变动已读 */
+        post: operations["read_notice_api_v1_schedules_notifications__notice_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schedules/public-week": {
         parameters: {
             query?: never;
@@ -670,7 +721,7 @@ export interface paths {
         put?: never;
         /**
          * 创建抢班计划
-         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。覆盖 1..31 天、严格三轮与 1..2000 个名额格；第一轮须在当前时间之后开始，三轮不重叠且不晚于排班首日 00:00 结束。日期范围重叠返回 GRAB_PLAN_OVERLAP。X-Request-Id 通过公共幂等存储同号重放，正文不含 requestId。
+         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。覆盖 1..31 天、严格三轮与 1..2000 个名额格；第一轮须在当前时间之后开始，三轮不重叠且不晚于排班首日 00:00 结束。已公开周和已结束或已关闭的计划可再次发布空班，日期与未结束计划重叠返回 GRAB_PLAN_OVERLAP。自动排除已有负责人的门店班次，无可开放空班返回 GRAB_CAPACITY_FULL。X-Request-Id 通过公共幂等存储同号重放，正文不含 requestId。
          */
         post: operations["create_grab_plan_api_v1_grab_plans_post"];
         delete?: never;
@@ -852,7 +903,7 @@ export interface paths {
         };
         /**
          * 当班工作台
-         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。员工仅见本人排班，凌晨班跨零点保留入口；打卡状态来自 work_entries。废弃的 recentEmployees 始终为空，不再按最近4人授权。
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。员工仅见本人排班。除今天外，保留昨日仍在进行的凌晨班、尚未签退或今日补签退的班次。打卡状态来自 work_entries。废弃的 recentEmployees 始终为空，不再按最近4人授权。
          */
         get: operations["workspace_api_v1_handoff_workspace_get"];
         put?: never;
@@ -874,9 +925,29 @@ export interface paths {
         put?: never;
         /**
          * 点击上班
-         * @description 仅 approved employee 可访问，manager 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。仅本人有效排班时段及在营店可打卡；非时段、已取消排班或停用店返回 WORK_ENTRY_OUT_OF_WINDOW。重复点击不刷新 work_entries 排序。
+         * @description 仅 approved employee 可访问，manager 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。本人有效排班时段内，所选在营门店均须先保存上班凭证。缺少凭证返回 PROOF_CONFLICT，非时段、已取消排班或停用店返回 WORK_ENTRY_OUT_OF_WINDOW。重复点击不刷新 work_entries 排序。
          */
         post: operations["check_in_api_v1_handoff_check_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handoff/check-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 下班打卡
+         * @description 仅 approved employee 可访问，manager 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。仅本人有效排班，所选门店均须在本班上班打卡并保存下班凭证，可在班次结束后补打。逐店记录首次下班时间，重复打卡不会覆盖；任一门店不满足条件则整批拒绝。
+         */
+        post: operations["check_out_api_v1_handoff_check_out_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -934,7 +1005,7 @@ export interface paths {
         put?: never;
         /**
          * 上传凭证图片
-         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。multipart/form-data 总请求最多 10 MiB；单图最多 8 MiB，真实 PNG/JPEG/WebP 且不超过 20,000,000 像素。按班次/店铺/阶段/上传人及内容哈希去重。首次上传和保存须完成同班同店打卡；原提交记录修订不追加打卡门槛，员工首次提交后24小时内可修改。
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。multipart/form-data 总请求最多 10 MiB；单图最多 8 MiB，真实 PNG/JPEG/WebP 且不超过 20,000,000 像素。按班次/店铺/阶段/上传人及内容哈希去重。上班凭证先于上班打卡提交，下班凭证须在本班本店上班打卡后首次上传和保存。仅上传图片不算提交。原提交记录修订不追加打卡门槛，员工首次提交后24小时内可修改。
          */
         post: operations["upload_proof_api_v1_proofs_upload_post"];
         delete?: never;
@@ -1053,7 +1124,7 @@ export interface paths {
         get?: never;
         /**
          * 保存分类业务
-         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。6 类业务支持 window/manual/recent 归属；recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留；源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。6 类业务支持 window/manual/recent 归属。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留。源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。
          */
         put: operations["save_business_entry_api_v1_business_entries__entryId__put"];
         post?: never;
@@ -1289,8 +1360,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 确认或退回分类业务
-         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。
+         * 确认、退回待核或驳回分类业务
+         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。
          */
         post: operations["review_business_entry_api_v1_business_entries__entryId__review_post"];
         delete?: never;
@@ -1377,6 +1448,46 @@ export interface paths {
          * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。无状态试算，只校验 CSRF，不要求 X-Request-Id。
          */
         post: operations["evaluate_formula_api_v1_formulas_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 按周查看全店班次工资及确认记录
+         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。
+         */
+        get: operations["payroll_week_overview_api_v1_payroll_week_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/week/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 按员工确认整周工资
+         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。按周一至周日校验全部门店和班次，保留有效快照，其余班次在同一事务内生成。
+         */
+        post: operations["confirm_payroll_week_api_v1_payroll_week_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2224,6 +2335,11 @@ export interface components {
             /** Legacylocked */
             legacyLocked: boolean;
             /**
+             * Canmodify
+             * @description 当前记录是否允许修订或作废。已作废、无关联来源的历史锁定记录均不可修改。
+             */
+            readonly canModify: boolean;
+            /**
              * Version
              * @description 客户端最后读取的版本；写事务内比较，过期返回 VERSION_CONFLICT。
              * @example 1
@@ -2589,6 +2705,13 @@ export interface components {
         };
         /** BusinessEntryItem */
         BusinessEntryItem: {
+            /**
+             * Rejectionreason
+             * @description 分类业务尚待修正的不通过原因，仅原提交人与店长可见。
+             */
+            rejectionReason?: string | null;
+            /** Rejectedat */
+            rejectedAt?: string | null;
             /** Id */
             id: string;
             attributionMode: components["schemas"]["AttributionMode"];
@@ -2679,7 +2802,7 @@ export interface components {
          * BusinessReviewAction
          * @enum {string}
          */
-        BusinessReviewAction: "confirm" | "reset";
+        BusinessReviewAction: "confirm" | "reset" | "reject";
         /** BusinessTargetsResponse */
         BusinessTargetsResponse: {
             /**
@@ -3043,6 +3166,33 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** ConfirmPayrollWeekRequest */
+        ConfirmPayrollWeekRequest: {
+            /**
+             * Weekstart
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            weekStart: string;
+            /**
+             * Employeeid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            employeeId: string;
+            /**
+             * Items
+             * @description 员工在该周所有有效班次的版本，含已确认班次。
+             */
+            items: components["schemas"]["PayrollWeekShiftVersion"][];
+            /**
+             * Reason
+             * @description 必填操作原因，1~500 字，不能全为空白；原文留痕。
+             * @example 调整值班安排
+             */
+            reason: string;
+        };
         /**
          * ConfirmWageOutcome
          * @enum {string}
@@ -3280,6 +3430,11 @@ export interface components {
              * @description 租号分成，仅参考，不扣利润
              */
             shareCents: number;
+            /**
+             * Linkedbusiness
+             * @description 由归属班次的已核对业务实时汇总转账、退款和成本。旧账保持原值。
+             */
+            linkedBusiness?: boolean | null;
             /**
              * Shopid
              * @description 稳定不透明标识，不随姓名变更。
@@ -3668,6 +3823,17 @@ export interface components {
              */
             shareCents: number;
             /**
+             * Linkedbusiness
+             * @default false
+             */
+            linkedBusiness: boolean;
+            /**
+             * Referencecostcents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             * @default 0
+             */
+            referenceCostCents: number;
+            /**
              * Id
              * @description 稳定不透明标识，不随姓名变更。
              * @example user-1
@@ -3821,7 +3987,7 @@ export interface components {
             shopId: string;
             /**
              * Capacity
-             * @description 店铺班次名额，整数 0..1000；0 表示不开放。
+             * @description 单店单班最多一人，0 表示不开放。
              * @example 1
              */
             capacity: number;
@@ -4077,7 +4243,10 @@ export interface components {
              * @description 只读取 work_entries 的真实打卡店铺。
              */
             startedShopIds: string[];
-            /** Canstartwork */
+            /**
+             * Canstartwork
+             * @description 当前在班次时段内，且至少一家未上班的在营门店已提交本班上班凭证。
+             */
             canStartWork: boolean;
         };
         /** EmployeeHandoffWorkspaceResponse */
@@ -4840,13 +5009,18 @@ export interface components {
             shopId: string;
             /**
              * Capacity
-             * @description 店铺班次名额，整数 0..1000；0 表示不开放。
+             * @description 单店单班最多一人，0 表示不开放。
              * @example 1
              */
             capacity: number;
         };
         /** GrabEventItem */
         GrabEventItem: {
+            /** Date */
+            date?: string | null;
+            slot?: components["schemas"]["ShiftKey"] | null;
+            /** Shopids */
+            shopIds?: string[] | null;
             /**
              * Id
              * @description 抢班事件递增 ID。
@@ -4905,6 +5079,47 @@ export interface components {
              * @example 1
              */
             quota: number;
+        };
+        /**
+         * HandoffBreakdown
+         * @description Only current, valid payroll snapshots. These amounts are not additional ledger costs.
+         */
+        HandoffBreakdown: {
+            /**
+             * Commutecents
+             * @description 精确有符号整数分，JavaScript安全整数范围。
+             */
+            commuteCents: number;
+            /**
+             * Refundcents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            refundCents: number;
+            /**
+             * Transfercents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            transferCents: number;
+            /**
+             * Commissioncents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            commissionCents: number;
+            /**
+             * Depositcents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            depositCents: number;
+            /**
+             * Costcents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            costCents: number;
+            /**
+             * Aftersalescents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            afterSalesCents: number;
         };
         /** HandoffShiftBundle */
         HandoffShiftBundle: {
@@ -5629,7 +5844,7 @@ export interface components {
             shopId: string;
             /**
              * Capacity
-             * @description 店铺班次名额，整数 0..1000；0 表示不开放。
+             * @description 单店单班最多一人，0 表示不开放。
              * @example 1
              */
             capacity: number;
@@ -6391,6 +6606,24 @@ export interface components {
         /** MissingLedgerDay */
         MissingLedgerDay: {
             /**
+             * Referencetransfercents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             * @default 0
+             */
+            referenceTransferCents: number;
+            /**
+             * Referencerefundcents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             * @default 0
+             */
+            referenceRefundCents: number;
+            /**
+             * Referencecostcents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             * @default 0
+             */
+            referenceCostCents: number;
+            /**
              * Shopid
              * @description 稳定不透明标识，不随姓名变更。
              * @example user-1
@@ -7024,6 +7257,140 @@ export interface components {
              */
             adCents: components["schemas"]["NullableShiftAdCents"];
         };
+        /** PayrollWeekConfirmation */
+        PayrollWeekConfirmation: {
+            /**
+             * Weekstart
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            weekStart: string;
+            /**
+             * Employeeid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            employeeId: string;
+            /**
+             * Totalcents
+             * @description 整数分，可为负数；禁止浮点或字符串金额。
+             * @example 12500
+             */
+            totalCents: number;
+            /** Actorname */
+            actorName: string;
+            /**
+             * Createdat
+             * Format: date-time
+             * @description 包含时区的 ISO8601 时间戳。
+             * @example 2026-12-01T06:00:00+08:00
+             */
+            createdAt: string;
+            /** Items */
+            items: components["schemas"]["PayrollWeekConfirmedShift"][];
+        };
+        /** PayrollWeekConfirmedShift */
+        PayrollWeekConfirmedShift: {
+            /**
+             * Shiftid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            shiftId: string;
+            /**
+             * Date
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            date: string;
+            slot: components["schemas"]["ShiftKey"];
+            /** Shopnames */
+            shopNames: string[];
+            /**
+             * Amountcents
+             * @description 整数分，可为负数；禁止浮点或字符串金额。
+             * @example 12500
+             */
+            amountCents: number;
+            /** Revision */
+            revision: number;
+        };
+        /** PayrollWeekItem */
+        PayrollWeekItem: {
+            shift: components["schemas"]["ManagerScheduleItem"];
+            /** Readyforsnapshot */
+            readyForSnapshot: boolean;
+            /** Hassnapshot */
+            hasSnapshot: boolean;
+            /** Stale */
+            stale: boolean;
+            /** Latestrevision */
+            latestRevision: number;
+            /** Issues */
+            issues: string[];
+            /** Totalpreviewcents */
+            totalPreviewCents: number | null;
+            /** Totalsnapshotcents */
+            totalSnapshotCents: number | null;
+            /** Shopamounts */
+            shopAmounts: {
+                [key: string]: number | null;
+            };
+            /** Sourcehash */
+            sourceHash: string;
+            /** Shopinputversions */
+            shopInputVersions: {
+                [key: string]: number;
+            };
+            /**
+             * Reviewcomplete
+             * @description 各店凭证及归属业务均已核对，不表示计薪参数已齐。
+             */
+            reviewComplete: boolean;
+            /**
+             * Performancecents
+             * @description 整班各店均可按标准公式计算时的计提业绩。
+             */
+            performanceCents: number | null;
+            /**
+             * Adcents
+             * @description 整班各店均可按标准公式计算时的投流费合计。
+             */
+            adCents: number | null;
+        };
+        /** PayrollWeekResponse */
+        PayrollWeekResponse: {
+            /**
+             * Weekstart
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            weekStart: string;
+            /** Items */
+            items: components["schemas"]["PayrollWeekItem"][];
+            /** History */
+            history: components["schemas"]["PayrollWeekConfirmation"][];
+        };
+        /** PayrollWeekShiftVersion */
+        PayrollWeekShiftVersion: {
+            /**
+             * Shiftid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            shiftId: string;
+            /** Sourcehash */
+            sourceHash: string;
+            /** Latestrevision */
+            latestRevision: number;
+            /** Shopinputversions */
+            shopInputVersions: {
+                [key: string]: number;
+            };
+        };
         /** ProfitPeriod */
         ProfitPeriod: {
             /**
@@ -7112,6 +7479,11 @@ export interface components {
         };
         /** ProfitReportResponse */
         ProfitReportResponse: {
+            handoff?: components["schemas"]["HandoffBreakdown"] | null;
+            /** Employees */
+            employees?: components["schemas"]["WageBreakdown"][];
+            /** Shifts */
+            shifts?: components["schemas"]["WageBreakdown"][];
             /** Year */
             year: number;
             /** Month */
@@ -7393,6 +7765,43 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** ReconciliationMonth */
+        ReconciliationMonth: {
+            /**
+             * Month
+             * @description 归属月份 YYYY-MM。
+             * @example 2026-12
+             */
+            month: string;
+            /** Daily */
+            daily: number;
+            /**
+             * Shifts
+             * @description 按门店逐条统计的原始班次行。
+             */
+            shifts: number;
+            /**
+             * Schedules
+             * @description 按员工、日期、班次去重的排班数。
+             */
+            schedules: number;
+            /**
+             * Crossshopshifts
+             * @description 同一排班包含多个门店的组数。
+             */
+            crossShopShifts: number;
+            /** Adjustments */
+            adjustments: number;
+            /** Expenses */
+            expenses: number;
+            /** Monthfees */
+            monthFees: number;
+            /**
+             * Negativewages
+             * @description 旧公式测算工资小于零的原始班次行数。
+             */
+            negativeWages: number;
+        };
         /** ReconciliationResponse */
         ReconciliationResponse: {
             /**
@@ -7406,6 +7815,11 @@ export interface components {
              * @enum {string}
              */
             status: "not_run" | "passed" | "failed";
+            /**
+             * Months
+             * @description 按首次导入批次统计未作废来源的当前版本，按月份升序排列。统计本身不代表对账通过。
+             */
+            months: components["schemas"]["ReconciliationMonth"][];
             /**
              * Comparedshifts
              * @default 0
@@ -7555,6 +7969,13 @@ export interface components {
         };
         /** ReviewBusinessItem */
         ReviewBusinessItem: {
+            /**
+             * Rejectionreason
+             * @description 分类业务尚待修正的不通过原因，仅原提交人与店长可见。
+             */
+            rejectionReason?: string | null;
+            /** Rejectedat */
+            rejectedAt?: string | null;
             /** Id */
             id: string;
             attributionMode: components["schemas"]["AttributionMode"];
@@ -7709,9 +8130,19 @@ export interface components {
             pendingBusinessCount: number;
             /** Confirmedbusinesscount */
             confirmedBusinessCount: number;
+            /** Shopstatuses */
+            shopStatuses?: components["schemas"]["ReviewShopSummaryItem"][];
         };
         /** ReviewShopItem */
         ReviewShopItem: {
+            /** Startshippedcents */
+            startShippedCents?: number | null;
+            /** Starttradedcents */
+            startTradedCents?: number | null;
+            /** Endshippedcents */
+            endShippedCents?: number | null;
+            /** Endtradedcents */
+            endTradedCents?: number | null;
             /**
              * Shopid
              * @description 稳定不透明标识，不随姓名变更。
@@ -7745,6 +8176,25 @@ export interface components {
             updatedAt: string | null;
             /** History */
             history: components["schemas"]["ReviewEventItem"][];
+        };
+        /** ReviewShopSummaryItem */
+        ReviewShopSummaryItem: {
+            /**
+             * Shopid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            shopId: string;
+            /**
+             * Checked
+             * @description 本店上下班凭证已按当前版本核对，且计薪归属本班本店的业务全部通过。
+             */
+            checked: boolean;
+            /**
+             * Needsresubmit
+             * @description 有计薪归属本班本店的业务已退回，等待重交。
+             */
+            needsResubmit: boolean;
         };
         /**
          * Role
@@ -7941,6 +8391,14 @@ export interface components {
         };
         /** SaveShopReviewRequest */
         SaveShopReviewRequest: {
+            /** Startshippedcents */
+            startShippedCents?: number | null;
+            /** Starttradedcents */
+            startTradedCents?: number | null;
+            /** Endshippedcents */
+            endShippedCents?: number | null;
+            /** Endtradedcents */
+            endTradedCents?: number | null;
             action: components["schemas"]["ShopReviewAction"];
             /** Version */
             version: number;
@@ -7958,6 +8416,38 @@ export interface components {
              * @example 调整值班安排
              */
             reason: string;
+        };
+        /** ScheduleCellRequest */
+        ScheduleCellRequest: {
+            /**
+             * Date
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            date: string;
+            slot: components["schemas"]["ShiftKey"];
+            /**
+             * Shopid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            shopId: string;
+            /** Employeeid */
+            employeeId: string | null;
+            /** Previousid */
+            previousId?: string | null;
+            /** Previousversion */
+            previousVersion?: number | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ScheduleCellResult */
+        ScheduleCellResult: {
+            /** Published */
+            published: boolean;
+            /** Notified */
+            notified: number;
         };
         /** ScheduleHistoryItem */
         ScheduleHistoryItem: {
@@ -8020,6 +8510,42 @@ export interface components {
              * @example []
              */
             items: components["schemas"]["ScheduleHistoryItem"][];
+        };
+        /** ScheduleInbox */
+        ScheduleInbox: {
+            /** Items */
+            items: components["schemas"]["ScheduleNotice"][];
+            /** Unread */
+            unread: number;
+        };
+        /** ScheduleNotice */
+        ScheduleNotice: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            date: string;
+            slot: components["schemas"]["ShiftKey"];
+            /** Shopname */
+            shopName: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "assigned" | "removed";
+            /**
+             * Createdat
+             * Format: date-time
+             * @description 包含时区的 ISO8601 时间戳。
+             * @example 2026-12-01T06:00:00+08:00
+             */
+            createdAt: string;
+            /** Read */
+            read: boolean;
         };
         /** SendChatMessageRequest */
         SendChatMessageRequest: {
@@ -8581,6 +9107,17 @@ export interface components {
              * @example null
              */
             enteredAt: string | null;
+            /**
+             * Checkedout
+             * @description 仅本班本店下班打卡成功时为 true，提交凭证不会自动打卡。
+             * @default false
+             */
+            checkedOut: boolean;
+            /**
+             * Exitedat
+             * @description 本班本店实际下班打卡时间，未打卡或历史排班为 null。
+             */
+            exitedAt?: string | null;
         };
         /** ShopResponse */
         ShopResponse: {
@@ -8813,6 +9350,11 @@ export interface components {
              * @description 租号分成，仅参考，不扣利润
              */
             shareCents: number;
+            /**
+             * Linkedbusiness
+             * @description 由归属班次的已核对业务实时汇总转账、退款和成本。旧账保持原值。
+             */
+            linkedBusiness?: boolean | null;
             /**
              * Shopid
              * @description 稳定不透明标识，不随姓名变更。
@@ -9222,6 +9764,38 @@ export interface components {
              */
             reason: string;
         };
+        /** WageBreakdown */
+        WageBreakdown: {
+            /** Shopnames */
+            shopNames?: string[];
+            /** Adcents */
+            adCents?: number | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Shifts */
+            shifts: number;
+            /** Pending */
+            pending: number;
+            /**
+             * Commissioncents
+             * @description 精确有符号整数分，JavaScript安全整数范围。
+             */
+            commissionCents: number;
+            /**
+             * Bonuscents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            bonusCents: number;
+            /**
+             * Deductioncents
+             * @description 精确非负整数分，JavaScript安全整数范围。
+             */
+            deductionCents: number;
+            /** Totalcents */
+            totalCents: number | null;
+        };
         /** WagePaymentItem */
         WagePaymentItem: {
             /** Id */
@@ -9453,6 +10027,33 @@ export interface components {
             checkedInShopIds: string[];
             /** Windowshopids */
             windowShopIds: string[];
+        };
+        /** WorkCheckOutRequest */
+        WorkCheckOutRequest: {
+            /**
+             * Shiftid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            shiftId: string;
+            /**
+             * Shopids
+             * @description 1~100 个不重复的店铺标识，保留请求顺序。
+             * @example [
+             *       "shop-1",
+             *       "shop-2"
+             *     ]
+             */
+            shopIds: string[];
+        };
+        /** WorkCheckOutResponse */
+        WorkCheckOutResponse: {
+            shift: components["schemas"]["EmployeeScheduleItem"];
+            /**
+             * Checkedoutshopids
+             * @description 该班全部已下班门店，按排班顺序排列。
+             */
+            checkedOutShopIds: string[];
         };
     };
     responses: never;
@@ -12824,6 +13425,356 @@ export interface operations {
             };
         };
     };
+    change_cell_api_v1_schedules_cell_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleCellRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleCellResult"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    schedule_inbox_api_v1_schedules_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleInbox"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_notice_api_v1_schedules_notifications__notice_id__read_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+            };
+            path: {
+                notice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleInbox"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     public_week_api_v1_schedules_public_week_get: {
         parameters: {
             query?: {
@@ -15249,6 +16200,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkCheckInResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_out_api_v1_handoff_check_out_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkCheckOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkCheckOutResponse"];
                 };
             };
             /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
@@ -18593,6 +19665,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvaluateFormulaResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payroll_week_overview_api_v1_payroll_week_get: {
+        parameters: {
+            query: {
+                /** @description 周一的日期 */
+                weekStart: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollWeekResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_payroll_week_api_v1_payroll_week_confirm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPayrollWeekRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollWeekConfirmation"];
                 };
             };
             /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */

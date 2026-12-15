@@ -1,123 +1,43 @@
-import * as React from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { m1Api } from "@/api/m1";
 import { m2Api } from "@/api/m2";
-import {
-  isManagerGrabPlansResponse,
-  isManagerSchedulesResponse,
-  type UserPublic,
-} from "@/api/types";
-import { useSubmitIntent } from "@/hooks/useSubmitIntent";
-import { getBeijingTodayYmd } from "@/lib/format";
+import { m5Api } from "@/api/m5";
+import { addDaysYmd, getWeekMondayYmd } from "@/lib/format";
+import { useManagerToday } from "@/components/employer/useManagerToday";
 
 export function useEmployerOverviewData() {
-  const queryClient = useQueryClient();
-  const approveIntent = useSubmitIntent();
-  const { resetIntent: resetApproveIntent } = approveIntent;
-
-  const [approvingUser, setApprovingUser] = React.useState<UserPublic | null>(
-    null
+  const today = useManagerToday();
+  const [chosen, setMonth] = useState("");
+  const month = chosen || today.slice(0, 7);
+  const [selection, setSelection] = useState<string[]>([]);
+  const start = getWeekMondayYmd(today);
+  const dates = Array.from({ length: 7 }, (_, i) => addDaysYmd(start, i));
+  const report = useQuery({
+    queryKey: ["m5", "profit", month, "month", "all"],
+    queryFn: () => m5Api.profit({ month, year: Number(month.slice(0, 4)) }),
+    enabled: /^\d{4}-\d{2}$/.test(month),
+  });
+  const week = useQuery({
+    queryKey: ["schedules", "manager-overview", start],
+    queryFn: () => m2Api.getWeekSchedules({ date: start }),
+    refetchInterval: 30_000,
+  });
+  const directory = useQuery({ queryKey: ["shops"], queryFn: m1Api.listManagerShops });
+  const shifts = week.data?.role === "manager" ? week.data.items : [];
+  const shops = (directory.data?.items ?? []).filter(
+    (s) => s.status === "active" || shifts.some((v) => v.shopIds.includes(s.id)),
   );
-  const approvingUserId = approvingUser?.id;
-
-  React.useEffect(() => {
-    if (!approvingUserId) {
-      resetApproveIntent();
+  const ids = selection.filter((id) => shops.some((s) => s.id === id));
+  const visible = ids.length ? shops.filter((s) => ids.includes(s.id)) : shops;
+  const byCell = new Map<string, string[]>();
+  for (const row of shifts) {
+    for (const shop of row.shopIds) {
+      const key = JSON.stringify([shop, row.date, row.slot]);
+      const names = byCell.get(key) ?? [];
+      names.push(row.employeeName);
+      byCell.set(key, names);
     }
-  }, [approvingUserId, resetApproveIntent]);
-
-  const todayYmd = React.useMemo(() => getBeijingTodayYmd(), []);
-
-  const usersQuery = useQuery({
-    queryKey: ["users", "overview-all"],
-    queryFn: () => m1Api.listUsers(),
-  });
-
-  const shopsQuery = useQuery({
-    queryKey: ["shops"],
-    queryFn: () => m1Api.listManagerShops(),
-  });
-
-  const defaultsQuery = useQuery({
-    queryKey: ["payroll-defaults"],
-    queryFn: () => m1Api.getPayrollDefaults(),
-  });
-
-  const todaySchedulesQuery = useQuery({
-    queryKey: ["schedules", "overview-today", todayYmd],
-    queryFn: () => m2Api.getSchedules({ date: todayYmd }),
-  });
-
-  const grabPlansQuery = useQuery({
-    queryKey: ["grab-plans"],
-    queryFn: () => m2Api.getGrabPlans(),
-  });
-
-  const allUsers = usersQuery.data?.items ?? [];
-  const pendingUsers = allUsers.filter((u) => u.status === "pending");
-  const approvedManagers = allUsers.filter(
-    (u) => u.status === "approved" && u.role === "manager"
-  );
-  const approvedEmployees = allUsers.filter(
-    (u) => u.status === "approved" && u.role === "employee"
-  );
-
-  const allShops = shopsQuery.data?.items ?? [];
-  const activeShops = allShops.filter((s) => s.status === "active");
-  const defaultRateBp = defaultsQuery.data?.rateBp ?? null;
-
-  const todaySchedules =
-    todaySchedulesQuery.data &&
-    isManagerSchedulesResponse(todaySchedulesQuery.data)
-      ? todaySchedulesQuery.data.items.filter((s) => s.status === "active")
-      : [];
-
-  const grabPlans =
-    grabPlansQuery.data && isManagerGrabPlansResponse(grabPlansQuery.data)
-      ? grabPlansQuery.data.items
-      : [];
-  const openGrabPlans = grabPlans.filter(
-    (p) => !p.closed && p.currentRound !== null
-  );
-
-  const handleQuickApprove = async (reason?: string) => {
-    if (!approvingUser) return;
-    try {
-      await approveIntent.execute((requestId) =>
-        m1Api.approveUser(
-          approvingUser.id,
-          { version: approvingUser.version, reason },
-          requestId
-        )
-      );
-      toast.success(`已通过「${approvingUser.name}」的入职申请`);
-      setApprovingUser(null);
-      await queryClient.invalidateQueries({ queryKey: ["users"] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "审批操作失败");
-    }
-  };
-
-  return {
-    todayYmd,
-    usersLoading: usersQuery.isLoading,
-    shopsLoading: shopsQuery.isLoading,
-    defaultsLoading: defaultsQuery.isLoading,
-    todaySchedulesLoading: todaySchedulesQuery.isLoading,
-    allUsers,
-    pendingUsers,
-    approvedManagers,
-    approvedEmployees,
-    allShops,
-    activeShops,
-    defaultRateBp,
-    todaySchedules,
-    grabPlans,
-    openGrabPlans,
-    approvingUser,
-    setApprovingUser,
-    isApproving: approveIntent.isSubmitting,
-    handleQuickApprove,
-  };
+  }
+  return { today, dates, month, setMonth, report, week, directory, shops, visible, ids, setSelection, byCell };
 }

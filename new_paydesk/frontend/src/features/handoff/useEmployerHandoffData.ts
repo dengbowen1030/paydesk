@@ -1,8 +1,9 @@
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { invalidatePayViews } from "@/features/pay/invalidatePayViews";
 import { ApiClientError } from "@/api/client";
-import { m1Api } from "@/api/m1";
 import { m3Api } from "@/api/m3";
 import type {
   HandoffShiftBundle,
@@ -39,23 +40,23 @@ export interface PreviewImageState {
 export function useEmployerHandoffData() {
   const queryClient = useQueryClient();
 
-  const [selectedDate, setDate] = React.useState<string>("");
-  const [shopId, setShopId] = React.useState<string>("all");
-  const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false);
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("date") ?? "";
+  const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) && addDaysYmd(raw,0) === raw ? raw : "";
+  const setDate = (date: string) => {
+    const next = new URLSearchParams(params);
+    if (date) next.set("date", date);
+    else next.delete("date");
+    setParams(next, { replace: true });
+  };
   const [previewImage, setPreviewImage] =
     React.useState<PreviewImageState | null>(null);
 
-  const shopsQuery = useQuery({
-    queryKey: ["shops"],
-    queryFn: () => m1Api.listShops(),
-  });
-
   const recordsQuery = useQuery({
-    queryKey: ["handoff", "employer-records", selectedDate, shopId],
+    queryKey: ["handoff", "employer-records", selectedDate, "all"],
     queryFn: () =>
       m3Api.getHandoffRecords({
         date: selectedDate || undefined,
-        shopId: shopId === "all" ? undefined : shopId,
       }),
     refetchInterval: 30_000,
   });
@@ -78,14 +79,6 @@ export function useEmployerHandoffData() {
     () => recordsData?.bundles ?? [],
     [recordsData]
   );
-
-  const shiftDateBy = React.useCallback((deltaDays: number) => {
-    setDate(addDaysYmd(date, deltaDays));
-  }, [date]);
-
-  const jumpToToday = React.useCallback(() => {
-    setDate(todayBeijing);
-  }, [todayBeijing]);
 
   // 店长修订已提交凭证抽屉/弹窗状态（严格遵守受控表单防坑铁律）
   const proofReviseIntent = useSubmitIntent();
@@ -268,11 +261,7 @@ export function useEmployerHandoffData() {
       setProofRevisionRetryError(null);
       setProofEditorOpen(false);
       toast.success("凭证已修订保存，核对状态已同步刷新");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["handoff"] }),
-        queryClient.invalidateQueries({ queryKey: ["schedules"] }),
-        queryClient.invalidateQueries({ queryKey: ["m4"] }),
-      ]);
+      await invalidatePayViews(queryClient);
     } catch (err) {
       const isBusiness4xx =
         err instanceof ApiClientError && err.status >= 400 && err.status < 500;
@@ -306,13 +295,6 @@ export function useEmployerHandoffData() {
     todayBeijing,
     date,
     setDate,
-    shiftDateBy,
-    jumpToToday,
-    shopId,
-    setShopId,
-    mobileFilterOpen,
-    setMobileFilterOpen,
-    shops: shopsQuery.data?.items ?? [],
     isLoading: recordsQuery.isLoading,
     error: recordsQuery.error,
     refetch: recordsQuery.refetch,

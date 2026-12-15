@@ -25,11 +25,6 @@ def can_select(conn, actor, shift, *, existing_target_id=None):
             or shift['id'] == existing_target_id or is_published(conn, shift['date']))
 
 
-def reject_published_overlap(conn, start, end):
-    if conn.execute("SELECT 1 FROM schedule_public_weeks WHERE week_start<=? AND date(week_start,'+6 days')>=?", (end,start)).fetchone():
-        raise AppError('WEEK_ALREADY_PUBLISHED',409,'该日期所属周已公开，不能创建或调整覆盖它的抢班计划')
-
-
 def response(conn, day, shop_id=None):
     start,end=week_range(day)
     publication=conn.execute('SELECT * FROM schedule_public_weeks WHERE week_start=?',(start,)).fetchone()
@@ -57,12 +52,11 @@ def response(conn, day, shop_id=None):
 
 
 def publish(conn, actor, day, now, ip):
-    from app.services.grab_plans import minute_epoch
+    from app.services.grab_plans import has_unfinished_plan
     start,end=week_range(day)
     if not is_published(conn,day):
-        for plan in conn.execute('SELECT * FROM grab_plans WHERE start_date<=? AND end_date>=?',(end,start)):
-            if not plan['closed'] and any(minute_epoch(r['closes'])>now for r in json.loads(plan['rounds_json'])):
-                raise AppError('WEEK_GRAB_NOT_FINISHED',409,'本周仍有未结束的抢班计划，请结束或关闭后公开')
+        if has_unfinished_plan(conn, start, end, now):
+            raise AppError('WEEK_GRAB_NOT_FINISHED',409,'本周仍有未结束的抢班计划，请结束或关闭后公开')
         conn.execute('INSERT INTO schedule_public_weeks VALUES(?,?,?)',(start,int(now),actor['id']))
         record_audit(conn,actor_id=actor['id'],action='schedule.week.publish',target_type='schedule_week',target_id=start,after={'startDate':start,'endDate':end},ip=ip)
     return response(conn,day)

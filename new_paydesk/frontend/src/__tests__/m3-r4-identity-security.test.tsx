@@ -136,7 +136,7 @@ describe("M3-R4 同角色跨标签切号隔离", () => {
     // session binding before B's deferred message response has completed.
     expect(getCsrfSnapshot().sessionUserId).toBe(currentUser.id);
     expect(getCsrfSnapshot().sessionUserRole).toBe(role);
-    if (role === "manager") expect(screen.getAllByText(currentUser.name).length).toBeGreaterThan(0);
+    if (role === "manager") expect(screen.getByRole("button", { name: "个人菜单" })).toHaveAttribute("title", currentUser.name);
     expect(screen.queryByText(OLD_TEXT)).not.toBeInTheDocument();
     expect(originalInput).not.toBeInTheDocument();
     expect(screen.getByLabelText("消息内容")).toHaveValue("");

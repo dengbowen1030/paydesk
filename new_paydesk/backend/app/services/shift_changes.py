@@ -63,7 +63,19 @@ def destination(connection, owner, source, selected, removals, now):
         remaining = set(json.loads(row['shop_ids_json'])) - removals.get(row['id'], set())
         if remaining & set(selected):
             raise AppError('SCHEDULE_CONFLICT', 409, '接班员工已负责所选店铺')
+        if len(remaining | set(selected)) > 100:
+            raise AppError('SCHEDULE_CONFLICT', 409, '接班员工本班已达到门店上限')
     placeholders = ','.join('?' for _ in selected)
+    # A transfer can remove this source's assignment only. In a valid same-slot
+    # swap the two selected shop sets are disjoint. Any other owner at this
+    # date/slot therefore represents an unresolved pre-existing collision.
+    if connection.execute(
+        "SELECT 1 FROM schedules s, json_each(s.shop_ids_json) j "
+        "WHERE s.date=? AND s.slot=? AND s.status='active' AND s.id<>? "
+        f"AND j.value IN ({placeholders}) LIMIT 1",
+        (source['date'], source['slot'], source['id'], *selected),
+    ).fetchone():
+        raise AppError('SCHEDULE_CONFLICT', 409, '该店班次有多名负责人，请先取消多余排班')
     count = connection.execute(
         f"SELECT COUNT(*) FROM shops WHERE status='active' AND id IN ({placeholders})", selected,
     ).fetchone()[0]

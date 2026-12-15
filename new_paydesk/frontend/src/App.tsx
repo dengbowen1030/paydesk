@@ -27,31 +27,68 @@ import { EmployeeGrabPage } from "@/pages/employee/EmployeeGrabPage";
 import { EmployeeSchedulesPage } from "@/pages/employee/EmployeeSchedulesPage";
 import { EmployeeWorkPage } from "@/pages/employee/EmployeeWorkPage";
 import { EmployeeChatPage } from "@/pages/employee/EmployeeChatPage";
-import { EmployerHandoffPage } from "@/pages/employer/EmployerHandoffPage";
-import { EmployerChatPage } from "@/pages/employer/EmployerChatPage";
-import { EmployerReviewsPage } from "@/pages/employer/EmployerReviewsPage";
-import { EmployerFormulasPage } from "@/pages/employer/EmployerFormulasPage";
-import { EmployerPayrollPage } from "@/pages/employer/EmployerPayrollPage";
-import { EmployerAdjustmentsPage } from "@/pages/employer/EmployerAdjustmentsPage";
-import { EmployerWagesPage } from "@/pages/employer/EmployerWagesPage";
-import { EmployerDailyLedgersPage } from "@/pages/employer/EmployerDailyLedgersPage";
-import { EmployerExpensesPage } from "@/pages/employer/EmployerExpensesPage";
-import { EmployerProfitReportsPage } from "@/pages/employer/EmployerProfitReportsPage";
-import { EmployerImportPage } from "@/pages/employer/EmployerImportPage";
-import { EmployerBackupsPage } from "@/pages/employer/EmployerBackupsPage";
 import { EmployeeWagesPage } from "@/pages/employee/EmployeeWagesPage";
 import { EmployerOverviewPage } from "@/pages/employer/EmployerOverviewPage";
-import { EmployerSchedulesPage } from "@/pages/employer/EmployerSchedulesPage";
-import { EmployerGrabPlansPage } from "@/pages/employer/EmployerGrabPlansPage";
-import { EmployerShiftChangesPage } from "@/pages/employer/EmployerShiftChangesPage";
-import { ShopsPage } from "@/pages/employer/ShopsPage";
-import { StaffPage } from "@/pages/employer/StaffPage";
-import { AuditLogsPage } from "@/pages/employer/AuditLogsPage";
 import { AccountPage } from "@/pages/shared/AccountPage";
 import { MilestonePlaceholderPage } from "@/pages/shared/MilestonePlaceholderPage";
 import { resolveRouterBasename } from "@/lib/basePath";
 
 export { resolveRouterBasename };
+
+const EmployerHandoffPage = React.lazy(() =>
+  import("@/pages/employer/EmployerHandoffPage").then(module => ({ default: module.EmployerHandoffPage }))
+);
+const EmployerChatPage = React.lazy(() =>
+  import("@/pages/employer/EmployerChatPage").then(module => ({ default: module.EmployerChatPage }))
+);
+const EmployerReviewsPage = React.lazy(() =>
+  import("@/pages/employer/EmployerReviewsPage").then(module => ({ default: module.EmployerReviewsPage }))
+);
+const EmployerFormulasPage = React.lazy(() =>
+  import("@/pages/employer/EmployerFormulasPage").then(module => ({ default: module.EmployerFormulasPage }))
+);
+const EmployerPayrollPage = React.lazy(() =>
+  import("@/pages/employer/EmployerPayrollPage").then(module => ({ default: module.EmployerPayrollPage }))
+);
+const EmployerAdjustmentsPage = React.lazy(() =>
+  import("@/pages/employer/EmployerAdjustmentsPage").then(module => ({ default: module.EmployerAdjustmentsPage }))
+);
+const EmployerWagesPage = React.lazy(() =>
+  import("@/pages/employer/EmployerWagesPage").then(module => ({ default: module.EmployerWagesPage }))
+);
+const EmployerDailyLedgersPage = React.lazy(() =>
+  import("@/pages/employer/EmployerDailyLedgersPage").then(module => ({ default: module.EmployerDailyLedgersPage }))
+);
+const EmployerExpensesPage = React.lazy(() =>
+  import("@/pages/employer/EmployerExpensesPage").then(module => ({ default: module.EmployerExpensesPage }))
+);
+const EmployerProfitReportsPage = React.lazy(() =>
+  import("@/pages/employer/EmployerProfitReportsPage").then(module => ({ default: module.EmployerProfitReportsPage }))
+);
+const EmployerImportPage = React.lazy(() =>
+  import("@/pages/employer/EmployerImportPage").then(module => ({ default: module.EmployerImportPage }))
+);
+const EmployerBackupsPage = React.lazy(() =>
+  import("@/pages/employer/EmployerBackupsPage").then(module => ({ default: module.EmployerBackupsPage }))
+);
+const EmployerSchedulesPage = React.lazy(() =>
+  import("@/pages/employer/EmployerSchedulesPage").then(module => ({ default: module.EmployerSchedulesPage }))
+);
+const EmployerGrabPlansPage = React.lazy(() =>
+  import("@/pages/employer/EmployerGrabPlansPage").then(module => ({ default: module.EmployerGrabPlansPage }))
+);
+const EmployerShiftChangesPage = React.lazy(() =>
+  import("@/pages/employer/EmployerShiftChangesPage").then(module => ({ default: module.EmployerShiftChangesPage }))
+);
+const ShopsPage = React.lazy(() =>
+  import("@/pages/employer/ShopsPage").then(module => ({ default: module.ShopsPage }))
+);
+const StaffPage = React.lazy(() =>
+  import("@/pages/employer/StaffPage").then(module => ({ default: module.StaffPage }))
+);
+const AuditLogsPage = React.lazy(() =>
+  import("@/pages/employer/AuditLogsPage").then(module => ({ default: module.AuditLogsPage }))
+);
 
 const PENDING_EMPLOYEE_ITEMS = EMPLOYEE_NAV_ITEMS.filter(
   (item) => !item.implemented

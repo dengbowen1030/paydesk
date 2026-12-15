@@ -7,7 +7,8 @@ from app.core.errors import AppError, ERROR_RESPONSES
 from app.schemas.common import Identifier
 from app.schemas.m4_common import YearMonth
 from app.schemas.payroll import (
-    GeneratePayrollSnapshotRequest, PayrollMonthlyResponse, PayrollOverviewResponse,
+    ConfirmPayrollWeekRequest, GeneratePayrollSnapshotRequest, PayrollMonthlyResponse, PayrollOverviewResponse,
+    PayrollWeekConfirmation, PayrollWeekResponse,
     SavePayrollShopInputsRequest, ShiftPayrollDetailResponse,
 )
 from app.schemas.schedules import IsoDate
@@ -16,11 +17,27 @@ from .dependencies import (
     session_contract,
 )
 from app.services import payroll as service
+from app.services import payroll_week
 from .m4_common import read, mutate
 
 router = APIRouter(tags=["逐店算薪"], responses=ERROR_RESPONSES,
                    dependencies=[Depends(session_contract), Depends(manager_contract)])
 manager_write = [Depends(csrf_contract), Depends(request_id_contract)]
+
+
+@router.get("/payroll/week", response_model=PayrollWeekResponse, summary="按周查看全店班次工资及确认记录", description=MANAGER_DESCRIPTION)
+def payroll_week_overview(
+    request: Request,
+    week_start: Annotated[IsoDate, Query(alias="weekStart", description="周一的日期")],
+) -> PayrollWeekResponse:
+    return read(request, PayrollWeekResponse, lambda conn, actor: payroll_week.overview(conn, week_start))
+
+
+@router.post("/payroll/week/confirm", response_model=PayrollWeekConfirmation, dependencies=manager_write,
+             summary="按员工确认整周工资", description=MANAGER_DESCRIPTION + "按周一至周日校验全部门店和班次，保留有效快照，其余班次在同一事务内生成。")
+def confirm_payroll_week(request: Request, body: ConfirmPayrollWeekRequest) -> PayrollWeekConfirmation:
+    return mutate(request, body, PayrollWeekConfirmation, lambda conn, actor: payroll_week.confirm(conn, actor, body),
+                  action="payroll.week.confirm", target=f"{body.week_start}/{body.employee_id}")
 
 
 @router.get("/payroll/overview", response_model=PayrollOverviewResponse, summary="按日工资草稿概览", description=MANAGER_DESCRIPTION)

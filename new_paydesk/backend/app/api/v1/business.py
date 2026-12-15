@@ -70,7 +70,7 @@ def upload_business_image(
         raise
 
 
-@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "6 类业务支持 window/manual/recent 归属；recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留；源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。")
+@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "6 类业务支持 window/manual/recent 归属。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留。源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。")
 def save_business_entry(
     request: Request,
     entry_id: Annotated[BusinessEntryId, Path(alias="entryId")],

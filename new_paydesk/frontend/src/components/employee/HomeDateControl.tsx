@@ -3,7 +3,7 @@ import { DesignIcon } from "@/components/employee/PayDeskUI";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getHoursRange, type HoursPeriod } from "@/features/schedules/useEmployeeHomeData";
 import { addDaysYmd } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { CalendarDays, ChevronDown } from "lucide-react";
 
 export function formatHomeDate(value: string, includeYear = false) {
   const [year, month, day] = value.split("-").map(Number);
@@ -96,25 +96,21 @@ export function HomeDateControl({
   label,
   value,
   displayValue,
-  type = "date",
   onChange,
-  className,
 }: {
   label: string;
   value: string;
   displayValue: string;
-  type?: "date" | "month";
   onChange: (value: string) => void;
-  className?: string;
 }) {
   const descriptionId = useId();
   return (
-    <label className={cn("pd-home-date-control", className)}>
-      <DesignIcon name="d8511" />
-      <span id={descriptionId} className="pd-home-date-value">{displayValue}</span>
-      <DesignIcon name="b0229" />
+    <label className="pd-home-date-control pd-home-calendar" title={displayValue}>
+      <CalendarDays aria-hidden="true" />
+      <span id={descriptionId}>{displayValue}</span>
+      <ChevronDown aria-hidden="true" />
       <input
-        type={type}
+        type="date"
         aria-label={label}
         aria-describedby={descriptionId}
         value={value}

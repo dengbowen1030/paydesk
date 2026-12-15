@@ -5,6 +5,7 @@ from pydantic import Field
 
 from .common import ContractModel, Identifier, RateBp, ShiftKey, Version
 from .finance import SafeCents, SafeSignedCents
+from .m4_common import YearMonth
 from .schedules import IsoDate, IsoTimestamp, M2Reason
 
 Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -188,9 +189,24 @@ class UpdateLegacyShiftRequest(CreateLegacyShiftRequest):
     version: Version
 
 
+class ReconciliationMonth(ContractModel):
+    month: YearMonth
+    daily: int = Field(ge=0)
+    shifts: int = Field(ge=0, description="按门店逐条统计的原始班次行。")
+    schedules: int = Field(ge=0, description="按员工、日期、班次去重的排班数。")
+    cross_shop_shifts: int = Field(ge=0, description="同一排班包含多个门店的组数。")
+    adjustments: int = Field(ge=0)
+    expenses: int = Field(ge=0)
+    month_fees: int = Field(ge=0)
+    negative_wages: int = Field(ge=0, description="旧公式测算工资小于零的原始班次行数。")
+
+
 class ReconciliationResponse(ContractModel):
     import_id: Identifier
     status: Literal["not_run", "passed", "failed"]
+    months: list[ReconciliationMonth] = Field(
+        description="按首次导入批次统计未作废来源的当前版本，按月份升序排列。统计本身不代表对账通过。"
+    )
     compared_shifts: int = 0
     compared_employee_months: int = 0
     compared_shop_months: int = 0

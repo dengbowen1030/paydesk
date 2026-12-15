@@ -48,6 +48,10 @@ class AdjustmentItem(ContractModel):
     note: str
     is_historical: bool
     legacy_locked: bool
+    can_modify: bool = Field(
+        json_schema_extra={"readOnly": True},
+        description="当前记录是否允许修订或作废。已作废、无关联来源的历史锁定记录均不可修改。",
+    )
     version: Version
     voided: bool
     voided_at: IsoTimestamp | None

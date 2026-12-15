@@ -60,6 +60,7 @@ export function useEmployeeHomeData() {
   const grabPlansQuery = useQuery({
     queryKey: ["grab-plans"],
     queryFn: () => m2Api.getGrabPlans(),
+    refetchInterval: 30_000,
   });
   const serverNowEpochMs =
     grabPlansQuery.data?.role === "employee"
@@ -71,7 +72,7 @@ export function useEmployeeHomeData() {
   const month = todayYmd.slice(0, 7);
   const [selectedDate, selectDate] = React.useState<string | null>(null);
   const [hoursAnchor, setHoursAnchor] = React.useState<string | null>(null);
-  const [hoursPeriod, setHoursPeriod] = React.useState<HoursPeriod>("day");
+  const [hoursPeriod, setHoursPeriod] = React.useState<HoursPeriod>("week");
   const selectedYmd = selectedDate ?? todayYmd;
   const periodAnchor = hoursAnchor ?? todayYmd;
   const hoursRange = getHoursRange(periodAnchor, hoursPeriod);
@@ -139,6 +140,7 @@ export function useEmployeeHomeData() {
   const shiftChangesQuery = useQuery({
     queryKey: ["shift-changes", { status: "pending" }],
     queryFn: () => m2Api.getShiftChanges({ status: "pending" }),
+    refetchInterval: 30_000,
   });
   const recentSchedules = (schedulesQuery.data ?? []).filter(
     (item) => item.date >= todayYmd,

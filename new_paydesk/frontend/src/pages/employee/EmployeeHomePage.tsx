@@ -1,392 +1,320 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { MoneyText } from "@/components/shared/MoneyText";
 import {
-  HomeDateControl,
-  HomeHoursDateControl,
-  formatHomeDate,
-  formatHomeWeekRange,
-} from "@/components/employee/HomeDateControl";
-import {
-  DesignIcon,
-  MonthLabel,
-  SectionState,
-} from "@/components/employee/PayDeskUI";
-import {
-  useEmployeeHomeData,
-  type HoursPeriod,
-} from "@/features/schedules/useEmployeeHomeData";
-import {
-  SHIFT_META,
-  addDaysYmd,
-  formatBeijingDateTime,
-  formatYmdWithWeekday,
-} from "@/lib/format";
+  ArrowRight,
+  ArrowUpRight,
+  CalendarOff,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  Coffee,
+  Moon,
+  MoonStar,
+  RotateCcw,
+  Store,
+  Sun,
+  Sunrise,
+} from "lucide-react";
+import type { EmployeeScheduleItem, ShiftKey } from "@/api/types";
+import { EmployeeHomeTools } from "@/components/employee/EmployeeHomeTools";
+import { HomeMetrics } from "@/components/employee/HomeMetrics";
+import { HomeReminders } from "@/components/employee/HomeReminders";
+import { useScheduleNotices } from "@/components/employee/ScheduleNotices";
+import { formatHomeDate } from "@/components/employee/HomeDateControl";
+import { SectionState } from "@/components/employee/PayDeskUI";
+import { summarizeScheduleHours, useEmployeeHomeData } from "@/features/schedules/useEmployeeHomeData";
+import { SHIFT_META, addDaysYmd, formatBeijingHHmm, formatYmdWithWeekday } from "@/lib/format";
 import "@/styles/employee-home.css";
-export function EmployeeHomePage() {
-  const d = useEmployeeHomeData();
-  if (!d.user) return null;
-  const shift = d.currentShift;
-  const nextShift = d.recentSchedules.find((item) => item.date > d.todayYmd);
-  const checked =
-    shift?.shopCheckins.filter((item) => item.checkedIn).length ?? 0;
-  const days = Array.from({ length: 7 }, (_, index) =>
-    addDaysYmd(d.todayYmd, index),
-  );
-  const timeOffsets = {
-    morning: [0, 7],
-    afternoon: [7, 5],
-    evening: [12, 5],
-    overnight: [17, 7],
-  };
-  const offset = shift ? timeOffsets[shift.slot] : [0, 0];
+
+type Home = ReturnType<typeof useEmployeeHomeData>;
+const shiftIcons = { morning: Sunrise, afternoon: Sun, evening: Moon, overnight: MoonStar };
+
+// 插画跟随北京时间，班次名称与打卡入口始终来自排班。未到班时两者可能不同。
+function timeOfDay(nowMs: number): { period: ShiftKey; greeting: string } {
+  const hour = Number(formatBeijingHHmm(nowMs).slice(0, 2));
+  if (hour < 6 || hour >= 23) return { period: "overnight", greeting: "夜班辛苦了" };
+  if (hour < 13) return { period: "morning", greeting: hour < 11 ? "早上好" : "中午好" };
+  if (hour < 18) return { period: "afternoon", greeting: "下午好" };
+  return { period: "evening", greeting: "晚上好" };
+}
+
+function ShiftTime({ slot }: { slot: ShiftKey }) {
+  const { timeRange, crossesMidnight } = SHIFT_META[slot];
+  const [start, end] = timeRange.split("–");
   return (
-    <div className="pd-home-page">
-      <header className="pd-page-heading">
-        <div>
-          <h1 className="pd-page-title">首页</h1>
-          <p className="pd-home-greeting">你好，{d.user.name}</p>
+    <>
+      {start}
+      <span className="separator">–</span>
+      {crossesMidnight && <small>次日</small>}
+      {end}
+    </>
+  );
+}
+
+function ShiftLabel({ slot, withIcon = false }: { slot: ShiftKey; withIcon?: boolean }) {
+  const Icon = shiftIcons[slot];
+  return (
+    <span className={`slot ${slot}`}>
+      {withIcon && <Icon aria-hidden="true" />}
+      {SHIFT_META[slot].label}
+    </span>
+  );
+}
+
+function workUrl(shift: EmployeeScheduleItem, shopId?: string) {
+  const params = new URLSearchParams({ shiftId: shift.id });
+  if (shopId && shift.shopIds.length > 1) params.set("shopId", shopId);
+  return "/employee/work?" + params;
+}
+
+function NoShift({ next }: { next?: EmployeeScheduleItem }) {
+  return (
+    <>
+      <div className="banner">
+        <h2>今日班次</h2>
+        <p className="rest-title">今天暂无排班</p>
+      </div>
+      <div className="next-shift">
+        {next ? (
+          <Link to={`/employee/schedules?date=${next.date}`} className="nearline">
+            <span className="tile">
+              <Coffee aria-hidden="true" />
+            </span>
+            <span>
+              <b>
+                下一班 · {formatHomeDate(next.date)} {SHIFT_META[next.slot].label}
+              </b>
+              <span className="next-info">
+                <ShiftTime slot={next.slot} /> · {next.shopNames.join("、")}
+              </span>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </Link>
+        ) : (
+          <div className="nearline">
+            <span className="tile">
+              <CalendarOff aria-hidden="true" />
+            </span>
+            <b>近期暂无排班</b>
+            <Link className="link" to="/employee/grab">
+              进入抢班中心
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function CurrentShift({ home }: { home: Home }) {
+  const shift = home.currentShift;
+  if (!shift) return <NoShift next={home.recentSchedules.find((item) => item.date > home.todayYmd)} />;
+  const pending = home.nowMs < Date.parse(shift.startsAt);
+  const ended = home.nowMs >= Date.parse(shift.endsAt);
+  const { hours } = summarizeScheduleHours([shift]);
+  const checkins = new Map(shift.shopCheckins.map((item) => [item.shopId, item]));
+  const checked = shift.shopIds.filter((id) => checkins.get(id)?.checkedIn).length;
+  const count = shift.shopIds.length;
+  return (
+    <>
+      <div className="banner">
+        <div className="shiftname">
+          <h2>{shift.date === home.todayYmd ? "今日班次" : "当前跨夜班次"}</h2>
+          <ShiftLabel slot={shift.slot} withIcon />
         </div>
-        <HomeDateControl
-          label="查看排班日期"
-          value={d.selectedYmd}
-          displayValue={`${formatHomeDate(d.selectedYmd, true)} ${formatYmdWithWeekday(d.selectedYmd).slice(-2)}`}
-          onChange={d.selectDate}
-          className="pd-home-heading-date"
-        />
-      </header>
-      <div className="pd-home-layout">
-        <div className="pd-home-left">
-          <section className={`pd-home-current${shift ? "" : " is-empty"}`} aria-label="今日班次">
-            <SectionState
-              loading={d.schedulesQuery.isLoading}
-              error={d.schedulesQuery.error}
-              retry={() => void d.schedulesQuery.refetch()}
-            >
-              {shift ? (
-                <>
-                  <div className="pd-home-shift">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h2 className="!text-white text-[17px] font-bold">
-                        {shift.date === d.todayYmd
-                          ? "今日班次"
-                          : "当前跨夜班次"}
-                      </h2>
-                      <span className="pd-badge">
-                        {SHIFT_META[shift.slot].label}
-                      </span>
-                    </div>
-                    <p className="pd-home-time">
-                      {SHIFT_META[shift.slot].timeRange}
-                    </p>
-                    <div className="pd-home-shift-axis">
-                      <p>班次时段</p>
-                      <div className="pd-shift-timeline">
-                        <span
-                          style={{
-                            marginLeft: `${(offset[0] / 24) * 100}%`,
-                            width: `${(offset[1] / 24) * 100}%`,
-                          }}
-                        />
-                      </div>
-                      <div className="flex justify-between">
-                        <span>06:00</span>
-                        <span>12:00</span>
-                        <span>18:00</span>
-                        <span>24:00</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="pd-checkin-panel">
-                    <div className="pd-home-checkin-heading flex justify-between items-center min-h-[26px]">
-                      <span>打卡进度</span>
-                      <span className="text-[#6423c6]">
-                        {checked} / {shift.shopIds.length} 家
-                      </span>
-                    </div>
-                    <div className="flex gap-[5px]">
-                      {shift.shopIds.map((id) => (
-                        <span
-                          key={id}
-                          className={`h-[5px] flex-1 rounded-full ${shift.shopCheckins.some((item) => item.shopId === id && item.checkedIn) ? "bg-[#7c2ee6]" : "bg-[#f2eafd]"}`}
-                        />
-                      ))}
-                    </div>
-                    {shift.shopIds.map((id, index) => {
-                      const check = shift.shopCheckins.find(
-                        (item) => item.shopId === id,
-                      );
-                      return (
-                        <div key={id} className="pd-checkin-shop">
-                          <span>
-                            <DesignIcon name="a5d81" />
-                            <span className="truncate">
-                              {shift.shopNames[index]}
-                            </span>
-                          </span>
-                          <span
-                            className={`pd-badge ${check?.checkedIn ? "pd-badge-success" : "pd-badge-warning"}`}
-                          >
-                            {check?.checkedIn
-                              ? `已打卡 ${formatBeijingDateTime(check.enteredAt).split(" ")[1]?.slice(0, 5) ?? ""}`
-                              : "未打卡"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                    <Button
-                      className="pd-primary self-end mt-auto h-10"
-                      asChild
-                    >
-                      <Link
-                        to={`/employee/work?shiftId=${encodeURIComponent(shift.id)}`}
-                      >
-                        {checked === shift.shopIds.length
-                          ? "进入工作台"
-                          : "去打卡"}
-                      </Link>
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <div className="pd-home-empty-shift">
-                  <h2><span className="pd-home-section-icon"><DesignIcon name="d8511" /></span>今日班次</h2>
-                  <p className="pd-home-empty-title">今天暂无排班</p>
-                  {nextShift ? (
-                    <Link className="pd-home-next-shift" to="/employee/schedules">
-                      <DesignIcon name="d5310" />
-                      <span>
-                        <strong>下一班 · {formatHomeDate(nextShift.date)} {SHIFT_META[nextShift.slot].label}</strong>
-                        <span>{SHIFT_META[nextShift.slot].timeRange} · {nextShift.shopNames.join("、")}</span>
-                      </span>
-                    </Link>
-                  ) : (
-                    <div className="pd-home-next-shift">
-                      <span><strong>近期暂无排班</strong><span>可以查看近期排班，或前往抢班中心。</span></span>
-                      <Button variant="outline" className="text-[#6423c6]" asChild><Link to="/employee/grab">进入抢班中心</Link></Button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </SectionState>
-          </section>
-          <section className="pd-card pd-recent">
-            <div className="flex justify-between items-center gap-2">
-              <h2 className="text-[19px] font-bold flex gap-2 items-center">
-                <span className="pd-home-section-icon"><DesignIcon name="d8511" /></span>
-                近期排班
-              </h2>
-              <span className="text-xs text-[#67576e]">
-                {d.todayYmd.slice(5).replace("-", " / ")} -{" "}
-                {d.rangeEndYmd.slice(5).replace("-", " / ")}
+        <p className="time">
+          <ShiftTime slot={shift.slot} />
+        </p>
+        <div className="meta">
+          <i className={pending ? "upcoming" : ended ? "ended" : "live"} aria-hidden="true" />
+          {pending ? "未开始" : ended ? "已结束" : "进行中"}
+          <span />共 {Number(hours.toFixed(2))} 小时
+          <span />
+          {count} 家门店
+        </div>
+      </div>
+      <div className="shoparea">
+        <div className="head">
+          <div className="group">
+            <h3>门店打卡</h3>
+            <div className="meter" aria-label={`已打卡 ${checked} / ${count} 家`}>
+              <b>{checked}</b> / {count}
+              <span className="progress" aria-hidden="true">
+                <span style={{ width: `${(100 * checked) / Math.max(1, count)}%` }} />
               </span>
             </div>
-            <SectionState
-              loading={d.schedulesQuery.isLoading}
-              error={d.schedulesQuery.error}
-              retry={() => void d.schedulesQuery.refetch()}
-            >
-              <div className="pd-recent-days">
-                {days.map((date, index) => {
-                  const count = d.recentSchedules.filter(
-                    (s) => s.date === date,
-                  ).length;
-                  return (
-                    <button
-                      key={date}
-                      aria-pressed={d.selectedYmd === date}
-                      onClick={() => d.selectDate(date)}
-                      aria-label={formatYmdWithWeekday(date)}
-                    >
-                      <span>
-                        {index === 0
-                          ? "今天"
-                          : formatYmdWithWeekday(date).slice(-2)}
-                      </span>
-                      <strong>{Number(date.slice(8))}</strong>
-                      <span>{count ? `${count} 班` : "无排班"}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </SectionState>
-            <div className="border-t border-[var(--pd-border)] pt-4">
-              <h3 className="font-bold text-sm mb-4">
-                {formatYmdWithWeekday(d.selectedYmd)}
-              </h3>
-              <SectionState
-                loading={d.selectedDayQuery.isLoading}
-                error={d.selectedDayQuery.error}
-                retry={() => void d.selectedDayQuery.refetch()}
-              >
-                <div className="space-y-2">
-                  {d.selectedSchedules.length ? (
-                    d.selectedSchedules.map((item) => (
-                      <Link
-                        key={item.id}
-                        to="/employee/schedules"
-                        className="pd-schedule-row"
-                      >
-                        <strong>{SHIFT_META[item.slot].label}</strong>
-                        <span>{SHIFT_META[item.slot].timeRange}</span>
-                        <span className="flex items-center gap-2 text-xs text-[#67576e]">
-                          <DesignIcon name="a5d81" />
-                          {item.shopNames.join("、")}
-                        </span>
-                      </Link>
-                    ))
-                  ) : (
-                    <p className="pd-home-empty-day"><DesignIcon name="d8511" />这天暂无排班</p>
-                  )}
-                </div>
-              </SectionState>
-            </div>
-          </section>
+          </div>
+          <Link to={workUrl(shift)} className="link">
+            {checked === count ? "进入工作台" : "当班工作台"}
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
         </div>
-        <div className="pd-home-right">
-          <section className="pd-card pd-home-card pd-home-reminders">
-            <h2>提醒</h2>
-            <SectionState
-              loading={d.shiftChangesQuery.isLoading}
-              error={d.shiftChangesQuery.error}
-              retry={() => void d.shiftChangesQuery.refetch()}
-            >
-              <Link
-                to="/employee/schedules?tab=changes"
-                className={`pd-reminder-primary${d.pendingForMe.length ? "" : " is-empty"}`}
-              >
-                <span className="pd-reminder-icon">
-                  <DesignIcon name="11457" />
+        {shift.shopIds.map((id, index) => {
+          const check = checkins.get(id);
+          const status = check?.checkedOut ? "已下班" : check?.checkedIn ? "已打卡" : "未打卡";
+          const timestamp = check?.checkedOut ? check.exitedAt : check?.checkedIn ? check.enteredAt : null;
+          const punch = !check?.checkedIn && !pending && !ended;
+          const name = shift.shopNames[index] ?? check?.shopName ?? id;
+          return (
+            <div className="shop" key={id}>
+              <div className="shopname">
+                <span className={`tile ${index % 2 ? "mint" : "peach"}`}>
+                  <Store aria-hidden="true" />
                 </span>
-                <span className="flex-1 min-w-0">
-                  <strong className="text-sm text-[var(--pd-ink)]">
-                    调班待确认
-                  </strong>
-                  <span className="block text-xs text-[#67576e] mt-1">
-                    {d.pendingForMe.length
-                      ? "有同事的调班申请等待你处理"
-                      : "暂无待确认事项"}
-                  </span>
-                </span>
-                <strong className="text-[#7c2ee6] text-base">
-                  {d.pendingForMe.length} 项
-                </strong>
-                <DesignIcon name="a83da" />
-              </Link>
-            </SectionState>
-            <SectionState
-              loading={d.grabPlansQuery.isLoading}
-              error={d.grabPlansQuery.error}
-              retry={() => void d.grabPlansQuery.refetch()}
-            >
-              <Link
-                to="/employee/grab"
-                className="flex items-center gap-2.5 mb-4"
-              >
-                <span className="pd-reminder-icon">
-                  <DesignIcon name="75ec7" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <strong className="text-[15px] block truncate text-[var(--pd-ink)]">
-                    {d.featuredGrabPlan?.name ?? "暂无抢班计划"}
-                  </strong>
-                  <span className="block text-xs mt-1">
-                    {d.featuredGrabStatus?.countdownText
-                      ? `${d.featuredGrabStatus.countdownLabel} ${d.featuredGrabStatus.countdownText}`
-                      : "进入抢班中心查看"}
-                  </span>
-                </span>
-                {d.featuredGrabStatus && (
-                  <span className="pd-badge pd-badge-neutral">
-                    {d.featuredGrabStatus.employeeBadgeLabel}
-                  </span>
-                )}
-              </Link>
-            </SectionState>
-            {!d.shiftChangesQuery.error && (
-              <div className="flex justify-between gap-3 border-t border-[var(--pd-border)] pt-3 text-xs">
-                <span>我发起的调班</span>
-                <span className="text-[#67576e]">
-                  {d.myPendingOutgoing.length} 项待对方确认
+                <span className="shop-label" title={name}>
+                  {name}
                 </span>
               </div>
-            )}
-          </section>
-          <section className="pd-card pd-home-card pd-hours-card" aria-label="排班时长">
-            <div className="flex justify-between items-center gap-2">
-              <h2>排班时长</h2>
-              <div className="pd-hours-tabs">
-                {(["day", "week", "month"] as HoursPeriod[]).map(
-                  (period, index) => (
-                    <button
-                      key={period}
-                      aria-pressed={d.hoursPeriod === period}
-                      onClick={() => d.setHoursPeriod(period)}
-                    >
-                      {["日", "周", "月"][index]}
-                    </button>
-                  ),
-                )}
-              </div>
-            </div>
-            <SectionState
-              loading={d.hoursQuery.isLoading}
-              error={d.hoursQuery.error}
-              retry={() => void d.hoursQuery.refetch()}
-            >
-              <div className="pd-home-hours-body">
-                <div>
-                  <p className="pd-home-metric">
-                    {Number(d.hoursSummary.hours.toFixed(2))} / h
-                  </p>
-                  <p className="text-xs text-[#67576e]">
-                    {d.hoursSummary.count} 个班次
-                  </p>
-                </div>
-                <HomeHoursDateControl
-                  period={d.hoursPeriod}
-                  anchor={d.periodAnchor}
-                  displayValue={
-                    d.hoursPeriod === "week"
-                      ? formatHomeWeekRange(d.hoursRange.startDate, d.hoursRange.endDate)
-                      : d.hoursPeriod === "month"
-                        ? `${d.periodAnchor.slice(0, 4)}年${Number(d.periodAnchor.slice(5, 7))}月`
-                        : formatHomeDate(d.periodAnchor)
-                  }
-                  onChange={d.setHoursAnchor}
-                />
-              </div>
-            </SectionState>
-          </section>
-          <section className="pd-card pd-home-card min-h-[148px]">
-            <div className="flex justify-between items-center">
-              <h2>工资</h2>
-              <span className="pd-badge pd-badge-neutral">
-                <MonthLabel month={d.month} />
+              <span className={`state ${check?.checkedOut ? "dim" : check?.checkedIn ? "" : "wait"}`}>
+                {check?.checkedIn ? <CircleCheck aria-hidden="true" /> : <Clock aria-hidden="true" />}
+                {status}
+                {timestamp && " " + formatBeijingHHmm(timestamp)}
               </span>
+              <Link className={punch ? "punch" : "record"} to={workUrl(shift, id)}>
+                {punch ? (
+                  <>
+                    去打卡
+                    <ArrowRight aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    {check?.checkedIn || ended ? "查看记录" : "查看班次"}
+                    <ChevronRight aria-hidden="true" />
+                  </>
+                )}
+              </Link>
             </div>
-            <SectionState
-              loading={d.wagesQuery.isLoading}
-              error={d.wagesQuery.error}
-              retry={() => void d.wagesQuery.refetch()}
-            >
-              {d.wagesQuery.data ? (
-                <Link to="/employee/wages" className="block">
-                  <div className="flex justify-between gap-2 items-center my-2">
-                    <MoneyText
-                      cents={d.wagesQuery.data.totalAmountCents}
-                      className="pd-home-metric"
-                    />
-                    <span className="pd-badge pd-badge-success">已公布</span>
-                  </div>
-                  <p className="text-xs text-[#67576e]">本月应发总额</p>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function RecentSchedule({ home }: { home: Home }) {
+  const { todayYmd, rangeEndYmd, selectedYmd, selectedSchedules, schedulesQuery, selectedDayQuery } = home;
+  const days = Array.from({ length: 7 }, (_, i) => addDaysYmd(todayYmd, i));
+  const outside = selectedYmd < todayYmd || selectedYmd > rangeEndYmd;
+  return (
+    <section className="card recent" aria-label="近期排班">
+      <div className="head">
+        <div className="group">
+          <h2>近期排班</h2>
+          <small>
+            {todayYmd.slice(5).replace("-", "/")} – {rangeEndYmd.slice(5).replace("-", "/")}
+          </small>
+        </div>
+        {selectedYmd === todayYmd ? (
+          <Link className="link" to="/employee/schedules">
+            全部排班
+            <ChevronRight aria-hidden="true" />
+          </Link>
+        ) : (
+          <button type="button" className="link" onClick={() => home.selectDate(null)}>
+            回到今天
+            <RotateCcw aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <SectionState
+        loading={schedulesQuery.isLoading}
+        error={schedulesQuery.error}
+        retry={() => void schedulesQuery.refetch()}
+      >
+        <div className="week" role="group" aria-label="选择排班日期">
+          {days.map((date) => {
+            const shifts = home.recentSchedules.filter((item) => item.date === date);
+            const label = formatYmdWithWeekday(date);
+            return (
+              <button
+                type="button"
+                key={date}
+                className="day"
+                aria-label={label}
+                aria-pressed={selectedYmd === date}
+                onClick={() => home.selectDate(date)}
+              >
+                <span>{date === todayYmd ? "今天" : label.slice(-2)}</span>
+                <strong>{Number(date.slice(-2))}</strong>
+                {shifts.length === 1 ? (
+                  <ShiftLabel slot={shifts[0].slot} />
+                ) : (
+                  <span className={shifts.length ? "slot multiple" : "slot rest"}>
+                    {shifts.length ? `${shifts.length} 班` : "无班"}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {outside && <h3 className="other-date">{formatYmdWithWeekday(selectedYmd)}</h3>}
+        <SectionState
+          loading={selectedDayQuery.isLoading}
+          error={selectedDayQuery.error}
+          retry={() => void selectedDayQuery.refetch()}
+        >
+          {selectedSchedules.length ? (
+            selectedSchedules.map((item) => (
+              <Link key={item.id} className="nearline" to={`/employee/schedules?date=${item.date}`}>
+                <ShiftLabel slot={item.slot} withIcon />
+                <b>
+                  <ShiftTime slot={item.slot} />
+                </b>
+                <span className="shops">
+                  <Store aria-hidden="true" />
+                  {item.shopNames.join("、")}
+                </span>
+                <ChevronRight aria-hidden="true" />
+              </Link>
+            ))
+          ) : (
+            <div className="nearline">
+              <span className="shops">
+                <CalendarOff aria-hidden="true" />
+                这天暂无排班
+              </span>
+              {selectedYmd >= todayYmd && (
+                <Link className="link" to="/employee/grab">
+                  看看可抢班次
+                  <ChevronRight aria-hidden="true" />
                 </Link>
-              ) : (
-                <p className="text-sm pd-muted mt-5">本月暂无已公布工资</p>
               )}
-            </SectionState>
-          </section>
-        </div>
+            </div>
+          )}
+        </SectionState>
+      </SectionState>
+    </section>
+  );
+}
+
+export function EmployeeHomePage() {
+  const home = useEmployeeHomeData();
+  const inbox = useScheduleNotices();
+  const [open, setOpen] = useState(false);
+  if (!home.user) return null;
+  const { period, greeting } = timeOfDay(home.nowMs);
+  return (
+    <div className="pd-employee-overview" data-time={period}>
+      <header>
+        <h1>
+          {greeting}，{home.user.name}
+        </h1>
+        <EmployeeHomeTools home={home} inbox={inbox} open={open} onOpenChange={setOpen} />
+      </header>
+      <div className="grid">
+        <section className="card current" aria-label="今日班次">
+          <SectionState
+            loading={home.schedulesQuery.isLoading}
+            error={home.schedulesQuery.error}
+            retry={() => void home.schedulesQuery.refetch()}
+          >
+            <CurrentShift home={home} />
+          </SectionState>
+        </section>
+        <HomeReminders home={home} inbox={inbox} onOpenInbox={() => setOpen(true)} />
+        <RecentSchedule home={home} />
+        <HomeMetrics home={home} />
       </div>
     </div>
   );

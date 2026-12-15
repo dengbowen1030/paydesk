@@ -1,0 +1,204 @@
+body:has(.pa .pa-modal[open]) {
+  overflow: hidden;
+}
+.pa .pa-modal {
+  color: var(--ink);
+  background: white;
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  margin: auto;
+  max-width: calc(100vw - 22px);
+  width: 530px;
+  max-height: 92dvh;
+  box-shadow: 0 16px 90px #17033333;
+  outline: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+}
+.pa .pa-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pa .pa-modal::backdrop {
+  background: #18052c57;
+  backdrop-filter: blur(2px);
+}
+.pa .pa-modal :is(.dlgTop, .dlgFoot) {
+  padding: 16px 22px;
+  flex: none;
+  gap: 9px;
+}
+.pa .pa-modal .dlgTop {
+  padding-bottom: 12px;
+}
+.pa .pa-modal .dlgTop h2 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 28px;
+}
+.pa .pa-modal .dlgBody {
+  overflow: auto;
+  padding: 4px 22px 21px;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.pa .pa-modal .dlgFoot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--edge);
+}
+.pa .pa-modal .dlgFoot .btn {
+  min-height: 40px;
+}
+.pa .pa-modal .btn.pad-danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+}
+.pa .pa-modal .btn.pad-danger:hover:not(:disabled) {
+  background: #9f152e;
+  border-color: #9f152e;
+  color: white;
+}
+.pad-fields {
+  display: grid;
+  gap: 14px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pad-wide,
+.pad-fields > [role="alert"] {
+  grid-column: 1 / -1;
+}
+.pad-fields label,
+.pad-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--body);
+  min-width: 0;
+}
+.pa .pa-modal :is(select, input, textarea) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  color: var(--ink);
+  background: white;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  min-height: 42px;
+  font-family: inherit;
+}
+.pa .pa-modal :is(select, input, textarea):focus-visible {
+  outline: 2px solid #9449ed;
+  outline-offset: 2px;
+}
+.pa .pa-modal textarea {
+  resize: vertical;
+}
+.pa .pa-modal :is(textarea, input)::placeholder {
+  color: #988ba3;
+}
+.pa .pa-modal :is(input, textarea, select):disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.pad-nature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pa .pad-nature button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-height: 43px;
+  font-weight: 550;
+  color: var(--body);
+}
+.pa .pad-nature button svg {
+  width: 16px;
+  height: 16px;
+}
+.pa .pad-nature .pos[aria-pressed="true"] {
+  color: var(--green);
+  background: #ecf9f2;
+  border-color: #a1d9ba;
+}
+.pa .pad-nature .neg[aria-pressed="true"] {
+  color: var(--red);
+  background: #fff1f3;
+  border-color: #efb6c1;
+}
+.pad-preview {
+  background: #f8f5fc;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pad-preview b {
+  font-size: 15px;
+  margin-left: 4px;
+}
+.pad-preview small,
+.pad-scope {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.pad-net {
+  display: inline-block;
+}
+.pa .pa-modal .pad-note {
+  margin-block: 10px 0;
+  color: var(--body);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.pad-field {
+  margin-top: 14px;
+}
+.pad-alert {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .pa .pa-modal .dlgBody {
+    padding: 3px 15px 15px;
+  }
+  .pa .pa-modal :is(.dlgTop, .dlgFoot) {
+    padding: 12px 15px;
+  }
+  .pa .pa-modal .dlgTop h2 {
+    font-size: 17px;
+  }
+  .pa .pa-modal .dlgTop button {
+    width: 44px;
+  }
+  .pa .pa-modal :is(input, select, textarea) {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .pa .pa-modal :is(input, select, button),
+  .pa .pa-modal .dlgFoot .btn {
+    min-height: 44px;
+  }
+  .pad-fields {
+    gap: 11px 8px;
+  }
+}
+@media (max-width: 380px) {
+  .pad-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -60,6 +60,8 @@ class BusinessVersionItem(ContractModel):
 
 
 class BusinessEntryItem(ContractModel):
+    rejection_reason: str | None = Field(default=None, description="分类业务尚待修正的不通过原因，仅原提交人与店长可见。")
+    rejected_at: IsoTimestamp | None = None
     id: BusinessEntryId
     attribution_mode: AttributionMode
     source_shift_id: Identifier

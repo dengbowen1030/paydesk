@@ -1,9 +1,6 @@
-import { useRef } from "react";
-import type {
-  BusinessEntryItem,
-  EmployeeScheduleItem,
-  ProofItem,
-} from "@/api/types";
+import { useRef, useState } from "react";
+import { ArrowUp, ChevronRight, Image, ImageUp, Plus, Sparkles, X } from "lucide-react";
+import type { BusinessEntryItem, EmployeeScheduleItem, ProofItem } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +14,6 @@ import {
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -25,11 +21,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { useEmployeeWorkData } from "@/features/handoff/useEmployeeWorkData";
 import { PROOF_PHASE_META } from "@/features/handoff/handoffMeta";
-import { formatBeijingDateTime, SHIFT_META } from "@/lib/format";
+import { formatBeijingHHmm, SHIFT_META } from "@/lib/format";
 import { m3Api } from "@/api/m3";
+import { EmployeeBusinessRecord } from "./EmployeeBusinessRecord";
 import {
   ArtifactHistory,
-  BusinessEntryCard,
   ErrorNotice,
   ImageThumbnail,
   ProofReadCard,
@@ -51,14 +47,15 @@ export function EmployeeProofDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const card = data.currentPhaseShopCards.find(
-    (item) => item.shopId === shopId,
-  );
+  const card = data.currentPhaseShopCards.find((item) => item.shopId === shopId);
   const phaseLabel = PROOF_PHASE_META[data.activePhase].shortLabel;
   const locked = data.isProofLocked;
-  const noteRef = useRef<HTMLTextAreaElement>(null);
-  const canAddImage = Boolean(card?.isEditable && !locked &&
-    (!card.draft.mainFileId || card.draft.extraFileIds.length < 3));
+  const canvas = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const canAddImage = Boolean(
+    card?.isEditable && !locked && (!card.draft.mainFileId || card.draft.extraFileIds.length < 3),
+  );
   const addImage = (file: File) => {
     if (!card || !canAddImage) return;
     void data.uploadShopProofImage(shopId, card.draft.mainFileId ? "extra" : "main", file);
@@ -79,7 +76,19 @@ export function EmployeeProofDialog({
     >
       <DialogContent
         hideCloseButton
-        className="pd-work-dialog pd-proof-dialog max-h-[90dvh] max-w-[600px] gap-[14px] overflow-y-auto rounded-[15px] border-[#E7DFED] p-[22px]"
+        className="pd-work-dialog pd-proof-dialog max-h-[92dvh] gap-[14px] overflow-y-auto border-[#E7DFED]"
+        onOpenAutoFocus={(event) => {
+          if (canvas.current) {
+            event.preventDefault();
+            canvas.current.focus();
+          }
+        }}
+        onPaste={(event) => {
+          if (addTransferredImage(event.clipboardData.files)) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
       >
         <DialogHeader>
           <div className="flex items-center justify-between gap-3">
@@ -90,15 +99,15 @@ export function EmployeeProofDialog({
             <button
               type="button"
               aria-label="关闭凭证弹窗"
-              className="flex size-[34px] items-center justify-center rounded-[7px] bg-[#F7F6F8] disabled:opacity-50"
+              className="w-icon bg-[#eeeaf1] text-[#493953] disabled:opacity-50"
               disabled={locked}
               onClick={() => onOpenChange(false)}
             >
-              <img src="/figma/work/close.svg" alt="" className="size-[18px]" />
+              <X size={20} />
             </button>
           </div>
           <DialogDescription>
-            {card?.shopName} · {data.activeShift?.date}{" "}
+            {card?.shopName} · {data.activeShift?.date} ·{" "}
             {data.activeShift ? SHIFT_META[data.activeShift.slot].label : ""}
           </DialogDescription>
         </DialogHeader>
@@ -109,8 +118,7 @@ export function EmployeeProofDialog({
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <ReviewBadge status={card.serverProof.checkedStatus} />
                 <span className="text-[#83718E]">
-                  v{card.serverProof.version} · 可修改剩余{" "}
-                  {card.editWindow?.countdownText}
+                  v{card.serverProof.version} · 可修改剩余 {card.editWindow?.countdownText}
                 </span>
               </div>
             )}
@@ -122,70 +130,151 @@ export function EmployeeProofDialog({
             {!card.isEditable && !card.serverProof && (
               <p className="text-sm text-[#83718E]">完成本店上班打卡后可上传</p>
             )}
-            <div className="pd-proof-composer"
-              aria-label={`${card.shopName}凭证截图拖放区域`}
-              onClick={(event) => {
-                const target = event.target as HTMLElement;
-                if (!target.closest("button, input, label, textarea") && card.isEditable && !locked) noteRef.current?.focus();
+            <div
+              className={"proof-canvas" + (dragging ? " drag" : "")}
+              onDragOver={(event) => {
+                event.preventDefault();
+                if (canAddImage) setDragging(true);
               }}
-              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={(event) => {
+                if (
+                  !(event.relatedTarget instanceof Node) ||
+                  !event.currentTarget.contains(event.relatedTarget)
+                )
+                  setDragging(false);
+              }}
               onDrop={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
+                setDragging(false);
                 addTransferredImage(event.dataTransfer.files);
               }}
-              onPaste={(event) => {
-                if (addTransferredImage(event.clipboardData.files)) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }
-              }}>
-              <Textarea
-                ref={noteRef}
-                id="employee-proof-note"
-                aria-label={`${card.shopName}凭证备注`}
-                value={card.draft.note}
-                disabled={!card.isEditable || locked}
-                maxLength={2000}
-                rows={2}
-                onChange={(event) => data.updateShopProofNote(shopId, event.target.value)}
-                placeholder="写说明（选填），可拖入或粘贴截图"
-                className="pd-proof-composer-note"
-              />
-              {(card.draft.mainFileId || card.draft.extraFileIds.length > 0) && (
-                <div className="pd-proof-composer-images">
-                  {card.draft.mainFileId && (
-                    <div className="space-y-1">
-                      <ImageThumbnail fileId={card.draft.mainFileId} kind="proof"
-                        title={`${card.shopName}主图`} onPreview={data.setPreviewImage}
-                        removeAppearance="corner" disabled={locked}
-                        onRemove={card.isEditable ? () => data.removeShopProofMainImage(shopId, true) : undefined} />
-                    </div>
-                  )}
-                  {card.draft.extraFileIds.map((id, index) => (
-                    <div key={id} className="space-y-1">
-                      <ImageThumbnail fileId={id} kind="proof"
-                        title={`${card.shopName}补充图${index + 1}`} onPreview={data.setPreviewImage}
-                        removeAppearance="corner" disabled={locked}
-                        onRemove={card.isEditable ? () => data.removeShopProofExtraImage(shopId, id) : undefined} />
-                    </div>
-                  ))}
+            >
+              <div
+                tabIndex={0}
+                ref={canvas}
+                role="group"
+                aria-label="凭证截图区域"
+                className="pick-shot"
+                onClick={(event) => {
+                  if (!(event.target as HTMLElement).closest("button")) event.currentTarget.focus();
+                }}
+              >
+                {card.draft.mainFileId ? (
+                  <div className="proof-screens" data-single={!card.draft.extraFileIds.length}>
+                    <ImageThumbnail
+                      fileId={card.draft.mainFileId}
+                      kind="proof"
+                      title={`${card.shopName}主图`}
+                      onPreview={data.setPreviewImage}
+                      removeAppearance="corner"
+                      disabled={locked}
+                      onRemove={
+                        card.isEditable
+                          ? () => data.removeShopProofMainImage(shopId, true)
+                          : undefined
+                      }
+                    />
+                    {card.draft.extraFileIds.map((id, index) => (
+                      <ImageThumbnail
+                        key={id}
+                        fileId={id}
+                        kind="proof"
+                        title={`${card.shopName}补充图${index + 1}`}
+                        onPreview={data.setPreviewImage}
+                        removeAppearance="corner"
+                        disabled={locked}
+                        onRemove={
+                          card.isEditable
+                            ? () => data.removeShopProofExtraImage(shopId, id)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <span className="pic-emblem" aria-hidden="true">
+                      <Image />
+                      <ImageUp />
+                      <Sparkles />
+                    </span>
+                    <strong>
+                      {data.uploadingProofKey ? "正在上传截图…" : "按 Ctrl + V 粘贴截图"}
+                    </strong>
+                    <small>也可直接拖入，或点「＋」选择图片</small>
+                  </>
+                )}
+              </div>
+              {card.isEditable || data.proofRetryableError ? (
+                <div className="w-row">
+                  <input
+                    type="file"
+                    hidden
+                    ref={picker}
+                    aria-label="选择凭证截图"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={!canAddImage}
+                    onChange={(event) => {
+                      if (event.target.files) addTransferredImage(event.target.files);
+                      event.target.value = "";
+                      canvas.current?.focus();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="w-icon proof-pick"
+                    aria-label="添加凭证截图"
+                    disabled={!canAddImage}
+                    onClick={() => picker.current?.click()}
+                  >
+                    <Plus size={22} />
+                  </button>
+                  <small role="status">
+                    {data.uploadingProofKey
+                      ? "正在上传图片…"
+                      : card.draft.mainFileId
+                        ? `已添加 ${1 + card.draft.extraFileIds.length} / 4 张`
+                        : "PNG / JPG / WebP · 8 MB 以内"}
+                  </small>
+                  <button
+                    type="button"
+                    className="w-icon proof-send"
+                    aria-label={data.proofRetryableError ? "重试保存凭证" : "保存凭证"}
+                    title={data.proofRetryableError ? "重试保存凭证" : "保存凭证"}
+                    disabled={
+                      data.isSavingProofs ||
+                      Boolean(data.uploadingProofKey) ||
+                      (!data.proofRetryableError &&
+                        (!card.draft.mainFileId || !card.draft.selectedForSave))
+                    }
+                    onClick={async () => {
+                      if (await data.submitProofBatch(shopId)) onOpenChange(false);
+                    }}
+                  >
+                    <ArrowUp size={22} />
+                  </button>
                 </div>
-              )}
+              ) : null}
             </div>
+            {card.serverProof?.note && (
+              <p className="break-words text-sm">{card.serverProof.note}</p>
+            )}
             {card.serverProof && card.isEditable && (
               <div className="space-y-[5px]">
-                <Label htmlFor="employee-proof-reason" className="text-[13px]">修改原因 · 必填</Label>
-                <Textarea id="employee-proof-reason" aria-label={`${card.shopName}修改原因`}
-                  value={card.draft.reason} disabled={locked} maxLength={500}
+                <Label htmlFor="employee-proof-reason" className="text-[13px]">
+                  修改原因 · 必填
+                </Label>
+                <Textarea
+                  id="employee-proof-reason"
+                  aria-label={`${card.shopName}修改原因`}
+                  value={card.draft.reason}
+                  disabled={locked}
+                  maxLength={500}
                   onChange={(event) => data.updateShopProofReason(shopId, event.target.value)}
-                  placeholder="请说明修改原因，1–500 字" />
+                  placeholder="请说明修改原因，1–500 字"
+                />
               </div>
-            )}
-            {data.uploadingProofKey && (
-              <p role="status" className="text-xs text-[#6423C6]">
-                正在上传图片…
-              </p>
             )}
             {card.serverProof && (
               <ArtifactHistory
@@ -203,45 +292,10 @@ export function EmployeeProofDialog({
                 重新载入该店凭证
               </Button>
             )}
-            <ErrorNotice
-              error={data.proofFormError ?? data.proofRetryableError}
-            />
+            <ErrorNotice error={data.proofFormError ?? data.proofRetryableError} />
             {data.proofRetryableError && (
-              <p className="text-xs text-amber-700">
-                保存结果尚未确认，请重试本次保存。
-              </p>
+              <p className="text-xs text-amber-700">保存结果尚未确认，请重试本次保存。</p>
             )}
-            <div className="pd-proof-actions flex justify-end gap-2">
-              <Button
-                variant="outline"
-                className="h-10 rounded-[10px]"
-                disabled={locked}
-                onClick={() => onOpenChange(false)}
-              >
-                取消
-              </Button>
-              {(card.isEditable || data.proofRetryableError) && (
-                <Button
-                  className="pd-primary h-10 rounded-[10px]"
-                  disabled={
-                    data.isSavingProofs ||
-                    Boolean(data.uploadingProofKey) ||
-                    (!data.proofRetryableError &&
-                      (!card.draft.mainFileId || !card.draft.selectedForSave))
-                  }
-                  onClick={async () => {
-                    if (await data.submitProofBatch(shopId))
-                      onOpenChange(false);
-                  }}
-                >
-                  {data.isSavingProofs
-                    ? "正在保存…"
-                    : data.proofRetryableError
-                      ? "重试保存凭证"
-                      : "保存凭证"}
-                </Button>
-              )}
-            </div>
           </>
         )}
       </DialogContent>
@@ -264,7 +318,7 @@ export function BusinessRecordBubble({
         dateTime={entry.firstSubmittedAt}
         className={`pd-work-record-time ${mine ? "text-right" : "text-left"}`}
       >
-        {formatBeijingDateTime(entry.firstSubmittedAt)}
+        {entry.submitterName}　{formatBeijingHHmm(entry.firstSubmittedAt)}
       </time>
       <button
         type="button"
@@ -281,8 +335,12 @@ export function BusinessRecordBubble({
         )}
         <div className="pd-work-record-content">
           <strong className="pd-work-record-type">{entry.typeLabel}</strong>
-          <p className="pd-work-record-employee">{entry.targetShift.employeeName}</p>
+          <p className="pd-work-record-employee">计薪 · {entry.targetShift.employeeName}</p>
+          {entry.rejectionReason && (
+            <strong className="text-xs text-rose-700">未通过，查看原因</strong>
+          )}
         </div>
+        <ChevronRight className="ml-auto size-4 shrink-0 text-[#a893b9]" />
       </button>
     </div>
   );
@@ -301,13 +359,9 @@ export function EmployeeRecordsDrawer({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="pd-work-dialog w-full sm:max-w-3xl">
+      <SheetContent className="pd-work-dialog w-full sm:max-w-3xl" aria-describedby={undefined}>
         <SheetHeader>
           <SheetTitle>本人记录</SheetTitle>
-          <SheetDescription>
-            查看本人提交或计薪归属本人的记录；提交人可在首次提交后 24
-            小时内修改。
-          </SheetDescription>
         </SheetHeader>
         <RecordFilters
           date={data.effectiveRecordsDate}
@@ -330,10 +384,7 @@ export function EmployeeRecordsDrawer({
         {data.isLoadingRecords ? (
           <Skeleton className="h-32 w-full" />
         ) : !data.recordBundles.length ? (
-          <EmptyState
-            title="该日期暂无本人记录"
-            description="可尝试其他日期或门店。"
-          />
+          <EmptyState title="该日期暂无本人记录" description="可尝试其他日期或门店。" />
         ) : (
           data.recordBundles.map((bundle) => (
             <section
@@ -353,7 +404,10 @@ export function EmployeeRecordsDrawer({
                   打开该班工作区
                 </Button>
               </div>
-              <section aria-label="上下班凭证记录" className="space-y-3 rounded-xl border border-[#E7DFED] bg-[#FAF8FC] p-3">
+              <section
+                aria-label="上下班凭证记录"
+                className="space-y-3 rounded-xl border border-[#E7DFED] bg-[#FAF8FC] p-3"
+              >
                 <h3 className="text-base font-semibold">上下班凭证</h3>
                 {bundle.proofs.length ? (
                   <div className={`grid gap-3 ${bundle.proofs.length > 1 ? "sm:grid-cols-2" : ""}`}>
@@ -361,11 +415,11 @@ export function EmployeeRecordsDrawer({
                       <ProofReadCard
                         key={proof.id}
                         proof={proof}
+                        compact
                         onPreview={data.setPreviewImage}
                         action={
                           proof.canEdit &&
-                          !data.artifactEditWindow(proof.editExpiresAt)
-                            .isExpired ? (
+                          !data.artifactEditWindow(proof.editExpiresAt).isExpired ? (
                             <Button
                               variant="outline"
                               disabled={data.isProofLocked}
@@ -378,28 +432,39 @@ export function EmployeeRecordsDrawer({
                       />
                     ))}
                   </div>
-                ) : <p className="text-sm text-[#83718E]">该班暂无上下班凭证</p>}
+                ) : (
+                  <p className="text-sm text-[#83718E]">该班暂无上下班凭证</p>
+                )}
               </section>
-              <section aria-label="业务记录" className="space-y-3 rounded-xl border border-[#E7DFED] bg-[#FAF8FC] p-3">
+              <section
+                aria-label="业务记录"
+                className="space-y-3 rounded-xl border border-[#E7DFED] bg-[#FAF8FC] p-3"
+              >
                 <h3 className="text-base font-semibold">业务记录</h3>
-                {bundle.businessEntries.length ? bundle.businessEntries.map((entry) => (
-                  <BusinessEntryCard
-                    key={entry.id}
-                    entry={entry}
-                    editWindow={data.artifactEditWindow(entry.editExpiresAt)}
-                    contextShiftId={bundle.shift.id}
-                    viewerUserId={data.user?.id}
-                    onPreview={data.setPreviewImage}
-                    onEdit={
-                      data.canEditBusiness(entry)
-                        ? () => {
-                            onOpenChange(false);
-                            data.businessEditor.openEdit(entry, bundle.shift);
-                          }
-                        : undefined
-                    }
-                  />
-                )) : <p className="text-sm text-[#83718E]">该班暂无业务记录</p>}
+                {bundle.businessEntries.length ? (
+                  <div className="divide-y divide-[#E7DFED] overflow-hidden rounded-lg border border-[#E7DFED] bg-white">
+                    {bundle.businessEntries.map((entry) => (
+                      <EmployeeBusinessRecord
+                        key={entry.id}
+                        entry={entry}
+                        contextShiftId={bundle.shift.id}
+                        viewerUserId={data.user?.id}
+                        editWindow={data.artifactEditWindow(entry.editExpiresAt)}
+                        onPreview={data.setPreviewImage}
+                        onEdit={
+                          data.canEditBusiness(entry)
+                            ? () => {
+                                onOpenChange(false);
+                                data.businessEditor.openEdit(entry, bundle.shift);
+                              }
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#83718E]">该班暂无业务记录</p>
+                )}
               </section>
             </section>
           ))

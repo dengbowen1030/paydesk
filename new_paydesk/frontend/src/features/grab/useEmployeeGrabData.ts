@@ -15,13 +15,6 @@ import {
 import { useSubmitIntent } from "@/hooks/useSubmitIntent";
 import { SHIFT_META } from "@/lib/format";
 
-export interface GrabShiftGroup {
-  key: string;
-  date: string;
-  slot: ShiftKey;
-  cells: EmployeeGrabCell[];
-}
-
 export interface ActiveGrabSelection {
   planId: string;
   date: string;
@@ -36,14 +29,11 @@ export function useEmployeeGrabData() {
     resetIntent: resetClaimIntent,
     execute: executeClaim,
     isSubmitting,
-    requestId: activeRequestId,
   } = claimIntent;
 
   const [selectedPlanId, setSelectedPlanId] = React.useState<string | null>(
     null,
   );
-  const [dateFilter, setDateFilter] = React.useState<string>("all");
-  const [slotFilter, setSlotFilter] = React.useState<"all" | ShiftKey>("all");
   const [selection, setSelection] = React.useState<ActiveGrabSelection | null>(
     null,
   );
@@ -74,10 +64,12 @@ export function useEmployeeGrabData() {
     return grabPlansQuery.data.items;
   }, [grabPlansQuery.data]);
 
+  // 仅在提交结果待确认时固定原计划。默认选中的计划结束后，可自动显示补发计划。
+  const pinnedPlanId = isSubmitting || retryableError ? selection?.planId : selectedPlanId;
   const activePlan: EmployeeGrabPlanItem | null = React.useMemo(() => {
     if (plans.length === 0) return null;
-    if (selectedPlanId) {
-      const matched = plans.find((p) => p.id === selectedPlanId);
+    if (pinnedPlanId) {
+      const matched = plans.find((p) => p.id === pinnedPlanId);
       if (matched) return matched;
     }
     const openPlan = plans.find((p) => !p.closed && p.currentRound !== null);
@@ -88,7 +80,7 @@ export function useEmployeeGrabData() {
       return st.phase === "upcoming" || st.phase === "waiting_next";
     });
     return upcomingPlan ?? plans[0];
-  }, [plans, selectedPlanId, nowMs]);
+  }, [plans, pinnedPlanId, nowMs]);
 
   const activePlanId = activePlan?.id ?? null;
 
@@ -115,21 +107,6 @@ export function useEmployeeGrabData() {
     }
   }, [runtimeStatus?.boundaryCrossed, grabPlansQuery]);
 
-  const availableDates = React.useMemo(() => {
-    if (!activePlan) return [];
-    const set = new Set<string>();
-    for (const c of activePlan.cells) {
-      set.add(c.date);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [activePlan]);
-
-  React.useEffect(() => {
-    if (dateFilter !== "all" && !availableDates.includes(dateFilter)) {
-      setDateFilter("all");
-    }
-  }, [availableDates, dateFilter]);
-
   const roundQuotaSummaries = React.useMemo(() => {
     if (!activePlan) return [];
     return ([0, 1, 2] as const).map((idx) => {
@@ -151,38 +128,10 @@ export function useEmployeeGrabData() {
     });
   }, [activePlan]);
 
-  const shiftGroups: GrabShiftGroup[] = React.useMemo(() => {
-    if (!activePlan) return [];
-    const map = new Map<string, GrabShiftGroup>();
-    for (const cell of activePlan.cells) {
-      if (dateFilter !== "all" && cell.date !== dateFilter) continue;
-      if (slotFilter !== "all" && cell.slot !== slotFilter) continue;
-      const key = `${cell.date}__${cell.slot}`;
-      let group = map.get(key);
-      if (!group) {
-        group = {
-          key,
-          date: cell.date,
-          slot: cell.slot,
-          cells: [],
-        };
-        map.set(key, group);
-      }
-      group.cells.push(cell);
-    }
-
-    return Array.from(map.values()).sort((a, b) => {
-      if (a.date !== b.date) return a.date.localeCompare(b.date);
-      return (
-        (SHIFT_META[a.slot]?.order ?? 99) - (SHIFT_META[b.slot]?.order ?? 99)
-      );
-    });
-  }, [activePlan, dateFilter, slotFilter]);
-
   const handleSelectPlan = React.useCallback(
     (planId: string) => {
+      if (pendingClaim.current) return;
       setSelectedPlanId(planId);
-      setDateFilter("all");
       setSelection(null);
       setRetryableError(null);
       resetClaimIntent();
@@ -192,7 +141,7 @@ export function useEmployeeGrabData() {
 
   const toggleShopSelection = React.useCallback(
     (date: string, slot: ShiftKey, cell: EmployeeGrabCell) => {
-      if (!activePlan || isSubmitting) return;
+      if (!activePlan || isSubmitting || pendingClaim.current) return;
       if (
         cell.mine ||
         !cell.shopActive ||
@@ -236,14 +185,14 @@ export function useEmployeeGrabData() {
   );
 
   const clearSelection = React.useCallback(() => {
-    if (isSubmitting) return;
+    if (isSubmitting || pendingClaim.current) return;
     setSelection(null);
     setRetryableError(null);
     resetClaimIntent();
   }, [isSubmitting, resetClaimIntent]);
 
   const submitClaim = React.useCallback(async () => {
-    if (!activePlan || !selection || selection.shopIds.length === 0) {
+    if (!activePlan || !selection || selection.planId !== activePlan.id || selection.shopIds.length === 0) {
       return;
     }
 
@@ -259,7 +208,6 @@ export function useEmployeeGrabData() {
         },
       };
       pendingClaim.current = attempt;
-      setSelectedPlanId(attempt.planId);
       const res = await executeClaim((reqId) =>
         m2Api.claimGrabShift(attempt.planId, attempt.body, reqId),
       );
@@ -274,6 +222,7 @@ export function useEmployeeGrabData() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["grab-plans"] }),
         queryClient.invalidateQueries({ queryKey: ["schedules"] }),
+        queryClient.invalidateQueries({ queryKey: ["schedule-notifications"] }),
       ]);
     } catch (err) {
       const isBusiness4xx =
@@ -317,19 +266,13 @@ export function useEmployeeGrabData() {
     handleSelectPlan,
     runtimeStatus,
     roundQuotaSummaries,
-    availableDates,
-    dateFilter,
-    setDateFilter,
-    slotFilter,
-    setSlotFilter,
-    shiftGroups,
+    nowMs,
     selection,
     selectedShopNames,
     toggleShopSelection,
     clearSelection,
     submitClaim,
     isSubmitting,
-    activeRequestId,
     retryableError,
   };
 }

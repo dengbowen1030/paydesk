@@ -44,6 +44,8 @@ class ShopCheckinItem(ContractModel):
     shop_name: str = Field(description="店铺名称，与排班 shopIds 顺序逐店对应。", examples=["一店"])
     checked_in: bool = Field(description="仅由 work_entries 对应 shift_id/shop_id 真实记录决定；历史排班固定 false。", examples=[False])
     entered_at: IsoTimestamp | None = Field(description="work_entries.entered_at 转为 ISO8601；未打卡或历史排班为 null。", examples=[None])
+    checked_out: bool = Field(default=False, description="仅本班本店下班打卡成功时为 true，提交凭证不会自动打卡。")
+    exited_at: IsoTimestamp | None = Field(default=None, description="本班本店实际下班打卡时间，未打卡或历史排班为 null。")
 
 
 class EmployeeScheduleItem(ContractModel):
@@ -118,6 +120,46 @@ class ScheduleHistoryItem(ContractModel):
 
 class ScheduleHistoryResponse(ContractModel):
     items: list[ScheduleHistoryItem] = Field(description="日期匹配 before 或 after 的变更，按 id 降序；员工仅可见涉及本人的记录。", examples=[[]])
+
+
+class ScheduleCellRequest(ContractModel):
+    date: IsoDate
+    slot: ShiftKey
+    shop_id: Identifier
+    employee_id: Identifier | None
+    previous_id: Identifier | None = None
+    previous_version: Version | None = None
+    reason: M2Reason | None = None
+
+    @model_validator(mode="after")
+    def validate_change(self) -> Self:
+        if (self.previous_id is None) != (self.previous_version is None):
+            raise ValueError("请选择有效的原排班")
+        if self.employee_id is None and not (self.reason and self.previous_id):
+            raise ValueError("取消班次须指定原排班和取消原因")
+        if self.date == "9999-12-31" and self.slot == ShiftKey.OVERNIGHT:
+            raise ValueError("凌晨班结束日期超出有效范围")
+        return self
+
+
+class ScheduleCellResult(ContractModel):
+    published: bool
+    notified: int
+
+
+class ScheduleNotice(ContractModel):
+    id: int
+    date: IsoDate
+    slot: ShiftKey
+    shop_name: str
+    kind: Literal["assigned", "removed"]
+    created_at: IsoTimestamp
+    read: bool
+
+
+class ScheduleInbox(ContractModel):
+    items: list[ScheduleNotice]
+    unread: int
 
 
 class CreateScheduleRequest(ContractModel):

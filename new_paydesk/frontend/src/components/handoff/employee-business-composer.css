@@ -1,0 +1,133 @@
+.pd-work-draft {
+  flex: none;
+  max-height: 70%;
+  overflow: auto;
+}
+.pd-work-business-form {
+  --chat-ink: var(--pd-ink, #200936);
+  --chat-body: var(--pd-body, #493953);
+  --chat-muted: #6f5e7b;
+  --chat-accent: #6423c6;
+  --chat-tint: #f2eafd;
+  --chat-border: var(--pd-border, #e7dfed);
+  flex: none;
+  min-width: 0;
+  padding: 12px 18px 16px;
+  color: var(--chat-muted);
+  background: #f8f7fa;
+  font-size: 14px;
+}
+.pd-work-dialog .pd-work-business-form {
+  border-radius: 14px;
+}
+.pd-business-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.pd-business-tools [role="combobox"],
+.pd-business-tools .pd-business-amount {
+  display: inline-flex;
+  width: auto;
+  min-width: 148px;
+  max-width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  background: white;
+  color: var(--chat-ink);
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.pd-business-tools [role="combobox"]:first-child {
+  min-width: 151px;
+}
+.pd-business-tools [role="combobox"] > span {
+  max-width: 13em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pd-business-tools [role="combobox"] > svg:first-child {
+  width: 17px;
+  height: 17px;
+  color: var(--chat-accent);
+}
+.pd-business-tools [role="combobox"] > svg:last-child {
+  margin-left: auto;
+  color: var(--chat-muted);
+}
+.pd-business-tools small {
+  color: var(--chat-muted);
+  font-weight: 400;
+  font-size: 14px;
+}
+.pd-business-tools .pd-business-amount {
+  color: var(--chat-muted);
+  gap: 5px;
+  font-size: 16px;
+}
+.pd-business-tools .pd-business-amount input {
+  width: 112px;
+  height: 24px;
+  line-height: 24px;
+  padding: 0 2px;
+  color: var(--chat-ink);
+  outline: none;
+  border: 0;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.pd-business-amount input::placeholder {
+  color: #887b92;
+}
+.pd-business-tools :is([role="combobox"], .pd-business-amount):hover {
+  border-color: #cdb3ed;
+}
+.pd-business-tools :is([role="combobox"], .pd-business-amount):focus-within {
+  border-color: #ad78ef;
+  box-shadow: 0 0 0 2px #7c2ee615;
+}
+.pd-work-business-form .conversation-compose-actions [role="status"] {
+  flex: 1;
+  font-size: 13px;
+  line-height: 18px;
+}
+.pd-business-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 2px 7px;
+}
+.pd-business-attachments > div {
+  width: 88px;
+}
+.pd-business-attachments > div > button:first-child {
+  height: 88px;
+  border-color: var(--chat-border);
+  border-radius: 12px;
+}
+.pd-business-attachments > div > button.pd-image-remove-corner {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  margin: 0;
+  height: 23px;
+  width: 23px;
+  min-height: 23px;
+  min-width: 23px;
+  padding: 0;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid var(--chat-border);
+  color: var(--chat-ink);
+  box-shadow: 0 1px 4px rgb(32 9 54 / 12%);
+}

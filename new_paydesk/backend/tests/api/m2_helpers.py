@@ -45,6 +45,16 @@ class M2World:
         assert response.status_code == 201, response.text
         return response.json()["schedule"]
 
+    def legacy_schedule(self, actor, shops=None, date=None, slot="morning"):
+        """Seed a pre-single-owner roster for historical permission/attribution tests only."""
+        from app.services.schedules import schedule_item
+        identifier = "legacy_" + uuid4().hex
+        with closing(connect_db(self.path)) as conn, write_lock, write_tx(conn):
+            conn.execute("""INSERT INTO schedules(id,date,slot,employee_id,shop_ids_json,created_at,updated_at)
+                          VALUES(?,?,?,?,?,unixepoch(),unixepoch())""",
+                         (identifier, date or self.date, slot, actor, json.dumps(shops or ["A"])))
+            return schedule_item(conn, conn.execute("SELECT * FROM schedules WHERE id=?", (identifier,)).fetchone(), manager=True)
+
     def plan(self, capacities=None, *, quota=50, date=None):
         date = date or self.date
         plan_id = uuid4().hex

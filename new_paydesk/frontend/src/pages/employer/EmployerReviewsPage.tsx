@@ -1,31 +1,214 @@
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { ArrowRight, CalendarCheck2, Check, History, Store } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
-import { BusinessEntryCard, ErrorNotice, ImagePreviewDialog, ProofReadCard, ShiftHeading } from "@/components/handoff/HandoffDetails";
-import { Choice, EventHistory, Field, MutationNotice, NoteField, PayFilters, PayTitle } from "@/components/pay/PayShared";
+import { ErrorNotice } from "@/components/handoff/HandoffDetails";
+import { MutationNotice } from "@/components/pay/PayShared";
+import { weekdays } from "@/components/pay/ManagerPay";
+import { useAuth } from "@/contexts/AuthContext";
+import { addDaysYmd, SHIFT_META } from "@/lib/format";
+import "@/styles/employer-reviews.css";
 import { useEmployerReviewsData } from "@/features/reviews/useEmployerReviewsData";
-import { SHIFT_META } from "@/lib/format";
+import { ReviewWeek } from "@/features/reviews/ReviewWeek";
+import {
+  md,
+  taskTitle,
+  useReviewWeek,
+  type Reviews,
+  type ReviewWeekModel,
+} from "@/features/reviews/useReviewWeek";
+import { BusinessPanel, ReceiptPreview, ReviewHistory } from "@/features/reviews/ReviewBusiness";
+import { ReviewPreview } from "@/features/reviews/ReviewPreview";
+import { ReviewProofs } from "@/features/reviews/ReviewProofs";
+
+function WorkArea({ d, w }: { d: Reviews; w: ReviewWeekModel }) {
+  const [history, setHistory] = useState(false);
+  const navigate = useNavigate();
+  const current = w.current!,
+    detail = d.detail.data;
+  const shop =
+    detail?.shift.id === current.shift.id ? detail.shops.find((s) => s.shopId === current.shopId) : undefined;
+  if (!detail || !shop || !d.drafts[shop.shopId]) {
+    if (d.detail.isError) return <ErrorNotice error={d.detail.error} retry={() => void d.refresh()} />;
+    if (detail && !shop)
+      return (
+        <div role="alert" className="err">
+          排班已变更，请刷新页面。
+        </div>
+      );
+    return <Skeleton className="h-72" />;
+  }
+  const shift = detail.shift;
+  const meta = SHIFT_META[shift.slot];
+  const entries = detail.businessEntries.filter((e) => e.shopId === shop.shopId);
+  const pending = entries.filter((e) => e.targetShiftId === shift.id && e.checkedStatus !== "confirmed");
+  const checked = shop.status === "checked";
+  const returned = pending.some((e) => e.rejectionReason);
+  const draft = d.drafts[shop.shopId];
+  const locked = d.mutation.locked || d.mutation.conflict || d.changed || d.detail.isError;
+  const other = detail.shops.find(
+    (s) =>
+      s.shopId !== shop.shopId &&
+      (s.status !== "checked" ||
+        detail.businessEntries.some(
+          (e) => e.targetShiftId === shift.id && e.shopId === s.shopId && e.checkedStatus !== "confirmed",
+        )),
+  );
+  const partner = other && w.all.find((r) => r.shift.id === shift.id && r.shopId === other.shopId);
+  const canVisit = checked && !pending.length;
+  const primary = !checked ? (
+    <button
+      className="btn primary"
+      data-do="confirm"
+      type="button"
+      disabled={locked || !draft.proofVersions.start || !draft.proofVersions.end}
+      onClick={() => d.save(shop.shopId, "confirm")}
+    >
+      <Check />
+      确认通过
+    </button>
+  ) : !canVisit ? null : partner ? (
+    <button
+      type="button"
+      className="btn primary"
+      disabled={locked}
+      onClick={() => {
+        w.setShop("");
+        w.select(partner);
+      }}
+    >
+      核对{partner.shopName}
+      <ArrowRight />
+    </button>
+  ) : !other ? (
+    <button
+      type="button"
+      className="btn primary"
+      disabled={locked}
+      onClick={() =>
+        navigate("/employer/payroll", {
+          state: { review: { date: shift.date, employeeId: shift.employeeId, shiftId: shift.id } },
+        })
+      }
+    >
+      前往工资核算
+      <ArrowRight />
+    </button>
+  ) : null;
+  return (
+    <>
+      <section className="context panel row">
+        <button className="person row" type="button" onClick={w.reveal} title="定位当前班次">
+          <b className="avatar">{shift.employeeName.at(-1)}</b>
+          <span className="who">
+            <strong>{shift.employeeName}</strong>
+            <span>{meta.label}</span>
+            <small>
+              {md(shift.date)} {weekdays[w.days.indexOf(shift.date)]}　{meta.timeRange}
+            </small>
+          </span>
+          <span className="store row">
+            <Store />
+            {shop.shopName}
+          </span>
+        </button>
+        <span className="grow" />
+        <div className="statusset row">
+          <span className={checked ? "st ok" : "st"}>
+            {checked ? "凭证已通过" : draft.edited ? "金额已暂存" : "凭证待核"}
+          </span>
+          {returned ? (
+            <span className="st bad">待修正重交</span>
+          ) : pending.length ? (
+            <span className="st">{pending.length} 笔业务待审</span>
+          ) : (
+            entries.some((e) => e.targetShiftId === shift.id) && <span className="st ok">业务已通过</span>
+          )}
+        </div>
+        <button className="record" type="button" aria-label="核对记录" onClick={() => setHistory(true)}>
+          <History />
+          核对记录
+        </button>
+        <button
+          className="nextTask"
+          type="button"
+          disabled={!w.next || d.mutation.locked}
+          title={w.next && taskTitle(w.next)}
+          onClick={() => w.next && w.select(w.next, true)}
+        >
+          下一待核
+          <ArrowRight />
+        </button>
+      </section>
+      {d.changed && (
+        <div role="alert" className="err">
+          凭证或核对记录已更新。
+          <button type="button" className="btn" onClick={() => void d.refresh()}>
+            重新读取并清除未保存输入
+          </button>
+        </div>
+      )}
+      {shop.proofChangedSinceReview && (
+        <p className="err" role="alert">
+          凭证已更新，请重新核对金额。
+        </p>
+      )}
+      <ErrorNotice error={d.detail.error} retry={() => void d.refresh()} />
+      {d.mutation.error && <MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} />}
+      <div className="workspace">
+        <div className="review">
+          <ReviewProofs d={d} shop={shop} locked={locked} />
+          <BusinessPanel d={d} entries={entries} locked={locked} />
+        </div>
+        <ReviewPreview d={d} shop={shop} disabled={locked}>
+          {primary}
+        </ReviewPreview>
+      </div>
+      {history && (
+        <ReviewHistory d={d} shop={shop} entries={entries} locked={locked} close={() => setHistory(false)} />
+      )}
+      {d.preview && <ReceiptPreview d={d} />}
+    </>
+  );
+}
+
+function ReviewDesk() {
+  const { state } = useLocation();
+  const d = useEmployerReviewsData(state?.payroll);
+  const w = useReviewWeek(d, state?.payroll?.shopId);
+  const allEmpty = !w.all.length;
+  return (
+    <div className="rv">
+      <ReviewWeek w={w} />
+      {w.failure ? (
+        <ErrorNotice error={w.failure.error} retry={() => void w.failure?.refetch()} />
+      ) : w.loading ? (
+        <Skeleton className="h-72" />
+      ) : w.current ? (
+        <div id="work">
+          <WorkArea key={w.current.key} d={d} w={w} />
+        </div>
+      ) : (
+        <section className="empty panel">
+          <CalendarCheck2 />
+          <h2>{allEmpty ? "该周暂无班次" : w.rows.length ? "所选班次已全部核对" : "未找到符合条件的班次"}</h2>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => {
+              w.clear();
+              if (allEmpty) w.changeWeek(addDaysYmd(w.days[0], -7));
+            }}
+          >
+            {allEmpty ? "上一周班次" : "查看整周"}
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}
 
 export function EmployerReviewsPage() {
-  const d = useEmployerReviewsData();
-  const locked = d.mutation.locked || d.mutation.conflict || d.changed;
-  return <div className="min-w-0 space-y-5"><PayTitle title="店长核对工作台" description="对照当前凭证逐店核对起止金额，再逐笔确认计薪业务。" />
-    <PayFilters open={d.mobileOpen} onOpen={d.setMobileOpen}><Field id="review-date" label="核对日期" type="date" value={d.date} onChange={d.setDate} /><Choice id="review-shop" label="门店" value={d.shopId} onChange={d.setShopId} options={[{ value: "all", label: "全部门店" }, ...d.shops.map(s => ({ value: s.id, label: s.name }))]} /></PayFilters>
-    <ErrorNotice error={d.overview.error} retry={() => void d.overview.refetch()} />
-    {d.overview.isLoading ? <Skeleton className="h-40" /> : !d.overview.data?.items.length ? <EmptyState title="当天暂无待核班次" description="请切换日期或门店。" /> : <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">{d.overview.data.items.map(item => <button key={item.shift.id} type="button" onClick={() => d.setShiftId(item.shift.id)} className={`min-w-0 rounded-lg border bg-white p-4 text-left shadow-sm ${d.shiftId === item.shift.id ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200"}`}><p className="font-semibold">{item.shift.employeeName} · {SHIFT_META[item.shift.slot].label}</p><p className="mt-1 text-sm tabular-nums text-slate-600">已核门店 {item.checkedShopCount}/{item.totalShopCount} · 待核业务 {item.pendingBusinessCount}</p><Badge className="mt-2" variant={item.ready ? "emerald" : "amber"}>{item.ready ? "核对就绪" : "待核对"}</Badge></button>)}</div>}
-    <MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} />
-    {d.changed && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">凭证或核对版本已更新。当前仍保留您看到的图片及输入，请主动重新读取凭证后再核对。<Button size="touch" variant="outline" className="mt-2" onClick={() => void d.refresh()}>重新读取并清除未保存输入</Button></div>}
-    <ErrorNotice error={d.detail.error} retry={() => void d.refresh()} />
-    {d.shiftId && d.detail.isLoading && <Skeleton className="h-72" />}
-    {d.detail.data && <><div className="flex flex-wrap items-start justify-between gap-3"><ShiftHeading shift={d.detail.data.shift} /><Button size="touch" variant="outline" disabled={d.mutation.locked} onClick={() => void d.refresh()}>重新读取凭证</Button></div>
-      {d.detail.data.shops.map(shop => { const draft = d.drafts[shop.shopId]; return <Card key={shop.shopId} className="min-w-0"><CardHeader><CardTitle className="flex flex-wrap items-center gap-2">{shop.shopName}<Badge variant={shop.status === "checked" ? "emerald" : "amber"}>{shop.status === "checked" ? "已核对" : "待核对"}</Badge><span className="text-xs font-normal tabular-nums text-slate-500">v{shop.version}</span></CardTitle></CardHeader><CardContent className="min-w-0 space-y-4">{shop.proofChangedSinceReview && <p className="text-sm text-rose-700">凭证已变更，之前的核对结果失效，请重新查看。</p>}<div className="grid min-w-0 gap-3 lg:grid-cols-2">{(["start", "end"] as const).map(phase => { const proof = shop.proofs.find(p => p.phase === phase); return proof ? <ProofReadCard key={phase} proof={proof} onPreview={d.setPreview} /> : <div key={phase} className="rounded-lg border border-dashed p-4 text-sm text-amber-700">缺少{phase === "start" ? "上班" : "下班"}凭证，暂不能确认核对</div>; })}</div>
-        {draft && <><div className="grid gap-3 md:grid-cols-2"><Field id={`start-${shop.shopId}`} label={`${shop.shopName}上班金额（元）`} value={draft.start} onChange={start => d.patch(shop.shopId, { start })} disabled={locked} /><Field id={`end-${shop.shopId}`} label={`${shop.shopName}下班金额（元）`} value={draft.end} onChange={end => d.patch(shop.shopId, { end })} disabled={locked} /></div><NoteField id={`reason-${shop.shopId}`} value={draft.reason} onChange={reason => d.patch(shop.shopId, { reason })} disabled={locked} /><p className="text-xs tabular-nums text-slate-500">当前对照版本：上班 v{draft.proofVersions.start ?? "—"} / 下班 v{draft.proofVersions.end ?? "—"}</p><div className="flex flex-wrap gap-2"><Button size="touch" variant="outline" disabled={locked} onClick={() => d.save(shop.shopId, "draft")}>{d.mutation.isSubmitting ? "正在提交…" : "保存该店草稿"}</Button><Button size="touch" disabled={locked || !draft.proofVersions.start || !draft.proofVersions.end} onClick={() => d.save(shop.shopId, "confirm")}>确认该店核对</Button></div></>}
-        <EventHistory events={shop.history} title="门店核对历史" /></CardContent></Card>; })}
-      <section className="space-y-3"><h2 className="text-lg font-semibold">分类业务逐笔核对</h2>{!d.detail.data.businessEntries.length ? <EmptyState title="本班暂无分类业务" /> : <div className="grid min-w-0 gap-4 xl:grid-cols-2">{d.detail.data.businessEntries.map(entry => <Card key={entry.id} className="min-w-0"><CardContent className="space-y-3 p-4"><BusinessEntryCard entry={entry} contextShiftId={d.shiftId} onPreview={d.setPreview} manager /><Button size="touch" variant={entry.checkedStatus === "confirmed" ? "outline" : "default"} disabled={locked} onClick={() => d.setBusinessAction({ entry, action: entry.checkedStatus === "confirmed" ? "reset" : "confirm" })}>{entry.checkedStatus === "confirmed" ? "退回待核" : "确认该笔业务"}</Button><EventHistory events={entry.reviewHistory} title="业务核对历史" /></CardContent></Card>)}</div>}</section></>}
-    <ConfirmActionDialog open={Boolean(d.businessAction)} onOpenChange={open => { if (!open && !d.mutation.locked) d.setBusinessAction(null); }} title={d.businessAction?.action === "reset" ? "退回业务核对" : "确认业务核对"} description={<><p>请核对金额、凭证和计薪归属后提交。</p><MutationNotice mutation={d.mutation} refresh={() => void d.refresh()} /></>} withReason reasonLabel="操作原因（必填）" reasonRequired maxReasonLength={500} isSubmitting={d.mutation.locked} destructive={d.businessAction?.action === "reset"} onConfirm={d.reviewBusiness} />
-    <ImagePreviewDialog image={d.preview} onChange={d.setPreview} />
-  </div>;
+  const { user } = useAuth();
+  return <ReviewDesk key={user?.id} />;
 }

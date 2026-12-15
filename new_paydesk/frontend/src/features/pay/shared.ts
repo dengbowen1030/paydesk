@@ -1,4 +1,20 @@
-import { parseYuanToCents } from "@/lib/format";
+import { addDaysYmd, getWeekMondayYmd, parseYuanToCents } from "@/lib/format";
+
+export function monthAt(month: string, delta: number) {
+  const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1 + delta;
+  return String(Math.floor(index / 12)).padStart(4, "0") + "-" + String(index % 12 + 1).padStart(2, "0");
+}
+
+export function weekDates(date: string) {
+  const monday = getWeekMondayYmd(date);
+  return Array.from({ length: 7 }, (_, i) => addDaysYmd(monday, i));
+}
+
+export function formulaLabel(formula: { name: string; version: number }) {
+  const version = "v" + formula.version;
+  return formula.name.trimEnd().toLowerCase().endsWith(version)
+    ? formula.name : formula.name + " · " + version;
+}
 
 export function moneyInput(value: string, signed = false): number | null {
   const text = value.trim();

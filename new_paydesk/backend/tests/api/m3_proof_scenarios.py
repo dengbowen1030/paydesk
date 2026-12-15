@@ -39,7 +39,6 @@ def png_bytes(format="PNG", size=(4, 3)):
 
 
 def upload_proof(world, shift, payload, actor="e0", shop="A", phase="start"):
-    world.sql("INSERT OR IGNORE INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)",(shift["id"],shop,shift["employeeId"],1))
     return world.client.post("/api/v1/proofs/upload", headers=world.headers[actor],
                              data={"shiftId": shift["id"], "shopId": shop, "phase": phase},
                              files={"file": ("untrusted.txt", payload, "text/plain")})
@@ -190,7 +189,6 @@ def test_content_hash_deduplication_preserves_context_and_uploader_isolation(cli
     assert manager.json()["fileId"] != responses[0].json()["fileId"]
     if kind != "chat":
         other_shift = world.schedule(date="2026-12-03", shops=["A"])
-        world.sql("INSERT OR IGNORE INTO work_entries(shift_id,shop_id,employee_id,entered_at) VALUES(?,?,?,?)",(other_shift["id"],"A","e0",world.now))
         other_source = upload(source=other_shift)
         assert other_source.status_code == 201, other_source.text
         assert other_source.json()["fileId"] != responses[0].json()["fileId"]

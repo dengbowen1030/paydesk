@@ -14,7 +14,7 @@ import {
 import { useSubmitIntent } from "@/hooks/useSubmitIntent";
 import { addDaysYmd } from "@/lib/format";
 
-export function PublishWeekButton({ monday }: { monday: string }) {
+export function PublishWeekButton({ monday, compact = false }: { monday: string; compact?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // Keep an uncertain submission attached to its original week, even when the
@@ -72,6 +72,7 @@ export function PublishWeekButton({ monday }: { monday: string }) {
       );
     }
   }
+  if (compact && publication.data?.published && !pendingWeek && !publication.isError) return null;
   return (
     <>
       <Button
@@ -127,7 +128,7 @@ export function PublishWeekButton({ monday }: { monday: string }) {
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm text-slate-600">
-            审核通过的员工将能查看姓名、门店与班次时间。公开后，有效退班、转班、换班及店长调整会自动同步。覆盖本周的抢班必须已结束或关闭。
+            公开前，请先结束或关闭本周的抢班计划。公开后，审核通过的员工可查看姓名、门店和班次时间。空班仍可补发，抢班、退班、转班、换班和店长调整都会同步到周表。
           </p>
           {pendingWeek && pendingWeek !== monday && (
             <p className="text-sm text-amber-900">

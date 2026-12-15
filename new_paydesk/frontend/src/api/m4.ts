@@ -5,6 +5,9 @@ export type M4Schemas = components["schemas"];
 export type ReviewDetail = M4Schemas["ShiftReviewDetailResponse"];
 export type Formula = M4Schemas["FormulaItem"];
 export type PayrollDetail = M4Schemas["ShiftPayrollDetailResponse"];
+export type PayrollWeek = M4Schemas["PayrollWeekResponse"];
+export type PayrollWeekItem = PayrollWeek["items"][number];
+export type WeekConfirmation = PayrollWeek["history"][number];
 export type Adjustment = M4Schemas["AdjustmentItem"];
 export type WageDetail = M4Schemas["ManagerEmployeeWageDetailResponse"];
 export type WageStatement = M4Schemas["WageStatementItem"];
@@ -43,6 +46,9 @@ export const m4Api = {
   formulaAction: (formulaId: string, action: "set-default" | "archive", body: M4Schemas["FormulaActionRequest"], requestId: string) => write<M4Schemas["FormulaMutationResponse"]>(`/api/v1/formulas/${id(formulaId)}/${action}`, body, requestId),
   evaluate: (body: M4Schemas["EvaluateFormulaRequest"]) => write<M4Schemas["EvaluateFormulaResponse"]>("/api/v1/formulas/evaluate", body),
   payrolls: (query: Query<"/api/v1/payroll/overview"> = {}) => read<M4Schemas["PayrollOverviewResponse"]>("/api/v1/payroll/overview", query as Record<string, string | undefined>),
+  payrollWeek: (weekStart: string) => read<PayrollWeek>("/api/v1/payroll/week", { weekStart }),
+  confirmPayrollWeek: (body: M4Schemas["ConfirmPayrollWeekRequest"], requestId: string) =>
+    write<WeekConfirmation>("/api/v1/payroll/week/confirm", body, requestId),
   payroll: (shiftId: string) => read<PayrollDetail>(`/api/v1/shifts/${id(shiftId)}/payroll`),
   saveInputs: (shiftId: string, body: M4Schemas["SavePayrollShopInputsRequest"], requestId: string) => write<PayrollDetail>(`/api/v1/shifts/${id(shiftId)}/payroll/inputs`, body, requestId, "PUT"),
   snapshot: (shiftId: string, body: M4Schemas["GeneratePayrollSnapshotRequest"], requestId: string) => write<PayrollDetail>(`/api/v1/shifts/${id(shiftId)}/payroll/snapshots`, body, requestId),

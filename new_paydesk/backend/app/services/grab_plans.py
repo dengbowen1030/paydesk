@@ -27,6 +27,23 @@ def current_round(row, now):
                  if minute_epoch(item["opens"]) <= now < minute_epoch(item["closes"])), None)
 
 
+def has_unfinished_plan(connection, start, end, now, *, exclude_id=None):
+    """A scheduled plan still reserves its dates before and between rounds."""
+    plans = connection.execute(
+        """SELECT id,rounds_json FROM grab_plans
+           WHERE closed=0 AND start_date<=? AND end_date>=?""", (end, start))
+    return any(plan["id"] != exclude_id and
+               any(minute_epoch(r["closes"]) > now for r in json.loads(plan["rounds_json"]))
+               for plan in plans)
+
+
+def occupied_cells(connection, start, end):
+    """The live roster includes manual assignments and seats from every plan."""
+    return {(r[0], r[1], r[2]) for r in connection.execute(
+        """SELECT s.date,s.slot,j.value FROM schedules s, json_each(s.shop_ids_json) j
+           WHERE s.date BETWEEN ? AND ? AND s.status='active'""", (start, end))}
+
+
 def plan_document(row):
     return {"id": row["id"], "name": row["name"], "startDate": row["start_date"],
             "endDate": row["end_date"], "version": row["version"], "closed": bool(row["closed"]),
@@ -81,13 +98,16 @@ def plan_item(connection, row, actor, now, *, shops=None):
     plan["myUsedByRound"] = [sum(unit["employee_id"] == actor["id"] and unit["round_number"] == number
                                     for unit in units) for number in (1, 2, 3)]
     manager = actor["role"] == "manager"
+    occupied = occupied_cells(connection, row["start_date"], row["end_date"])
     cells = []
     for raw in plan["cells"]:
         cell = {key: raw[key] for key in ("date", "slot", "shopId", "capacity")}
         assigned = by_cell[(cell["date"], cell["slot"], cell["shopId"])]
+        cell["capacity"] = min(1, cell["capacity"])
+        taken = (cell["date"], cell["slot"], cell["shopId"]) in occupied
         shop = shops.get(cell["shopId"])
         cell.update(shopName=shop["name"] if shop is not None else cell["shopId"],
-                    used=len(assigned), remaining=max(0, cell["capacity"] - len(assigned)),
+                    used=len(assigned), remaining=0 if taken else max(0, cell["capacity"] - len(assigned)),
                     mine=any(seat["employee_id"] == actor["id"] for seat in assigned),
                     shopActive=shop is not None and shop["status"] == "active")
         if manager:
@@ -98,6 +118,8 @@ def plan_item(connection, row, actor, now, *, shops=None):
     if manager:
         plan["events"] = [{"id": event["id"], "actorId": event["actor_id"], "actorName": event["actor_name"],
                            "action": event["action"], "reason": event["reason"],
+                           **({k: v for k, v in json.loads(event["after_json"] or "{}").items()
+                               if k in ("date", "slot", "shopIds")} if event["action"] == "claim" else {}),
                            "createdAt": datetime.fromtimestamp(event["created_at"], BEIJING).isoformat()}
                           for event in connection.execute("""SELECT e.*,u.name AS actor_name FROM grab_events e
                               JOIN users u ON u.id=e.actor_id WHERE e.plan_id=? ORDER BY e.id DESC LIMIT 100""",
@@ -115,11 +137,8 @@ def log(connection, actor, plan_id, action, reason, before, after, now, ip):
 
 
 def save_plan(connection, actor, body, now, ip, *, plan_id=None):
-    from app.services.public_weeks import reject_published_overlap
-    reject_published_overlap(connection,body.start_date,body.end_date)
     row = get_plan(connection, plan_id) if plan_id is not None else None
     if row is not None:
-        reject_published_overlap(connection,row['start_date'],row['end_date'])
         if row["version"] != body.version:
             raise AppError("VERSION_CONFLICT", 409, "抢班计划已更新，请刷新后重试")
         if row["closed"] or now >= minute_epoch(json.loads(row["rounds_json"])[0]["opens"]):
@@ -130,12 +149,17 @@ def save_plan(connection, actor, body, now, ip, *, plan_id=None):
     active = {shop["id"] for shop in connection.execute("SELECT id FROM shops WHERE status='active'")}
     if any(cell.shop_id not in active for cell in body.cells):
         raise AppError("VALIDATION_ERROR", 422, "只能选择经营中的店铺")
-    if connection.execute("SELECT 1 FROM grab_plans WHERE start_date<=? AND end_date>=? AND id<>?",
-                          (body.end_date, body.start_date, plan_id or "")).fetchone():
-        raise AppError("GRAB_PLAN_OVERLAP", 409, "该日期范围已有抢班计划，请使用原计划")
+    if has_unfinished_plan(connection, body.start_date, body.end_date, now, exclude_id=plan_id):
+        raise AppError("GRAB_PLAN_OVERLAP", 409, "所选日期有未结束的抢班计划，请等待结束或先关闭原计划")
+    # Freeze the vacancies at publication. A later cancellation must not open
+    # a shop that already had an assignee when this plan was saved.
+    occupied = occupied_cells(connection, body.start_date, body.end_date)
+    cells = [cell.model_dump(mode="json", by_alias=True) for cell in body.cells
+             if not cell.capacity or (cell.date, cell.slot, cell.shop_id) not in occupied]
+    if not any(cell["capacity"] for cell in cells):
+        raise AppError("GRAB_CAPACITY_FULL", 409, "所选门店和日期没有可开放的空班，请调整范围")
     before = plan_document(row) if row is not None else None
     plan_id = plan_id or "grab_" + secrets.token_hex(16)
-    cells = [cell.model_dump(mode="json", by_alias=True) for cell in body.cells]
     # Retain epoch fields for compatibility with existing legacy readers.
     stored_rounds = [{**item, "opensAt": minute_epoch(item["opens"]), "closesAt": minute_epoch(item["closes"])}
                      for item in rounds]
@@ -169,8 +193,6 @@ def claim_shift(connection, actor, plan_id, body, now, ip):
     from app.services.schedules import schedule_item, write_history
 
     row = get_plan(connection, plan_id)
-    from app.services.public_weeks import reject_published_overlap
-    reject_published_overlap(connection,body.date,body.date)
     if row["version"] != body.version:
         raise AppError("VERSION_CONFLICT", 409, "抢班设置已更新，请刷新后重试")
     current = current_round(row, now)
@@ -183,6 +205,8 @@ def claim_shift(connection, actor, plan_id, body, now, ip):
     existing = json.loads(shift["shop_ids_json"]) if shift is not None else []
     if set(existing).intersection(body.shop_ids):
         raise AppError("SCHEDULE_CONFLICT", 409, "已负责所选店铺，请仅选择要增加的店铺")
+    if len(existing) + len(body.shop_ids) > 100:
+        raise AppError("SCHEDULE_CONFLICT", 409, "同一班次最多负责 100 家门店")
     seats = live_seats(connection, plan_id)
     units = live_units(seats)
     own = next((unit for unit in units if unit["employee_id"] == actor["id"] and
@@ -192,15 +216,20 @@ def claim_shift(connection, actor, plan_id, body, now, ip):
                            for unit in units) >= rounds[current - 1]["quota"]:
         raise AppError("GRAB_QUOTA_EXCEEDED", 409, "本轮每人额度已用完")
     cells = {(cell["date"], cell["slot"], cell["shopId"]): cell for cell in json.loads(row["cells_json"])}
-    used = defaultdict(int)
-    for seat in seats:
-        used[(seat["date"], seat["slot"], seat["shop_id"])] += 1
+    # Recheck under the writer lock, including assignments since publication.
+    occupied = occupied_cells(connection, body.date, body.date)
     active = {shop["id"] for shop in connection.execute("SELECT id FROM shops WHERE status='active'")}
     for shop_id in body.shop_ids:
         key = (body.date, body.slot, shop_id)
         cell = cells.get(key)
-        if cell is None or shop_id not in active or used[key] >= cell["capacity"]:
+        if key in occupied or cell is None or shop_id not in active or cell["capacity"] < 1:
             raise AppError("GRAB_CAPACITY_FULL", 409, "所选店铺班次未开放或名额已满")
+    if connection.execute(
+        """SELECT 1 FROM m5_legacy_records WHERE kind='shifts' AND voided=0
+           AND employee_id=? AND date=? AND slot=? AND shop_id IN (SELECT value FROM json_each(?))""",
+        (actor["id"], body.date, body.slot, json.dumps(body.shop_ids)),
+    ).fetchone():
+        raise AppError("SCHEDULE_CONFLICT", 409, "该班次已有本人的历史记录，请联系店长核对")
     before = schedule_item(connection, shift) if shift is not None else None
     shift_id = shift["id"] if shift is not None else "shift_" + secrets.token_hex(16)
     merged = existing + list(body.shop_ids)
