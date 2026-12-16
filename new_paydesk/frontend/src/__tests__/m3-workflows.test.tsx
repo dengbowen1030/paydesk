@@ -89,6 +89,8 @@ const OTHER_SHIFT: ShiftBrief = {
   employeeId: "other-employee",
   employeeName: "另一位员工",
 };
+const PEER = { employeeId: OTHER_SHIFT.employeeId, employeeName: OTHER_SHIFT.employeeName };
+const UNSCHEDULED = { employeeId: "unscheduled", employeeName: "无排班同事" };
 const PROOF: ProofItem = {
   id: "proof-m3",
   shiftId: SHIFT.id,
@@ -115,6 +117,7 @@ const END_PROOF: ProofItem = {
   mainFileId: "end-proof-main-m3",
 };
 const BUSINESS: BusinessEntryItem = {
+  canWithdraw: true,
   id: "biz-m3-existing-001",
   attributionMode: "window",
   sourceShiftId: SHIFT.id,
@@ -311,6 +314,7 @@ function mockApi(state: TestState, override?: RequestOverride) {
             windowShifts: [SHIFT, OTHER_SHIFT],
             dateShifts: [SHIFT, OTHER_SHIFT],
             recentEmployeeTargets: [SHIFT, OTHER_SHIFT].map(shift => ({ employeeId: shift.employeeId, employeeName: shift.employeeName, targetShiftId: shift.id })),
+            salaryEmployeeTargets: [PEER, UNSCHEDULED],
           });
         case "/api/v1/chat/conversations":
           return json({
@@ -980,6 +984,239 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     },
   );
 
+  it.each(["senderPlus", "senderMinus"] as const)("换号调薪 %s 直接发送一笔待核记录，双方等额增减", async direction => {
+    state.shift = checkedInShift();
+    const saves: RequestInit[] = [];
+    mockApi(state, (url, init) => {
+      if (url.pathname.endsWith("/business-targets")) return json({
+        windowShifts: [], dateShifts: [], recentEmployeeTargets: [],
+        salaryEmployeeTargets: [{ employeeId: USER.id, employeeName: USER.name }, PEER],
+      });
+      if (url.pathname.endsWith("/business-entries/upload")) return uploaded("transfer-image");
+      if (url.pathname.startsWith("/api/v1/business-entries/") && init.method === "PUT") {
+        saves.push(init);
+        const entry = {
+          ...BUSINESS, ...JSON.parse(init.body as string), id: url.pathname.split("/").at(-1),
+          typeLabel: "换号调薪", targetShift: SHIFT, targetShiftId: SHIFT.id, salaryPeer: PEER,
+        };
+        state.business = [entry];
+        return json({ entry });
+      }
+    });
+    renderPage("/employee/work");
+    await openBusinessTab();
+    fireEvent.change(screen.getByLabelText("金额（元）"), { target: { value: "89" } });
+    await selectOption("业务类型", "换号调薪");
+    expect(screen.getByLabelText("金额（元）")).toHaveValue("");
+    expect(screen.queryByLabelText(/订单号|快捷粘贴/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "我加，对方减" })).toHaveAttribute("aria-pressed", "true");
+    const other = screen.getByRole("combobox", { name: "对方员工" });
+    await waitFor(() => expect(other).toBeEnabled());
+    fireEvent.keyDown(other, { key: "ArrowDown" });
+    expect(await screen.findByRole("option", { name: "另一位员工" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: USER.name })).toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: "另一位员工" }));
+    fireEvent.change(screen.getByLabelText("金额（元）"), { target: { value: "13.01" } });
+    if (direction === "senderMinus") {
+      fireEvent.click(screen.getByRole("button", { name: "双人对照" }));
+      fireEvent.click(screen.getByRole("button", { name: "调换加减" }));
+    }
+    expect(screen.getByText(/合计 ¥0.00/)).toBeVisible();
+    expect(screen.getByText("订单 另一位员工 → 当班员工")).toBeVisible();
+    expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+    fireEvent.paste(screen.getByLabelText("业务备注"), { clipboardData: { files: [imageFile()] } });
+    await clickWhenEnabled("发送");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    const message = await screen.findByRole("button", { name: /查看换号调薪记录/ });
+    expect(message).toHaveTextContent("待核对");
+    const [sender, recipient] = direction === "senderPlus" ? ["+", "-"] : ["-", "+"];
+    expect(message).toHaveTextContent(USER.name + sender + "¥13.01");
+    expect(message).toHaveTextContent(OTHER_SHIFT.employeeName + recipient + "¥13.01");
+    expect(saves).toHaveLength(1);
+    const body = JSON.parse(saves[0].body as string);
+    expect(body).toMatchObject({
+      type: "salaryTransfer", salaryDirection: direction, amountCents: 1301,
+      sourceShiftId: SHIFT.id, targetEmployeeId: PEER.employeeId,
+      attributionMode: "employee", fileIds: ["transfer-image"],
+    });
+    expect(body).not.toHaveProperty("targetShiftId");
+    expect(body).not.toHaveProperty("orderNo");
+    await waitFor(() => expect(screen.getByLabelText("金额（元）")).toHaveValue(""));
+    await selectOption("业务类型", "退款");
+    expect(screen.getByLabelText("金额（元）")).toHaveValue("89");
+    expect(screen.queryByRole("button", { name: "移除业务截图1" })).not.toBeInTheDocument();
+    fireEvent.click(message);
+    const edit = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
+    expect(edit.queryByLabelText(/订单号/)).not.toBeInTheDocument();
+    expect(edit.getByText("订单 另一位员工 → 当班员工")).toBeVisible();
+    expect(edit.getByRole("combobox", { name: "业务类型" })).toBeDisabled();
+    expect(edit.getByRole("button", { name: direction === "senderPlus" ? "我加，对方减" : "我减，对方加" }))
+      .toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("更正旧调薪记录仍以原提交人为方向基准，按员工提交并保留发生时间", async () => {
+    state.role = "manager";
+    const entry = { ...BUSINESS, type: "salaryTransfer", typeLabel: "换号调薪",
+      salaryDirection: "senderPlus", attributionMode: "recent", targetShiftId: OTHER_SHIFT.id,
+      targetShift: OTHER_SHIFT, canWithdraw: false } as const;
+    state.business = [entry];
+    let request: RequestInit | undefined;
+    mockApi(state, (url, init) => {
+      if (url.pathname === `/api/v1/business-entries/${entry.id}` && init.method === "PUT") {
+        request = init;
+        return json({ entry: { ...entry, ...JSON.parse(init.body as string), version: 2 } });
+      }
+    });
+    renderPage("/employer/handoff");
+    fireEvent.click(await screen.findByRole("button", { name: "查看换号调薪详情" }));
+    fireEvent.click(screen.getByRole("button", { name: "修改已有业务" }));
+    const edit = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
+    expect(edit.queryByRole("button", { name: "撤回业务" })).toBeNull();
+    fireEvent.click(edit.getByRole("button", { name: "当班员工减，对方加" }));
+    expect(edit.getByText("订单 另一位员工 → 当班员工")).toBeVisible();
+    fireEvent.change(edit.getByLabelText("修改原因"), { target: { value: "方向更正" } });
+    await waitFor(() => expect(edit.getByRole("button", { name: "保存修改" })).toBeEnabled());
+    fireEvent.click(edit.getByRole("button", { name: "保存修改" }));
+    await waitFor(() => expect(request).toBeDefined());
+    expect(JSON.parse(request?.body as string)).toMatchObject({
+      version: 1, sourceShiftId: SHIFT.id,
+      targetEmployeeId: PEER.employeeId, attributionMode: "employee", occurredAt: NOW,
+      type: "salaryTransfer", salaryDirection: "senderMinus", reason: "方向更正",
+    });
+    expect(JSON.parse(request?.body as string)).not.toHaveProperty("targetShiftId");
+  });
+
+  it("仅更换调薪对方也可保存，无排班同事不需要关联任何目标班次", async () => {
+    const entry: BusinessEntryItem = {
+      ...BUSINESS, type: "salaryTransfer", typeLabel: "换号调薪",
+      salaryDirection: "senderPlus", attributionMode: "employee", salaryPeer: PEER,
+    };
+    state.business = [entry];
+    let request: RequestInit | undefined;
+    mockApi(state, (url, init) => {
+      if (url.pathname === `/api/v1/business-entries/${entry.id}` && init.method === "PUT") {
+        request = init;
+        state.business = [{ ...entry, salaryPeer: UNSCHEDULED, version: 2 }];
+        return json({ entry: state.business[0] });
+      }
+    });
+    renderPage("/employee/work");
+    fireEvent.click(await screen.findByRole("button", { name: /查看换号调薪记录/ }));
+    const edit = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
+    await waitFor(() => expect(edit.getByRole("combobox", { name: "对方员工" })).toHaveTextContent(PEER.employeeName));
+    fireEvent.change(edit.getByLabelText("修改原因"), { target: { value: "更正员工" } });
+    expect(edit.getByRole("button", { name: "保存修改" })).toBeDisabled();
+    await selectOption("对方员工", UNSCHEDULED.employeeName);
+    expect(edit.getByText("订单 无排班同事 → 当班员工")).toBeVisible();
+    fireEvent.click(edit.getByRole("button", { name: "保存修改" }));
+    await waitFor(() => expect(request).toBeDefined());
+    const body = JSON.parse(request?.body as string);
+    expect(body).toMatchObject({
+      targetEmployeeId: UNSCHEDULED.employeeId, attributionMode: "employee",
+      sourceShiftId: SHIFT.id, type: "salaryTransfer", salaryDirection: "senderPlus",
+    });
+    expect(body).not.toHaveProperty("targetShiftId");
+    expect(await screen.findByRole("button", { name: /查看换号调薪记录/ })).toHaveTextContent(UNSCHEDULED.employeeName);
+  });
+
+  it("撤回要求确认和原因，网络结果不明时复用请求，成功保留原图与历史并且只读", async () => {
+    state.business = [BUSINESS];
+    const calls: RequestInit[] = [];
+    mockApi(state, (url, init) => {
+      if (url.pathname === `/api/v1/business-entries/${BUSINESS.id}/withdraw`) {
+        calls.push(init);
+        if (calls.length === 1) throw new Error("连接中断");
+        const entry = { ...BUSINESS, canWithdraw: false, canEdit: false, withdrawalReason: "重复登记", withdrawnAt: NOW, version: 2 };
+        state.business = [entry];
+        return json({ entry });
+      }
+    });
+    renderPage("/employee/work");
+    fireEvent.click(await screen.findByRole("button", { name: /查看退款记录/ }));
+    const drawer = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
+    fireEvent.change(drawer.getByLabelText("金额（元）"), { target: { value: "15" } });
+    fireEvent.click(drawer.getByRole("button", { name: "关闭抽屉" }));
+    fireEvent.click(screen.getByRole("button", { name: "返回填写" }));
+    expect(drawer.getByLabelText("金额（元）")).toHaveValue("15");
+    fireEvent.click(drawer.getByRole("button", { name: "撤回业务" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("¥12.34");
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    fireEvent.click(drawer.getByRole("button", { name: "撤回业务" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认撤回" }));
+    expect(calls).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("撤回原因"), { target: { value: " 重复登记 " } });
+    fireEvent.click(screen.getByRole("button", { name: "确认撤回" }));
+    const retry = await drawer.findByRole("button", { name: "重试撤回" });
+    expect(drawer.getByLabelText("金额（元）")).toBeDisabled();
+    fireEvent.click(retry);
+    const message = await screen.findByRole("button", { name: /查看退款记录/ });
+    expect(message).toHaveTextContent("已撤回");
+    expect(calls).toHaveLength(2);
+    expect(calls[0].method).toBe("POST");
+    expect(JSON.parse(calls[0].body as string)).toEqual({ version: 1, reason: "重复登记" });
+    expect(calls[0].body).toBe(calls[1].body);
+    const ids = calls.map(call => new Headers(call.headers).get("X-Request-Id"));
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toEqual(ids[0]);
+    fireEvent.click(message);
+    const detail = within(screen.getByRole("dialog", { name: "业务记录详情" }));
+    expect(detail.getByText(/重复登记/)).toBeVisible();
+    expect(detail.getByText(/版本历史/)).toBeVisible();
+    expect(detail.getByRole("button", { name: /放大/ })).toBeInTheDocument();
+    expect(detail.queryByRole("button", { name: /撤回|保存修改/ })).toBeNull();
+  });
+
+  it("已核对普通业务可编辑不可撤回，已核对调薪仅可查看", async () => {
+    state.business = [
+      { ...BUSINESS, checkedStatus: "confirmed" },
+      { ...BUSINESS, id: "biz-checked-salary", type: "salaryTransfer", typeLabel: "换号调薪",
+        salaryDirection: "senderPlus", checkedStatus: "confirmed", targetShiftId: OTHER_SHIFT.id, targetShift: OTHER_SHIFT },
+    ];
+    mockApi(state);
+    renderPage("/employee/work");
+    fireEvent.click(await screen.findByRole("button", { name: /查看退款记录/ }));
+    expect(screen.getByRole("button", { name: "保存修改" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "撤回业务" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "关闭抽屉" }));
+    fireEvent.click(screen.getByRole("button", { name: /查看换号调薪记录/ }));
+    const detail = within(screen.getByRole("dialog", { name: "业务记录详情" }));
+    expect(detail.getByText(/双方工资已同步调整/)).toBeVisible();
+    expect(detail.getByText("订单 另一位员工 → 当班员工")).toBeVisible();
+    expect(detail.queryByRole("button", { name: /撤回|修改|编辑/ })).toBeNull();
+  });
+
+  it("调薪详情跟随刷新，撤销核对后关闭旧详情及预览，重新点击可以编辑", async () => {
+    const transfer: BusinessEntryItem = {
+      ...BUSINESS, type: "salaryTransfer", typeLabel: "换号调薪", salaryDirection: "senderPlus",
+      salaryPeer: UNSCHEDULED, attributionMode: "employee", checkedStatus: "confirmed",
+      canEdit: false, canWithdraw: false,
+    };
+    state.business = [transfer];
+    mockApi(state);
+    const { queryClient } = renderPage("/employee/work");
+    const refreshEntries = () => act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["handoff", "shift-business", SHIFT.id] });
+    });
+    const detail = () => screen.queryByRole("dialog", { name: "业务记录详情" });
+    fireEvent.click(await screen.findByRole("button", { name: /查看换号调薪记录/ }));
+    expect(detail()).toHaveTextContent(transfer.note);
+    expect(detail()).toHaveTextContent("订单 无排班同事 → 当班员工");
+    expect(detail()).not.toHaveTextContent("对方班次");
+    state.business = [{ ...transfer, version: 2, note: "更新后的说明", fileIds: ["revised-image"] }];
+    await refreshEntries();
+    expect(await screen.findByText("更新后的说明")).toBeVisible();
+    expect(detail()).not.toHaveTextContent(transfer.note);
+    fireEvent.click(within(detail()!).getByRole("button", { name: /放大/ }));
+    expect(screen.getByRole("dialog", { name: /业务截图1/ })).toBeVisible();
+    state.business = [{ ...state.business[0], checkedStatus: "pending", canEdit: true, canWithdraw: true }];
+    await refreshEntries();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /查看换号调薪记录/ }));
+    const edit = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
+    expect(edit.getByLabelText("业务备注")).toHaveValue("更新后的说明");
+    expect(edit.getByRole("button", { name: "撤回业务" })).toBeEnabled();
+  });
+
   it("他班代录归属给本人的业务保留只读查看权且不显示编辑按钮", async () => {
     const delegated = {
       ...BUSINESS,
@@ -1053,6 +1290,27 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     renderPage("/employee/work");
     fireEvent.click(await screen.findByRole("button", { name: "本人记录" }));
   }
+
+  it("本人记录与历史快照优先显示调薪对方，旧版本从目标员工回退，均不虚构对方班次", async () => {
+    const entry: BusinessEntryItem = {
+      ...BUSINESS, type: "salaryTransfer", typeLabel: "换号调薪", attributionMode: "employee",
+      salaryPeer: UNSCHEDULED, salaryDirection: "senderPlus", version: 2,
+      history: [{
+        actorName: USER.name, createdAt: NOW, reason: "更正同事",
+        before: { type: "salaryTransfer", salaryDirection: "senderMinus", targetShift: OTHER_SHIFT },
+        after: { type: "salaryTransfer", salaryDirection: "senderPlus", salaryPeer: UNSCHEDULED, targetShift: SHIFT },
+      }],
+    };
+    await openEmployeeRecords([entry]);
+    const record = within(await screen.findByRole("article", { name: `换号调薪 ${SHOP_NAME} ${BUSINESS.id}` }));
+    fireEvent.click(record.getByRole("button", { expanded: false }));
+    expect(record.getByText("订单 无排班同事 → 当班员工")).toBeVisible();
+    expect(record.queryByText(/对方班次/)).toBeNull();
+    fireEvent.click(record.getByText(/版本历史/));
+    expect(record.getByText("对方员工 另一位员工")).toBeVisible();
+    expect(record.getByText("对方员工 无排班同事")).toBeVisible();
+    expect(record.queryByText("对方员工 当班员工")).toBeNull();
+  });
 
   it("本人记录默认仅显示逐笔摘要，展开后可查看截图、备注和编辑入口，收起后卸载详情", async () => {
     const rejected = { ...BUSINESS, id: "rejected-m3", rejectionReason: "请补充退款截图" };
@@ -1143,7 +1401,7 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     expect(within(article).getByText(badge)).toBeInTheDocument();
   });
 
-  it("分类业务编辑弹窗连续输入备注与原因不会清空，后台刷新也不会覆盖未保存草稿", async () => {
+  it("业务卡直接打开编辑抽屉，连续输入备注、修改原因和后台刷新不会覆盖未保存草稿", async () => {
     state.business = [BUSINESS];
     mockApi(state);
     const { queryClient } = renderPage("/employee/work");
@@ -1156,7 +1414,7 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     const article = await screen.findByRole("article", {
       name: `退款 ${SHOP_NAME} ${BUSINESS.id}`,
     });
-    fireEvent.click(within(article).getByRole("button", { name: "编辑" }));
+    expect(within(article).queryByRole("button", { name: "编辑" })).not.toBeInTheDocument();
     const editor = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
     const note = editor.getByLabelText("业务备注");
     const reason = editor.getByLabelText("修改原因");
@@ -1175,6 +1433,15 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     expect(note).toHaveValue("已核对全部截图与金额");
     expect(reason).toHaveValue("补充遗漏的交易说明");
     expect(editor.getByLabelText("金额（元）")).toHaveValue("12.34");
+    state.business = [{ ...BUSINESS, version: 2, canWithdraw: false, checkedStatus: "confirmed" }];
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["handoff", "shift-business"] });
+    });
+    expect(await editor.findByText(/当前草稿仅供查看/)).toBeVisible();
+    expect(editor.getByRole("button", { name: "保存修改" })).toBeDisabled();
+    expect(editor.queryByRole("button", { name: "撤回业务" })).toBeNull();
+    expect(note).toHaveValue("已核对全部截图与金额");
+    expect(reason).toHaveValue("补充遗漏的交易说明");
   });
 
   it("业务粘贴截图后默认归属本班，候选为空或刷新不改归属，重试复用无发生时间的同一请求", async () => {
@@ -1288,12 +1555,6 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
       await screen.findByRole("button", {
         name: `查看退款记录 ${existing.id}`,
       }),
-    );
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "业务记录详情" })).getByRole(
-        "button",
-        { name: "编辑" },
-      ),
     );
     const editor = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
     expect(editor.getByRole("combobox", { name: "计薪员工" })).toHaveTextContent("另一位员工");

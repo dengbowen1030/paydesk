@@ -12,6 +12,8 @@ const NOW = Date.parse("2026-12-06T14:00:00+08:00");
 const SOURCE: ShiftContextSummary = { id: "source", employeeId: "self", employeeName: "小禾", date: "2026-12-06", slot: "afternoon", shopIds: ["A"], shopNames: ["云杉"] };
 const OTHER: BusinessEmployeeTarget = { employeeId: "other", employeeName: "小青", targetShiftId: "morning" };
 let targets: BusinessEmployeeTarget[];
+let salaryTargets: NonNullable<BusinessTargetsResponse["salaryEmployeeTargets"]>;
+const unscheduled = { employeeId: "without-shift", employeeName: "无排班同事" };
 
 function Harness({ existing }: { existing?: BusinessEntryItem }) {
   const editor = useBusinessEntryEditor({ nowMs: NOW, employeeFlow: true });
@@ -44,7 +46,11 @@ async function fillDraft() {
 
 beforeEach(() => {
   targets = [OTHER];
-  vi.spyOn(m3Api, "getBusinessTargets").mockImplementation(async () => ({ date: SOURCE.date, attributionAt: new Date(NOW).toISOString(), windowShifts: [], dateShifts: [], recentEmployeeTargets: targets }) as BusinessTargetsResponse);
+  salaryTargets = [unscheduled];
+  vi.spyOn(m3Api, "getBusinessTargets").mockImplementation(async () => ({
+    date: SOURCE.date, attributionAt: new Date(NOW).toISOString(), windowShifts: [], dateShifts: [],
+    recentEmployeeTargets: targets, salaryEmployeeTargets: salaryTargets,
+  }));
   vi.spyOn(m3Api, "uploadBusinessImage").mockResolvedValue({ fileId: "image" } as Awaited<ReturnType<typeof m3Api.uploadBusinessImage>>);
   vi.spyOn(m3Api, "saveBusinessEntry").mockResolvedValue({ entry: {} as BusinessEntryItem });
 });
@@ -145,6 +151,87 @@ describe("工作台计薪员工下拉", () => {
     expect(vi.mocked(m3Api.saveBusinessEntry).mock.calls[0][1]).toMatchObject({ sourceShiftId: SOURCE.id, targetShiftId: OTHER.targetShiftId, targetEmployeeId: OTHER.employeeId, attributionMode: "recent", amountCents: 2345 });
   });
 
+  it("普通业务同事的班次变化后须主动重选，保留金额和截图", async () => {
+    const client = mount();
+    await selectEmployee(OTHER.employeeName);
+    await fillDraft();
+    const send = screen.getByRole("button", { name: "提交记录" });
+    targets = [{ ...OTHER, targetShiftId: "replacement" }];
+    await act(async () => { await client.invalidateQueries({ queryKey: ["handoff", "business-targets"] }); });
+    expect(await screen.findByText("同事的班次已变更，请重新选择员工")).toBeInTheDocument();
+    expect(send).toBeDisabled();
+    await selectEmployee(OTHER.employeeName);
+    fireEvent.click(send);
+    await waitFor(() => expect(m3Api.saveBusinessEntry).toHaveBeenCalledOnce());
+    expect(vi.mocked(m3Api.saveBusinessEntry).mock.calls[0][1]).toMatchObject({
+      targetEmployeeId: OTHER.employeeId, targetShiftId: "replacement", type: "refund",
+      amountCents: 2345, fileIds: ["image"], attributionMode: "recent",
+    });
+  });
+
+  it("调薪可预选无排班员工，打卡后发送，网络重试不因员工或排班列表刷新而改写", async () => {
+    targets = [];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const lock = vi.fn();
+    const work = (checkedIn: boolean) => (
+      <QueryClientProvider client={client}>
+        <EmployeeBusinessComposer shift={SOURCE} shopId="A" nowMs={NOW} checkedIn={checkedIn}
+          onLockChange={lock} onPreview={vi.fn()} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(work(false));
+    fireEvent.keyDown(await screen.findByRole("combobox", { name: "业务类型" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "换号调薪" }));
+    const picker = screen.getByRole("combobox", { name: "对方员工" });
+    await waitFor(() => expect(picker).toBeEnabled());
+    fireEvent.keyDown(picker, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: unscheduled.employeeName }));
+    fireEvent.change(screen.getByLabelText("金额（元）"), { target: { value: "13" } });
+    fireEvent.change(screen.getByLabelText("上传业务截图"), {
+      target: { files: [new File(["image"], "transfer.png", { type: "image/png" })] },
+    });
+    const send = screen.getByRole("button", { name: "发送" });
+    expect(await screen.findByText("请先在本店上班打卡")).toBeVisible();
+    expect(send).toBeDisabled();
+    rerender(work(true));
+    targets = [OTHER];
+    await act(async () => { await client.invalidateQueries({ queryKey: ["handoff", "business-targets"] }); });
+    await waitFor(() => expect(send).toBeEnabled());
+    expect(picker).toHaveTextContent(unscheduled.employeeName);
+    vi.mocked(m3Api.saveBusinessEntry).mockRejectedValueOnce(new Error("连接中断"));
+    fireEvent.click(send);
+    const retry = await screen.findByRole("button", { name: "重试提交记录" });
+    salaryTargets = [];
+    await act(async () => { await client.invalidateQueries({ queryKey: ["handoff", "business-targets"] }); });
+    expect(picker).toBeDisabled();
+    fireEvent.click(retry);
+    await waitFor(() => expect(m3Api.saveBusinessEntry).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(m3Api.saveBusinessEntry).mock.calls;
+    expect(first[1]).toMatchObject({
+      targetEmployeeId: unscheduled.employeeId, attributionMode: "employee", type: "salaryTransfer",
+      amountCents: 1300, fileIds: ["image"],
+    });
+    expect(first[1]).not.toHaveProperty("targetShiftId");
+    expect(second).toEqual(first);
+  });
+
+  it("调薪员工列表刷新后不自动替换已失效的对方，普通业务的近期名单不混入", async () => {
+    const client = mount();
+    fireEvent.keyDown(await screen.findByRole("combobox", { name: "业务类型" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "换号调薪" }));
+    const picker = screen.getByRole("combobox", { name: "对方员工" });
+    await waitFor(() => expect(picker).toBeEnabled());
+    fireEvent.keyDown(picker, { key: "Enter" });
+    expect(screen.queryByRole("option", { name: OTHER.employeeName })).toBeNull();
+    fireEvent.click(await screen.findByRole("option", { name: unscheduled.employeeName }));
+    salaryTargets = [{ employeeId: "another", employeeName: "另一位" }];
+    await act(async () => { await client.invalidateQueries({ queryKey: ["handoff", "business-targets"] }); });
+    expect(await screen.findByText("对方员工已不可选，请重新选择")).toBeVisible();
+    expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+    expect(picker).not.toHaveTextContent("另一位");
+    expect(m3Api.saveBusinessEntry).not.toHaveBeenCalled();
+  });
+
   it("候选刷新不偷偷换人，过窗的新草稿阻止保存，重新选本人后可提交", async () => {
     const queryClient = mount();
     await selectEmployee("小青");
@@ -166,7 +253,7 @@ describe("工作台计薪员工下拉", () => {
 
   it("修改旧记录仅补说明仍保留窗口外原员工、原班次与首次发生时间", async () => {
     targets = [];
-    const existing = { id: "old-business-entry", canEdit: true, sourceShift: SOURCE, sourceShiftId: SOURCE.id,
+    const existing = { id: "old-business-entry", canEdit: true, submitterId: "self", sourceShift: SOURCE, sourceShiftId: SOURCE.id,
       targetShift: { ...SOURCE, id: "historical", employeeId: "old", employeeName: "小夏" }, targetShiftId: "historical",
       shopId: "A", shopName: "云杉", amountCents: 2500, occurredAt: "2026-12-06T13:05:00+08:00", editExpiresAt: "2026-12-07T13:05:00+08:00",
       attributionMode: "manual", type: "afterSales", fileIds: ["old-file"], note: "", version: 1 } as BusinessEntryItem;

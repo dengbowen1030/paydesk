@@ -97,6 +97,8 @@ export function useEmployeeWorkData(requestedShiftId?: string | null) {
   const canEditBusiness = React.useCallback(
     (entry: BusinessEntryItem) =>
       entry.canEdit &&
+      !entry.withdrawnAt &&
+      !(entry.type === "salaryTransfer" && entry.checkedStatus === "confirmed") &&
       entry.submitterId === user?.id &&
       !computeArtifactEditWindow(entry.editExpiresAt, nowMs).isExpired,
     [nowMs, user?.id],
@@ -680,10 +682,7 @@ export function useEmployeeWorkData(requestedShiftId?: string | null) {
     ],
   );
 
-  // 3) 6 类分类业务录入编辑器
-  const businessEditor = useBusinessEntryEditor({ nowMs, employeeFlow: true });
-
-  // 4) 同店近期交接记录 & 我的关联记录查询
+  // 3) 同店近期交接记录 & 我的关联记录查询
   const [recordsDate, setRecordsDate] = React.useState<string>("");
   const [recordsShopId, setRecordsShopId] = React.useState<string>("all");
 
@@ -725,6 +724,18 @@ export function useEmployeeWorkData(requestedShiftId?: string | null) {
     ],
   );
 
+  // 4) 分类业务与换号调薪
+  const currentEntries = React.useMemo(
+    () => [
+      ...(shiftBusinessQuery.data?.items ?? []),
+      ...recordBundles.flatMap(bundle => bundle.businessEntries),
+    ],
+    [shiftBusinessQuery.data, recordBundles],
+  );
+  const businessEditor = useBusinessEntryEditor({
+    nowMs, employeeFlow: true, currentEntries,
+  });
+
   const openShiftInWorkbench = React.useCallback(
     (shift: EmployeeScheduleItem, phase: ProofPhase = "start") => {
       if (isSavingProofs || uploadingProofKey || proofRetryableError) return;
@@ -759,6 +770,14 @@ export function useEmployeeWorkData(requestedShiftId?: string | null) {
   const businessForbidden =
     shiftBusinessQuery.error instanceof ApiClientError &&
     shiftBusinessQuery.error.status === 403;
+  const { editingEntry, discardInaccessibleEntry } = businessEditor;
+  React.useEffect(() => {
+    if (!editingEntry) return;
+    const inCurrentShift = editingEntry.sourceShiftId === activeShift?.id || editingEntry.targetShiftId === activeShift?.id;
+    if ((businessForbidden && inCurrentShift) || (recordsForbidden && !inCurrentShift)) {
+      discardInaccessibleEntry();
+    }
+  }, [editingEntry, activeShift?.id, businessForbidden, recordsForbidden, discardInaccessibleEntry]);
 
   React.useEffect(() => {
     const forbiddenKeys = [
@@ -897,7 +916,7 @@ export function useEmployeeWorkData(requestedShiftId?: string | null) {
     proofFormError,
     proofRetryableError,
 
-    // 6 类分类业务列表与编辑抽屉
+    // 分类业务列表与编辑抽屉
     shiftBusinessItems: shiftBusinessQuery.isError
       ? []
       : (shiftBusinessQuery.data?.items ?? []),

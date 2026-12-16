@@ -66,7 +66,7 @@ def test_internal_backup_ignores_spoofed_forwarding_headers(tmp_path):
 
 def test_m5_migration_keeps_foreign_keys_and_source_uniqueness(client):
     with closing(connect_db(client.app.state.settings.db_path)) as conn:
-        assert conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 11
+        assert conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 15
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"m5_imports", "m5_legacy_records", "m5_legacy_versions", "m5_legacy_links",

@@ -1,10 +1,11 @@
+import { SalaryImpact } from "@/components/handoff/SalaryTransfer";
 import { useState } from "react";
 import { Check, CircleCheck, CornerUpLeft, Expand, History, ReceiptText, Undo2 } from "lucide-react";
 import { m3Api } from "@/api/m3";
 import type { M4Schemas } from "@/api/m4";
 import { ArtifactHistory } from "@/components/handoff/HandoffDetails";
 import { money } from "@/components/pay/ManagerPay";
-import { BUSINESS_TYPE_META } from "@/features/handoff/handoffMeta";
+import { BUSINESS_TYPE_META, salaryPeerOf } from "@/features/handoff/handoffMeta";
 import { SHIFT_META, formatBeijingDateTime } from "@/lib/format";
 import { ReviewDialog } from "./ReviewDialog";
 import { md, type Reviews } from "./useReviewWeek";
@@ -20,7 +21,50 @@ const clock = (value: string) => formatBeijingDateTime(value).slice(11);
 const identity = (s: Entry["targetShift"]) =>
   s.employeeName + " · " + md(s.date) + " " + SHIFT_META[s.slot].label;
 
+type Decision = { entry: Entry; action: M4Schemas["BusinessReviewAction"] };
+
+function SalaryDecision({ decision, close, d, locked }: {
+  decision: Decision;
+  close: () => void;
+  d: Reviews;
+  locked: boolean;
+}) {
+  const [reason, setReason] = useState("");
+  const { entry, action } = decision;
+  const confirm = action === "confirm";
+  const title = confirm ? "核对双方工资" : action === "reset" ? "撤销整笔调薪" : "退回换号调薪";
+  const submit = confirm ? "确认通过" : action === "reset" ? "确认撤销" : "确认退回";
+  return (
+    <ReviewDialog title={title} close={close} footer={
+      <>
+        <button type="button" className="btn" onClick={close}>返回</button>
+        <button type="button" className="btn primary" disabled={locked || (!confirm && !reason.trim())}
+          onClick={() => {
+            d.reviewBusiness(entry, action, reason);
+            close();
+          }}>{submit}</button>
+      </>
+    }>
+      <p>{entry.shopName} · {entry.sourceShift.date} · {SHIFT_META[entry.sourceShift.slot].label}</p>
+      <div className="rv-transfer-amounts"><SalaryImpact entry={entry} /><small>合计 {money(0)}</small></div>
+      <p>{confirm ? "通过后，双方应发工资同时调整，不乘提成比例。"
+        : action === "reset" ? "撤销后，双方上述调整同时取消，此记录回到待核对。"
+        : "退回后由提交人修正重交，双方工资保持不变。"}</p>
+      {!confirm && (
+        <label>{action === "reset" ? "撤销原因" : "退回原因"}
+          <input className="rv-transfer-reason" maxLength={200} required value={reason}
+            onChange={(event) => setReason(event.target.value)} />
+        </label>
+      )}
+    </ReviewDialog>
+  );
+}
+
 export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const current = decision && entries.some((row) =>
+    row.id === decision.entry.id && row.version === decision.entry.version);
+
   return (
     <section className="panel biz">
       <div className="sectionhead row">
@@ -37,10 +81,14 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
       {entries.map((entry) => {
         const checked = entry.checkedStatus === "confirmed",
           returned = !!entry.rejectionReason;
-        const attributed = entry.targetShiftId === d.shiftId;
+        const attributed = entry.isAttributedToShift;
+        const transfer = entry.type === "salaryTransfer";
+        const decide = (action: Decision["action"]) => transfer
+          ? setDecision({ entry, action })
+          : d.reviewBusiness(entry, action);
         return (
           <article className="rv-entry" key={entry.id}>
-            <div className="bizcontent row">
+            <div className={transfer ? "bizcontent row rv-transfer" : "bizcontent row"}>
               {entry.fileIds.length > 0 && (
                 <div className="receiptImages">
                   {entry.fileIds.map((id, index) => {
@@ -64,26 +112,45 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
               <div className="bizinfo">
                 <div className="row">
                   <b>{label(entry)}</b>
-                  <strong className="num">{money(entry.amountCents)}</strong>
+                  {!transfer && <strong className="num">{money(entry.amountCents)}</strong>}
                 </div>
                 <small>
                   {entry.submitterName}提交 · {formatBeijingDateTime(entry.firstSubmittedAt).slice(5)}
                 </small>
               </div>
-              <div className="owner">
-                <small>计薪归属{!attributed && " · 不计入本班"}</small>
-                <b>{identity(entry.targetShift)}</b>
-              </div>
+              {transfer ? (
+                <div className="owner">
+                  <div className="rv-transfer-amounts">
+                    <SalaryImpact entry={entry} />
+                    <small>合计 {money(0)}</small>
+                  </div>
+                  <small>
+                    订单交接 {salaryPeerOf(entry).employeeName} → {entry.submitterName} · {checked ? "已计入月薪" : "工资未变"}
+                  </small>
+                </div>
+              ) : (
+                <div className="owner">
+                  <small>计薪归属{!attributed && " · 不计入本班"}</small>
+                  <b>{identity(entry.targetShift)}</b>
+                </div>
+              )}
               <span className="grow" />
               {checked || returned ? (
-                <span className={checked ? "st ok" : "st bad"}>{checked ? "已通过" : "待重交"}</span>
+                <div className="row actions">
+                  <span className={checked ? "st ok" : "st bad"}>{checked ? "已通过" : "待重交"}</span>
+                  {checked && transfer && (
+                    <button type="button" className="btn" disabled={locked} onClick={() => decide("reset")}>
+                      <Undo2 />撤销核对
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="row actions">
                   <button
                     className="btn"
                     type="button"
                     disabled={locked}
-                    onClick={() => d.reviewBusiness(entry, "reject")}
+                    onClick={() => decide("reject")}
                   >
                     <CornerUpLeft />
                     退回
@@ -92,10 +159,10 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
                     className="btn positive"
                     type="button"
                     disabled={locked}
-                    onClick={() => d.reviewBusiness(entry, "confirm")}
+                    onClick={() => decide("confirm")}
                   >
                     <Check />
-                    通过
+                    {transfer ? "整笔通过" : "通过"}
                   </button>
                 </div>
               )}
@@ -105,6 +172,9 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
           </article>
         );
       })}
+      {current && decision && (
+        <SalaryDecision decision={decision} close={() => setDecision(null)} d={d} locked={locked} />
+      )}
     </section>
   );
 }
@@ -140,6 +210,7 @@ function reviewRows({ shop, entries, d }: Props) {
         title: label(entry) + (checked ? "已通过" : returned ? "已退回" : "恢复待核"),
         info: typeof amountCents === "number" ? money(amountCents) : "",
         active:
+          !(checked && entry.type === "salaryTransfer") &&
           version === entry.version &&
           ((checked && entry.checkedStatus === "confirmed") || (returned && !!entry.rejectionReason)),
         undo: () => d.reviewBusiness(entry, "reset"),
@@ -147,6 +218,26 @@ function reviewRows({ shop, entries, d }: Props) {
     }
   }
   return rows.sort((a, b) => b.event.id - a.event.id);
+}
+
+function ExtraHistory({ snapshot }: { snapshot: Event["after"] }) {
+  const lines = (["start", "end"] as const).flatMap(side => {
+    const items = snapshot[`${side}ExtraItems`];
+    if (!Array.isArray(items) || items.length === 0) return [];
+    const amounts: string[] = [];
+    const standalone = snapshot[`${side}ExtraCents`];
+    if (typeof standalone === "number") amounts.push("未分类 " + money(standalone, true));
+    for (const item of items) {
+      if (typeof item?.name === "string" && typeof item.amountCents === "number")
+        amounts.push(item.name + " " + money(item.amountCents, true));
+    }
+    return amounts.length ? (
+      <div key={side}>
+        <p>{side === "start" ? "上班额外" : "下班额外"}　{amounts.join(" · ")}</p>
+      </div>
+    ) : [];
+  });
+  return <>{lines}</>;
 }
 
 export function ReviewHistory(props: Props & { close: () => void }) {
@@ -175,6 +266,7 @@ export function ReviewHistory(props: Props & { close: () => void }) {
               <div>
                 <b>{title}</b>
                 {info && <p>{info}</p>}
+                <ExtraHistory snapshot={event.after} />
                 <time dateTime={event.createdAt}>
                   {event.actorName} · {formatBeijingDateTime(event.createdAt).slice(5)}
                 </time>

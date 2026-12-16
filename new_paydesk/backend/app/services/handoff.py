@@ -152,8 +152,7 @@ def records(conn, actor, selected_date=None, shop_id=None):
             if can_access_own_artifact(actor, kind="proof", row=proof, shift=row):
                 personal = personal | {proof["shop_id"]}
         for entry in entries:
-            target = common.get_shift(conn, entry["target_shift_id"])
-            if can_access_own_artifact(actor, kind="business", row=entry, target_shift=target):
+            if business.associated(conn, actor, entry):
                 personal = personal | {entry["shop_id"]}
         associated_shops.update(personal)
         allowed = (assigned & window_ids) | personal

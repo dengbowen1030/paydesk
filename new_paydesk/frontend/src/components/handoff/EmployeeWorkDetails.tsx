@@ -24,6 +24,7 @@ import { PROOF_PHASE_META } from "@/features/handoff/handoffMeta";
 import { formatBeijingHHmm, SHIFT_META } from "@/lib/format";
 import { m3Api } from "@/api/m3";
 import { EmployeeBusinessRecord } from "./EmployeeBusinessRecord";
+import { SalaryImpact } from "./SalaryTransfer";
 import {
   ArtifactHistory,
   ErrorNotice,
@@ -324,7 +325,7 @@ export function BusinessRecordBubble({
         type="button"
         aria-label={`查看${entry.typeLabel}记录 ${entry.id}`}
         onClick={onOpen}
-        className="pd-work-record-bubble"
+        className={`pd-work-record-bubble ${entry.type === "salaryTransfer" ? "pd-work-salary" : ""}`}
       >
         {entry.fileIds[0] && (
           <img
@@ -334,9 +335,18 @@ export function BusinessRecordBubble({
           />
         )}
         <div className="pd-work-record-content">
-          <strong className="pd-work-record-type">{entry.typeLabel}</strong>
-          <p className="pd-work-record-employee">计薪 · {entry.targetShift.employeeName}</p>
-          {entry.rejectionReason && (
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="pd-work-record-type">{entry.typeLabel}</strong>
+            <span className="text-xs text-[#6f5e7b]">
+              {entry.withdrawnAt ? "已撤回" : entry.checkedStatus === "confirmed" ? "已核对" : !entry.rejectionReason && "待核对"}
+            </span>
+          </div>
+          {entry.withdrawnAt ? (
+            <p className="pd-work-record-employee">不参与计薪</p>
+          ) : entry.type === "salaryTransfer" ? (
+            <SalaryImpact entry={entry} />
+          ) : <p className="pd-work-record-employee">计薪 · {entry.targetShift.employeeName}</p>}
+          {!entry.withdrawnAt && entry.rejectionReason && (
             <strong className="text-xs text-rose-700">未通过，查看原因</strong>
           )}
         </div>

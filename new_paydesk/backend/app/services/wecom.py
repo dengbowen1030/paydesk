@@ -84,6 +84,24 @@ def enqueue_refund(conn, settings, row):
     return _enqueue(conn, event_key="refund:" + row["id"], kind="refund", messages=messages, now=row["first_submitted_at"])
 
 
+def _stop_withdrawn_refund(conn, row):
+    """Retire only pending messages, keeping delivery history and the last cursor."""
+    if row["kind"] != "refund" or not row["event_key"].startswith("refund:"):
+        return False
+    entry_id = row["event_key"].removeprefix("refund:")
+    if not conn.execute(
+        "SELECT 1 FROM business_entry_changes WHERE entry_id=? AND withdrawn_at IS NOT NULL", (entry_id,),
+    ).fetchone():
+        return False
+    # The existing terminal states distinguish no delivery from partial delivery.
+    with write_tx(conn):
+        conn.execute(
+            "UPDATE wecom_outbox SET status=CASE WHEN message_index>0 THEN 'partial' ELSE 'failed' END,"
+            "last_error='退款已撤回，停止发送' WHERE id=? AND status='pending'", (row["id"],),
+        )
+    return True
+
+
 def enqueue_daily_summary(conn, settings, now_epoch):
     """Enqueue today's snapshot once after the local cutoff; never create arrears."""
     if not webhook_configured(settings):
@@ -263,6 +281,8 @@ class WecomWorker:
                                        "ORDER BY created_at,rowid LIMIT 1", (now,)).fetchone()
                 if row is None:
                     return False
+                if _stop_withdrawn_refund(conn, row):
+                    return True
                 if not self.limiter.available(self.rate_clock()):
                     return False
                 document = json.loads(row["payload_json"])
@@ -278,6 +298,9 @@ class WecomWorker:
                         message = prepare_image(payload)
                     except Exception as error:
                         self._advance(conn, row, document, now, image_error=safe_error(error))
+                        return True
+                    # Image preparation runs outside write_lock and can take time.
+                    if _stop_withdrawn_refund(conn, row):
                         return True
                 if self.stop_event.is_set() or not self.limiter.acquire(self.rate_clock()):
                     return False

@@ -93,7 +93,11 @@ def manager_business_item(conn, row):
     """Project M3 records for M4 without passing legacy amounts through float."""
     from app.services import business
     result = business._base_item(conn, row)
-    result["canEdit"] = all(m3_common.get_shift(conn, row[key])["status"] == "active" for key in ("source_shift_id", "target_shift_id"))
+    result["canEdit"] = (
+        result.get("withdrawnAt") is None
+        and not (row["type"] == "salaryTransfer" and row["checked_status"] == "confirmed")
+        and all(m3_common.get_shift(conn, row[key])["status"] == "active" for key in ("source_shift_id", "target_shift_id"))
+    )
     result["history"] = []
     for item in history(conn, "business_versions", "e.entry_id=?", (row["id"],), action=False):
         item.pop("id")

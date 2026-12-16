@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,15 +11,15 @@ import {
   Sunrise,
   Sunset,
   Table2,
+  X,
   ZoomIn,
 } from "lucide-react";
 import { m3Api } from "@/api/m3";
 import type { M4Schemas } from "@/api/m4";
 import { money } from "@/components/pay/ManagerPay";
-import { moneyInput } from "@/features/pay/shared";
 import { formatBeijingDateTime, formatCents } from "@/lib/format";
 import { ReviewDialog } from "./ReviewDialog";
-import { reviewAmounts, type useEmployerReviewsData } from "./useEmployerReviewsData";
+import { amountError, reviewAmounts, reviewMoney, type useEmployerReviewsData } from "./useEmployerReviewsData";
 import "./review-proofs.css";
 
 type Shop = M4Schemas["ReviewShopItem"];
@@ -30,6 +30,7 @@ const names = { start: "上班", end: "下班" };
 const fields = [
   { key: "Shipped", name: "已经发货", label: "发货金额（元）" },
   { key: "Traded", name: "交易成功", label: "交易金额（元）" },
+  { key: "Extra", name: "额外金额", label: "额外金额（元）" },
 ] as const;
 const layouts = [
   { key: "pair", label: "双图对照", Icon: Columns2 },
@@ -38,6 +39,15 @@ const layouts = [
 ] as const;
 type Layout = (typeof layouts)[number]["key"];
 type Picture = { phase: Phase; title: string; url: string };
+
+function fieldName(field: (typeof fields)[number]) {
+  return (
+    <span>
+      {field.name}
+      {field.key === "Extra" && <small className="rv-optional">选填</small>}
+    </span>
+  );
+}
 
 function PictureButton({
   picture,
@@ -303,7 +313,9 @@ export function ReviewProofs({ d, shop, locked }: Props) {
   const [positions, setPositions] = useState({ start: 0, end: 0 });
   const section = useRef<HTMLElement>(null);
   const draft = d.drafts[shop.shopId];
-  const { values, diff, invalid } = reviewAmounts(draft);
+  const { values, diff, invalid, itemError, extraTotals } = reviewAmounts(draft);
+  const startSize = fields.length + draft.startExtraItems.length * 2;
+  const totalSize = startSize + fields.length + draft.endExtraItems.length * 2;
   const readOnly = shop.status === "checked";
   const proofs = {
     start: shop.proofs.find((p) => p.phase === "start"),
@@ -330,11 +342,11 @@ export function ReviewProofs({ d, shop, locked }: Props) {
   function advance(e: KeyboardEvent<HTMLInputElement>, position: number) {
     if (e.key !== "Enter" || e.nativeEvent.isComposing || readOnly || locked) return;
     e.preventDefault();
-    if (position === 3) {
+    if (position === totalSize - 1) {
       section.current?.closest(".rv")?.querySelector<HTMLButtonElement>('[data-do="confirm"]')?.focus();
       return;
     }
-    if (view === "single" && position === 1) setPhase("end");
+    if (view === "single" && position === startSize - 1) setPhase("end");
     requestAnimationFrame(() => {
       const next = section.current?.querySelector<HTMLInputElement>('[data-k="' + (position + 1) + '"]');
       next?.focus();
@@ -344,25 +356,99 @@ export function ReviewProofs({ d, shop, locked }: Props) {
   function input(side: Phase, index: number) {
     const field = fields[index];
     const key = `${side}${field.key}` as const;
+    const extra = field.key === "Extra";
     const value = draft[key],
-      position = (side === "start" ? 0 : 2) + index;
+      position = (side === "start" ? 0 : startSize) + index;
     return (
       <span className="money">
         <span>¥</span>
         <input
           aria-label={names[side] + field.label}
-          inputMode="decimal"
+          inputMode={extra ? "text" : "decimal"}
           autoComplete="off"
-          placeholder="请输入"
+          placeholder={readOnly ? "—" : "请输入"}
+          aria-describedby={extra && !readOnly ? "rv-extra-hint" : undefined}
           value={value}
           readOnly={readOnly}
           disabled={locked}
           data-k={position}
-          aria-invalid={Boolean(value.trim()) && moneyInput(value) === null}
+          aria-invalid={Boolean(value.trim()) && reviewMoney(value, extra) === null}
           onChange={(e) => d.patch(shop.shopId, { [key]: e.currentTarget.value })}
           onKeyDown={(e) => advance(e, position)}
         />
       </span>
+    );
+  }
+  function extraFields(side: Phase) {
+    const key = `${side}ExtraItems` as const;
+    const rows = draft[key];
+    if (readOnly && !rows.length) return null;
+    const base = (side === "start" ? 0 : startSize) + fields.length;
+    function focusLine(index: number) {
+      const position = index < 0 ? base - 1 : base + index * 2;
+      requestAnimationFrame(() => {
+        section.current?.querySelector<HTMLInputElement>(`[data-k="${position}"]`)?.focus();
+      });
+    }
+    function add() {
+      const row = { id: crypto.randomUUID(), name: "", amount: "" };
+      d.patch(shop.shopId, { [key]: [...rows, row] });
+      focusLine(rows.length);
+    }
+    function update(id: string, field: "name" | "amount", value: string) {
+      d.patch(shop.shopId, {
+        [key]: rows.map(row => row.id === id ? { ...row, [field]: value } : row),
+      });
+    }
+    function remove(index: number) {
+      d.patch(shop.shopId, { [key]: rows.filter((_, i) => i !== index) });
+      focusLine(Math.min(index, rows.length - 2));
+    }
+    return (
+      <div className="rv-extras">
+        <div className="rv-extra-toolbar">
+          {rows.length > 0 && (
+            <span>额外小计 <b className="num">{money(extraTotals[side])}</b></span>
+          )}
+          {!readOnly && (
+            <button type="button" className="rv-add-extra" aria-label={`添加${names[side]}额外金额`}
+              disabled={locked} onClick={add}>
+              <Plus aria-hidden="true" />添加明细
+            </button>
+          )}
+        </div>
+        {rows.map((row, index) => {
+          const label = `${names[side]}额外金额第${index + 1}项`;
+          const pos = base + index * 2;
+          const cents = reviewMoney(row.amount, true);
+          return readOnly ? (
+            <div className="rv-extra-saved" key={row.id}>
+              <span>{row.name}</span><b className="num">{money(cents, true)}</b>
+            </div>
+          ) : (
+            <div className="rv-extra-row" key={row.id}>
+              <input className="rv-extra-name" type="text" aria-label={label + "类型"}
+                placeholder="输入类型" maxLength={50} autoComplete="off" disabled={locked}
+                value={row.name} data-k={pos}
+                aria-invalid={!!row.amount.trim() && !row.name.trim()}
+                onChange={e => update(row.id, "name", e.currentTarget.value)}
+                onKeyDown={e => advance(e, pos)} />
+              <span className="money">
+                <span>¥</span>
+                <input aria-label={label + "金额（元）"} placeholder="请输入" inputMode="text"
+                  autoComplete="off" disabled={locked} value={row.amount} data-k={pos + 1}
+                  aria-invalid={!!row.amount.trim() && cents === null}
+                  onChange={e => update(row.id, "amount", e.currentTarget.value)}
+                  onKeyDown={e => advance(e, pos + 1)} />
+              </span>
+              <button type="button" className="rv-remove-extra" aria-label={"删除" + label}
+                title="删除明细" disabled={locked} onClick={() => remove(index)}>
+                <X aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
     );
   }
   function currentPicture(side: Phase) {
@@ -444,12 +530,13 @@ export function ReviewProofs({ d, shop, locked }: Props) {
         <div className="fields">
           {fields.map((field, i) => (
             <label key={field.key}>
-              {field.name}
+              {fieldName(field)}
               {input(side, i)}
             </label>
           ))}
           {view === "single" && total}
         </div>
+        {extraFields(side)}
         {view === "pair" && total}
       </article>
     );
@@ -510,71 +597,87 @@ export function ReviewProofs({ d, shop, locked }: Props) {
                 <div key={side}>{photo(side)}</div>
               ))}
             </div>
-            <table className="sheet">
-              <thead>
-                <tr>
-                  <th>凭证</th>
-                  {fields.map((f) => (
-                    <th key={f.key}>{f.name}</th>
-                  ))}
-                  <th>合计</th>
-                </tr>
-              </thead>
-              <tbody>
-                {phases.map((side) => (
-                  <tr key={side}>
-                    <td>
-                      <button
-                        type="button"
-                        disabled={!proofs[side]}
-                        onClick={() => selectPicture(currentPicture(side).url)}
-                      >
-                        {names[side]}
-                        <ZoomIn />
-                      </button>
-                    </td>
-                    {fields.map((f, i) => (
-                      <td key={f.key}>{input(side, i)}</td>
+            <div className="rv-amount-sheet">
+              <table className="sheet" aria-label="上下班金额速核">
+                <thead>
+                  <tr>
+                    <th>凭证</th>
+                    {fields.map((f) => (
+                      <th key={f.key}>{fieldName(f)}</th>
                     ))}
-                    <td className="num">{money(values[`${side}Cents`])}</td>
+                    <th>合计</th>
                   </tr>
-                ))}
-                <tr>
-                  <td>变动</td>
-                  {fields.map((f) => {
-                    const a = values[`start${f.key}Cents`],
-                      b = values[`end${f.key}Cents`];
-                    return (
-                      <td className="num" key={f.key}>
-                        {money(a === null || b === null ? null : b - a)}
-                      </td>
-                    );
-                  })}
-                  <td className="num">{money(diff)}</td>
-                </tr>
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {phases.map((side) => (
+                    <Fragment key={side}>
+                      <tr>
+                        <td>
+                          <button
+                            type="button"
+                            disabled={!proofs[side]}
+                            onClick={() => selectPicture(currentPicture(side).url)}
+                          >
+                            {names[side]}
+                            <ZoomIn />
+                          </button>
+                        </td>
+                        {fields.map((f, i) => (
+                          <td key={f.key}>{input(side, i)}</td>
+                        ))}
+                        <td className="num">{money(values[`${side}Cents`])}</td>
+                      </tr>
+                      {(!readOnly || draft[`${side}ExtraItems`].length > 0) && (
+                        <tr className="rv-extra-table-row">
+                          <td colSpan={4}>{extraFields(side)}</td><td />
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                  <tr>
+                    <td>变动</td>
+                    {fields.map((f) => {
+                      const a = f.key === "Extra" ? extraTotals.start : values[`start${f.key}Cents`];
+                      const b = f.key === "Extra" ? extraTotals.end : values[`end${f.key}Cents`];
+                      return (
+                        <td className="num" key={f.key}>
+                          {money(a === null || b === null ? null : b - a)}
+                        </td>
+                      );
+                    })}
+                    <td className="num">{money(diff)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </>
         )}
         {view !== "single" && lens && !selected && proofs.start && proofs.end && <ProofLens />}
       </div>
-      {invalid && (
+      {(invalid || itemError) && (
         <div className="err" role="alert">
-          金额须为非负数，最多两位小数，合计不得超出安全范围。
+          {itemError || amountError}
         </div>
       )}
-      <div className="delta row">
+      <div className="delta row" aria-live="polite">
         <span>上下班差额</span>
         <span className="equation num">
           {values.startCents !== null &&
             values.endCents !== null &&
             formatCents(values.endCents, { showSymbol: false }) +
               " − " +
-              formatCents(values.startCents, { showSymbol: false }) +
+              (values.startCents < 0
+                ? "(" + formatCents(values.startCents, { showSymbol: false }) + ")"
+                : formatCents(values.startCents, { showSymbol: false })) +
               " ="}
         </span>
         <strong className="num">{money(diff)}</strong>
       </div>
+      {!readOnly && (
+        <p id="rv-extra-hint" className="rv-extra-hint">
+          额外金额可填正负数，留空按 0 元计算。
+        </p>
+      )}
       {selected && (
         <ProofGallery
           pictures={pictures}

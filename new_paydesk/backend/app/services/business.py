@@ -12,24 +12,41 @@ KINDS = {
     "refund": ("退款", "refund"), "transfer": ("转账", "transfer"),
     "usedDeposit": ("顾客用存款", "commission"), "deposit": ("顾客存款", "deposit"),
     "cost": ("成本", "cost"), "afterSales": ("售后", "afterSales"),
+    "salaryTransfer": ("换号调薪", "salaryTransfer"),
 }
 
 
-def _associated(conn, actor, row):
+def associated(conn, actor, row):
+    if row["type"] == "salaryTransfer" and actor["role"] == "employee":
+        return row["submitter_id"] == actor["id"] or conn.execute(
+            "SELECT 1 FROM business_entry_changes WHERE entry_id=? AND salary_peer_id=?",
+            (row["id"], actor["id"]),
+        ).fetchone() is not None
     target = m3_common.get_shift(conn, row["target_shift_id"])
     return can_access_own_artifact(actor, kind="business", row=row, target_shift=target)
 
 
 def can_read_entry(conn, actor, row):
-    return _associated(conn, actor, row) or can_access_shop_window(conn, actor, row["shop_id"])
+    return associated(conn, actor, row) or can_access_shop_window(conn, actor, row["shop_id"])
 
 
 def _base_item(conn, row):
     source = m3_common.get_shift(conn, row["source_shift_id"])
     target = m3_common.get_shift(conn, row["target_shift_id"])
-    attribution = conn.execute("SELECT mode FROM business_attribution WHERE entry_id=?", (row["id"],)).fetchone()
+    details = conn.execute(
+        """SELECT a.mode,c.salary_direction,c.withdrawn_at,c.withdrawal_reason,
+                  c.salary_peer_id,p.name AS peer_name
+           FROM business_entries b LEFT JOIN business_attribution a ON a.entry_id=b.id
+           LEFT JOIN business_entry_changes c ON c.entry_id=b.id
+           LEFT JOIN users p ON p.id=c.salary_peer_id WHERE b.id=?""", (row["id"],),
+    ).fetchone()
     return {
-        "id": row["id"], "attributionMode": attribution["mode"] if attribution else "manual",
+        "id": row["id"], "attributionMode": details["mode"] or "manual",
+        "salaryDirection": details["salary_direction"],
+        "salaryPeer": ({"employeeId": details["salary_peer_id"], "employeeName": details["peer_name"]}
+                       if details["salary_peer_id"] is not None else None),
+        "withdrawnAt": epoch_iso(details["withdrawn_at"]) if details["withdrawn_at"] is not None else None,
+        "withdrawalReason": details["withdrawal_reason"],
         "sourceShiftId": row["source_shift_id"], "targetShiftId": row["target_shift_id"],
         "sourceShift": m3_common.shift_brief(conn, source, {row["shop_id"]}),
         "targetShift": m3_common.shift_brief(conn, target, {row["shop_id"]}),
@@ -52,8 +69,11 @@ def _public_history(snapshot):
     result = {key: snapshot[key] for key in (
         "id", "attributionMode", "sourceShiftId", "targetShiftId", "shopId", "shopName",
         "submitterId", "submitterName", "type", "typeLabel", "formulaModule", "amountCents",
+        "salaryDirection", "withdrawnAt", "withdrawalReason",
         "occurredAt", "fileIds", "note", "firstSubmittedAt", "editExpiresAt", "updatedAt", "version", "checkedStatus",
     ) if key in snapshot}
+    if snapshot.get("salaryPeer"):
+        result["salaryPeer"] = {key: snapshot["salaryPeer"][key] for key in ("employeeId", "employeeName")}
     if "amountCents" not in result and "amount" in snapshot:
         result["amountCents"] = int(Decimal(str(snapshot["amount"])) * 100)
     if "typeLabel" not in result and "typeName" in snapshot:
@@ -85,11 +105,12 @@ def entry_item(conn, actor, row):
         result.update(rejection(conn, row["id"]))
     source = m3_common.get_shift(conn, row["source_shift_id"])
     target = m3_common.get_shift(conn, row["target_shift_id"])
-    result["canEdit"] = source["status"] == target["status"] == "active" and (
-        actor["role"] == "manager" or row["submitter_id"] == actor["id"] and m3_common.now_epoch() < row["first_submitted_at"] + 86400
-    )
+    active = source["status"] == target["status"] == "active" and result["withdrawnAt"] is None
+    own = row["submitter_id"] == actor["id"] and m3_common.now_epoch() < row["first_submitted_at"] + 86400
+    result["canEdit"] = active and (actor["role"] == "manager" or own) and not _locked_transfer(row)
+    result["canWithdraw"] = active and own and row["checked_status"] == "pending"
     result["history"] = []
-    if _associated(conn, actor, row):
+    if associated(conn, actor, row):
         for history in conn.execute(
             "SELECT v.*,u.name FROM business_versions v JOIN users u ON u.id=v.actor_id WHERE v.entry_id=? ORDER BY v.id DESC", (row["id"],),
         ):
@@ -175,6 +196,23 @@ def _recent_employee_targets(conn, actor, source, shop_id, entry):
              "targetShiftId": row["id"]} for row in targets]
 
 
+def _salary_employee_targets(conn, actor, source):
+    # Employees may prepare a draft before checking in. Saving still requires
+    # an open check-in at the selected shop. Never disclose colleagues' shifts.
+    if source["status"] != "active" or (actor["role"] != "manager" and actor["id"] != source["employee_id"]):
+        return []
+    return [{"employeeId": row["id"], "employeeName": row["name"]} for row in conn.execute(
+        """SELECT id,name FROM users WHERE role='employee' AND status='approved' AND id<>?
+           ORDER BY name COLLATE NOCASE,id""", (source["employee_id"],),
+    )]
+
+
+def eligible_salary_peer(conn, employee_id, sender_id):
+    return employee_id != sender_id and conn.execute(
+        "SELECT 1 FROM users WHERE id=? AND role='employee' AND status='approved'", (employee_id,),
+    ).fetchone() is not None
+
+
 def business_targets(conn, actor, shift_id, shop_id, date, entry_id=None):
     from app.services.public_weeks import can_select
     source = m3_common.get_shift(conn, shift_id)
@@ -186,7 +224,7 @@ def business_targets(conn, actor, shift_id, shop_id, date, entry_id=None):
     if entry and not can_read_entry(conn, actor, entry):
         raise AppError("SHOP_WINDOW_FORBIDDEN", 403, "无权查看该笔业务")
     if not (actor["role"] == "manager" or source["employee_id"] == actor["id"] or
-            can_access_shop_window(conn, actor, shop_id) or entry and _associated(conn, actor, entry)):
+            can_access_shop_window(conn, actor, shop_id) or entry and associated(conn, actor, entry)):
         raise AppError("SHOP_WINDOW_FORBIDDEN", 403, "无权访问该店的源班次")
     at = entry["first_submitted_at"] if entry else m3_common.now_epoch()
     maximum = conn.execute("SELECT COALESCE(MAX(id),0) FROM work_entries").fetchone()[0]
@@ -207,13 +245,30 @@ def business_targets(conn, actor, shift_id, shop_id, date, entry_id=None):
     return {"date": date, "attributionAt": epoch_iso(at),
             "windowShifts": [m3_common.shift_brief(conn, row, {shop_id}) for row in window],
             "dateShifts": [m3_common.shift_brief(conn, row, {shop_id}) for row in by_date],
+            "salaryEmployeeTargets": _salary_employee_targets(conn, actor, source),
             "recentEmployeeTargets": _recent_employee_targets(conn, actor, source, shop_id, entry)}
+
+
+def _locked_transfer(row):
+    return row["type"] == "salaryTransfer" and row["checked_status"] == "confirmed"
+
+
+def _require_mutable(conn, row):
+    if _locked_transfer(row):
+        raise AppError("BUSINESS_CONFLICT", 409, "调薪已生效，请先由店长撤销核对")
+    if conn.execute("SELECT 1 FROM business_entry_changes WHERE entry_id=? AND withdrawn_at IS NOT NULL",
+                    (row["id"],)).fetchone():
+        raise AppError("BUSINESS_CONFLICT", 409, "该笔业务已撤回，仅可查看历史")
 
 
 def authorize_upload(conn, actor, entry_id, source_shift_id, shop_id):
     old = conn.execute("SELECT * FROM business_entries WHERE id=?", (entry_id,)).fetchone()
     source = m3_common.get_shift(conn, source_shift_id)
     can_access_own_artifact(actor, kind="business", row=old, shift=source, write=True, now_epoch=m3_common.now_epoch())
+    if old:
+        _require_mutable(conn, old)
+        if old["type"] == "salaryTransfer" and old["shop_id"] != shop_id:
+            raise AppError("VALIDATION_ERROR", 422, "换号调薪不能更换门店")
     if old and old["source_shift_id"] != source_shift_id:
         raise AppError("VALIDATION_ERROR", 422, "原提交班次不能更换")
     if source["status"] != "active":
@@ -241,13 +296,29 @@ def check_write_access(conn, actor, entry_id, source_shift_id):
 
 def authorize_save(conn, actor, entry_id, body):
     old, source = authorize_upload(conn, actor, entry_id, body.source_shift_id, body.shop_id)
+    transfer = body.type == "salaryTransfer"
+    if old and (old["type"] == "salaryTransfer") != transfer:
+        raise AppError("VALIDATION_ERROR", 422, "换号调薪与普通业务不能互相更改")
+    if transfer and not old and (actor["role"] != "employee" or source["employee_id"] != actor["id"]):
+        raise AppError("FORBIDDEN", 403, "仅当班员工本人可发起换号调薪")
     maximum = conn.execute("SELECT COALESCE(MAX(id),0) FROM work_entries").fetchone()[0]
     stored = conn.execute("SELECT max_work_id FROM business_attribution WHERE entry_id=?", (entry_id,)).fetchone()
     if stored:
         maximum = stored["max_work_id"]
+    if transfer:
+        if not eligible_salary_peer(conn, body.target_employee_id, source["employee_id"]):
+            raise AppError("VALIDATION_ERROR", 422, "请重新选择本人以外的在职员工")
+        if body.attribution_mode == "employee":
+            if not _has_source_checkin(conn, source, body.shop_id):
+                raise AppError("BUSINESS_CONFLICT", 409, "请先在本班该门店打卡，再提交换号调薪")
+            # Both legs belong to the source business day. Never assign a
+            # colleague a fictitious shift, or lock one of their schedules.
+            return old, source, source, maximum
     target = conn.execute("SELECT * FROM schedules WHERE id=?", (body.target_shift_id,)).fetchone()
     if target is None or target["status"] != "active" or body.shop_id not in json.loads(target["shop_ids_json"]):
         raise AppError("BUSINESS_CONFLICT", 409, "归属班次不可用")
+    if transfer and target["employee_id"] == source["employee_id"]:
+        raise AppError("VALIDATION_ERROR", 422, "换号调薪需选择本人以外的同事")
     if body.attribution_mode == "recent":
         if not _has_source_checkin(conn, source, body.shop_id):
             raise AppError("BUSINESS_CONFLICT", 409, "请先在本班该门店打卡，再选择计薪员工")
@@ -326,6 +397,13 @@ def save_entry(conn, actor, entry_id, body, context):
         """INSERT INTO business_attribution(entry_id,mode,max_work_id) VALUES (?,?,?)
            ON CONFLICT(entry_id) DO UPDATE SET mode=excluded.mode""", (entry_id, body.attribution_mode, maximum),
     )
+    if body.type == "salaryTransfer":
+        conn.execute(
+            """INSERT INTO business_entry_changes(entry_id,salary_direction,salary_peer_id) VALUES (?,?,?)
+               ON CONFLICT(entry_id) DO UPDATE SET salary_direction=excluded.salary_direction,
+                                                   salary_peer_id=excluded.salary_peer_id""",
+            (entry_id, body.salary_direction, body.target_employee_id),
+        )
     for shift_id in {source["id"], target["id"]}:
         conn.execute("UPDATE schedules SET work_started=1,version=version+1 WHERE id=? AND work_started=0", (shift_id,))
     row = conn.execute("SELECT * FROM business_entries WHERE id=?", (entry_id,)).fetchone()
@@ -339,6 +417,48 @@ def save_entry(conn, actor, entry_id, body, context):
     conn.execute(
         "INSERT INTO business_versions(entry_id,actor_id,reason,before_json,after_json,created_at) VALUES (?,?,?,?,?,?)",
         (entry_id, actor["id"], body.reason.strip() or "首次录入业务", json.dumps(before, ensure_ascii=False),
+         json.dumps(after, ensure_ascii=False), now),
+    )
+    return before, after, row
+
+
+def authorize_withdraw(conn, actor, entry_id):
+    row = conn.execute("SELECT * FROM business_entries WHERE id=?", (entry_id,)).fetchone()
+    if row is None:
+        raise AppError("NOT_FOUND", 404, "分类业务不存在")
+    if row["submitter_id"] != actor["id"]:
+        raise AppError("FORBIDDEN", 403, "仅原提交人可撤回业务")
+    return row
+
+
+def withdraw_entry(conn, actor, row, body):
+    """Void the current revision in the same transaction as its history and audit."""
+    now = m3_common.now_epoch()
+    if now >= row["first_submitted_at"] + 86400:
+        raise AppError("ARTIFACT_EDIT_EXPIRED", 403, "首次提交已满24小时，请联系店长处理")
+    if body.version != row["version"]:
+        raise AppError("VERSION_CONFLICT", 409, "业务已更新，请刷新后重试")
+    _require_mutable(conn, row)
+    if row["checked_status"] != "pending":
+        raise AppError("BUSINESS_CONFLICT", 409, "业务已核对，请先由店长撤销核对")
+    if any(m3_common.get_shift(conn, row[key])["status"] != "active" for key in ("source_shift_id", "target_shift_id")):
+        raise AppError("BUSINESS_CONFLICT", 409, "业务关联班次已取消")
+    entry_id, reason = row["id"], body.reason.strip()
+    before = {**_base_item(conn, row), **rejection(conn, entry_id)}
+    # Only confirmed entries ever feed the linked daily ledger, so no manual
+    # ledger override or compensating debit is appropriate for this transition.
+    conn.execute(
+        """INSERT INTO business_entry_changes(entry_id,withdrawn_at,withdrawal_reason) VALUES (?,?,?)
+           ON CONFLICT(entry_id) DO UPDATE SET withdrawn_at=excluded.withdrawn_at,
+           withdrawal_reason=excluded.withdrawal_reason""", (entry_id, now, reason),
+    )
+    conn.execute("DELETE FROM business_rejections WHERE entry_id=?", (entry_id,))
+    conn.execute("UPDATE business_entries SET version=version+1,updated_at=? WHERE id=?", (now, entry_id))
+    row = conn.execute("SELECT * FROM business_entries WHERE id=?", (entry_id,)).fetchone()
+    after = _base_item(conn, row)
+    conn.execute(
+        "INSERT INTO business_versions(entry_id,actor_id,reason,before_json,after_json,created_at) VALUES (?,?,?,?,?,?)",
+        (entry_id, actor["id"], "撤回业务：" + reason, json.dumps(before, ensure_ascii=False),
          json.dumps(after, ensure_ascii=False), now),
     )
     return before, after, row

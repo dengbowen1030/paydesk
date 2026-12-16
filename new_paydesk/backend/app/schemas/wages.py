@@ -4,11 +4,16 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, model_validator
 
-from .adjustments import AdjustmentItem
+from .adjustments import AdjustmentItem, AdjustmentType
 from .business import PositiveCents
 from .common import Cents, ContractModel, Identifier, ShiftKey, UserStatus, Version
 from .m4_common import YearMonth
 from .schedules import IsoDate, IsoTimestamp, M2Reason, SignedCents
+
+
+class WageAdjustmentItem(AdjustmentItem):
+    """Only wage detail can contain a transfer. Manual adjustment input stays restricted."""
+    type: AdjustmentType | Literal["换号调薪"]
 
 
 class StatementKind(StrEnum):
@@ -205,7 +210,7 @@ class ManagerEmployeeWageDetailResponse(HistoricalWageSummary):
     employee_status: UserStatus
     month: YearMonth
     shifts: list[WageShiftUnitItem]
-    adjustments: list[AdjustmentItem]
+    adjustments: list[WageAdjustmentItem]
     shift_commission_cents: SignedCents
     bonus_cents: Cents
     deduction_cents: Cents

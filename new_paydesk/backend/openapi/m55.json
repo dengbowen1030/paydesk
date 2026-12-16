@@ -39130,7 +39130,7 @@
           "分类业务"
         ],
         "summary": "业务归属候选",
-        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。",
+        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。换号调薪使用 salaryEmployeeTargets，向源班员工及店长提供其他已启用员工的编号和姓名。普通班次仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。",
         "operationId": "business_targets_api_v1_shifts__shiftId__business_targets_get",
         "security": [
           {
@@ -40472,7 +40472,7 @@
           "分类业务"
         ],
         "summary": "保存分类业务",
-        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。6 类业务支持 window/manual/recent 归属。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留。源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。",
+        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。普通业务支持 window/manual/recent 归属。换号调薪由当班员工通过 employee 直接选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。",
         "operationId": "save_business_entry_api_v1_business_entries__entryId__put",
         "security": [
           {
@@ -40531,6 +40531,685 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SaveBusinessEntryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveBusinessEntryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-entries/{entryId}/withdraw": {
+      "post": {
+        "tags": [
+          "分类业务"
+        ],
+        "summary": "撤回本人业务",
+        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。首次提交未满24小时的待核对或已退回业务可由提交人撤回。已撤回业务保留历史并退出核对和计薪。",
+        "operationId": "withdraw_business_entry_api_v1_business_entries__entryId__withdraw_post",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9_-]{16,80}$",
+              "title": "Entryid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。",
+              "examples": [
+                "example-csrf-token"
+              ],
+              "title": "X-Csrf-Token"
+            },
+            "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。",
+              "examples": [
+                "req-20261130-0001"
+              ],
+              "title": "X-Request-Id"
+            },
+            "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawBusinessEntryRequest"
               }
             }
           }
@@ -49131,7 +49810,7 @@
           "店长核对"
         ],
         "summary": "保存草稿或确认门店核对",
-        "description": "仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。",
+        "description": "仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。上下班分开合计发货金额、交易金额、单笔额外金额及各额外项目。额外项目按数组顺序保存，金额可正可负或为零，传空数组清除。",
         "operationId": "save_shop_review_api_v1_shifts__shiftId__reviews_shops__shopId__put",
         "security": [
           {
@@ -49830,7 +50509,7 @@
           "店长核对"
         ],
         "summary": "确认、退回待核或驳回分类业务",
-        "description": "仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。",
+        "description": "仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。换号调薪确认与撤销整笔生效，双方工资归入原提交班次的业务日。已撤回业务不能核对。",
         "operationId": "review_business_entry_api_v1_business_entries__entryId__review_post",
         "security": [
           {
@@ -86374,7 +87053,8 @@
         "enum": [
           "window",
           "manual",
-          "recent"
+          "recent",
+          "employee"
         ],
         "title": "AttributionMode"
       },
@@ -86994,6 +87674,61 @@
       },
       "BusinessEntryItem": {
         "properties": {
+          "salaryPeer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryPeer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。"
+          },
+          "salaryDirection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryDirection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。"
+          },
+          "withdrawnAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+                "format": "date-time",
+                "description": "包含时区的 ISO8601 时间戳。",
+                "examples": [
+                  "2026-12-01T06:00:00+08:00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawnat"
+          },
+          "withdrawalReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawalreason"
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "title": "Canwithdraw",
+            "default": false
+          },
           "rejectionReason": {
             "anyOf": [
               {
@@ -87228,6 +87963,14 @@
       },
       "BusinessTargetsResponse": {
         "properties": {
+          "salaryEmployeeTargets": {
+            "items": {
+              "$ref": "#/components/schemas/SalaryPeer"
+            },
+            "type": "array",
+            "title": "Salaryemployeetargets",
+            "description": "换号调薪可选的其他已启用员工，仅含编号和姓名，与排班无关。"
+          },
           "date": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -87289,7 +88032,8 @@
           "usedDeposit",
           "deposit",
           "cost",
-          "afterSales"
+          "afterSales",
+          "salaryTransfer"
         ],
         "title": "BusinessType"
       },
@@ -93490,7 +94234,7 @@
           },
           "adjustments": {
             "items": {
-              "$ref": "#/components/schemas/AdjustmentItem"
+              "$ref": "#/components/schemas/WageAdjustmentItem"
             },
             "type": "array",
             "title": "Adjustments"
@@ -96915,10 +97659,10 @@
               {
                 "type": "integer",
                 "maximum": 9.223372036854776e+18,
-                "minimum": 0.0,
-                "description": "非负整数分，禁止小数与字符串金额。",
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
                 "examples": [
-                  2000
+                  12500
                 ]
               },
               {
@@ -96932,10 +97676,10 @@
               {
                 "type": "integer",
                 "maximum": 9.223372036854776e+18,
-                "minimum": 0.0,
-                "description": "非负整数分，禁止小数与字符串金额。",
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
                 "examples": [
-                  2000
+                  12500
                 ]
               },
               {
@@ -98805,6 +99549,61 @@
       },
       "ReviewBusinessItem": {
         "properties": {
+          "salaryPeer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryPeer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。"
+          },
+          "salaryDirection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryDirection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。"
+          },
+          "withdrawnAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+                "format": "date-time",
+                "description": "包含时区的 ISO8601 时间戳。",
+                "examples": [
+                  "2026-12-01T06:00:00+08:00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawnat"
+          },
+          "withdrawalReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawalreason"
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "title": "Canwithdraw",
+            "default": false
+          },
           "rejectionReason": {
             "anyOf": [
               {
@@ -98999,7 +99798,8 @@
           },
           "isAttributedToShift": {
             "type": "boolean",
-            "title": "Isattributedtoshift"
+            "title": "Isattributedtoshift",
+            "description": "本班是否负责核对。普通业务按计薪目标班次，换号调薪按提交班次。"
           },
           "reviewHistory": {
             "items": {
@@ -99104,6 +99904,31 @@
           "after"
         ],
         "title": "ReviewEventItem"
+      },
+      "ReviewExtraItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name",
+            "description": "额外项目类型名，去除首尾空白后须为 1 到 50 个字符。"
+          },
+          "amountCents": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Amountcents",
+            "description": "精确有符号整数分，JavaScript安全整数范围。"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "amountCents"
+        ],
+        "title": "ReviewExtraItem"
       },
       "ReviewOverviewResponse": {
         "properties": {
@@ -99229,6 +100054,32 @@
             ],
             "title": "Starttradedcents"
           },
+          "startExtraCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
+                "examples": [
+                  12500
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startextracents",
+            "description": "上班额外金额，整数分，可正可负，留空按零参与合计。"
+          },
+          "startExtraItems": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewExtraItem"
+            },
+            "type": "array",
+            "title": "Startextraitems",
+            "description": "上班新增额外项目，按录入顺序保存。显式传空数组清除。"
+          },
           "endShippedCents": {
             "anyOf": [
               {
@@ -99262,6 +100113,32 @@
               }
             ],
             "title": "Endtradedcents"
+          },
+          "endExtraCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
+                "examples": [
+                  12500
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endextracents",
+            "description": "下班额外金额，整数分，可正可负，留空按零参与合计。"
+          },
+          "endExtraItems": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewExtraItem"
+            },
+            "type": "array",
+            "title": "Endextraitems",
+            "description": "下班新增额外项目，按录入顺序保存。显式传空数组清除。"
           },
           "shopId": {
             "type": "string",
@@ -99313,10 +100190,10 @@
               {
                 "type": "integer",
                 "maximum": 9.223372036854776e+18,
-                "minimum": 0.0,
-                "description": "非负整数分，禁止小数与字符串金额。",
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
                 "examples": [
-                  2000
+                  12500
                 ]
               },
               {
@@ -99330,10 +100207,10 @@
               {
                 "type": "integer",
                 "maximum": 9.223372036854776e+18,
-                "minimum": 0.0,
-                "description": "非负整数分，禁止小数与字符串金额。",
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
                 "examples": [
-                  2000
+                  12500
                 ]
               },
               {
@@ -99451,6 +100328,39 @@
         ],
         "title": "Role"
       },
+      "SalaryDirection": {
+        "type": "string",
+        "enum": [
+          "senderPlus",
+          "senderMinus"
+        ],
+        "title": "SalaryDirection"
+      },
+      "SalaryPeer": {
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Employeeid",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "employeeName": {
+            "type": "string",
+            "title": "Employeename"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "employeeId",
+          "employeeName"
+        ],
+        "title": "SalaryPeer"
+      },
       "SaveBusinessEntryRequest": {
         "properties": {
           "version": {
@@ -99484,6 +100394,17 @@
           },
           "type": {
             "$ref": "#/components/schemas/BusinessType"
+          },
+          "salaryDirection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryDirection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "换号调薪必填，金额仅填一次正整数分。"
           },
           "amountCents": {
             "type": "integer",
@@ -99528,17 +100449,25 @@
               }
             ],
             "title": "Targetemployeeid",
-            "description": "window/recent 模式必填，必须与计薪目标班次的员工一致。"
+            "description": "employee 模式直接选择换号调薪对方，window/recent 模式必须与计薪目标班次的员工一致。"
           },
           "targetShiftId": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Targetshiftid",
-            "description": "稳定不透明标识，不随姓名变更。",
-            "examples": [
-              "user-1"
-            ]
+            "description": "普通业务和旧版按班次调薪必填，直接选人调薪请省略。"
           },
           "fileIds": {
             "items": {
@@ -99579,7 +100508,6 @@
           "type",
           "amountCents",
           "attributionMode",
-          "targetShiftId",
           "fileIds"
         ],
         "title": "SaveBusinessEntryRequest"
@@ -99899,6 +100827,32 @@
             ],
             "title": "Starttradedcents"
           },
+          "startExtraCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
+                "examples": [
+                  12500
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startextracents",
+            "description": "上班额外金额，整数分，可正可负，留空按零参与合计。"
+          },
+          "startExtraItems": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewExtraItem"
+            },
+            "type": "array",
+            "title": "Startextraitems",
+            "description": "上班新增额外项目，按录入顺序保存。显式传空数组清除。"
+          },
           "endShippedCents": {
             "anyOf": [
               {
@@ -99933,6 +100887,32 @@
             ],
             "title": "Endtradedcents"
           },
+          "endExtraCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
+                "examples": [
+                  12500
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endextracents",
+            "description": "下班额外金额，整数分，可正可负，留空按零参与合计。"
+          },
+          "endExtraItems": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewExtraItem"
+            },
+            "type": "array",
+            "title": "Endextraitems",
+            "description": "下班新增额外项目，按录入顺序保存。显式传空数组清除。"
+          },
           "action": {
             "$ref": "#/components/schemas/ShopReviewAction"
           },
@@ -99946,10 +100926,10 @@
               {
                 "type": "integer",
                 "maximum": 9.223372036854776e+18,
-                "minimum": 0.0,
-                "description": "非负整数分，禁止小数与字符串金额。",
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
                 "examples": [
-                  2000
+                  12500
                 ]
               },
               {
@@ -99963,10 +100943,10 @@
               {
                 "type": "integer",
                 "maximum": 9.223372036854776e+18,
-                "minimum": 0.0,
-                "description": "非负整数分，禁止小数与字符串金额。",
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
                 "examples": [
-                  2000
+                  12500
                 ]
               },
               {
@@ -102869,6 +103849,211 @@
         ],
         "title": "VoidWagePaymentRequest"
       },
+      "WageAdjustmentItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Id",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "shopId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Shopid",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "shopName": {
+            "type": "string",
+            "title": "Shopname"
+          },
+          "employeeId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Employeeid",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "employeeName": {
+            "type": "string",
+            "title": "Employeename"
+          },
+          "empNameSnapshot": {
+            "type": "string",
+            "title": "Empnamesnapshot"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date",
+            "title": "Date",
+            "description": "有效公历日期 YYYY-MM-DD，按北京时间解释。",
+            "examples": [
+              "2026-12-01"
+            ]
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "description": "归属月份 YYYY-MM。",
+            "examples": [
+              "2026-12"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdjustmentType"
+              },
+              {
+                "type": "string",
+                "const": "换号调薪"
+              }
+            ],
+            "title": "Type"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/AdjustmentNature"
+          },
+          "amountCents": {
+            "type": "integer",
+            "maximum": 99999999999.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amountcents",
+            "description": "正整数分，严禁 0、负数或小数"
+          },
+          "signedAmountCents": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "minimum": -9.223372036854776e+18,
+            "title": "Signedamountcents",
+            "description": "bonus 为正 amountCents，deduction 为负 amountCents。",
+            "examples": [
+              12500
+            ]
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "isHistorical": {
+            "type": "boolean",
+            "title": "Ishistorical"
+          },
+          "legacyLocked": {
+            "type": "boolean",
+            "title": "Legacylocked"
+          },
+          "canModify": {
+            "type": "boolean",
+            "title": "Canmodify",
+            "description": "当前记录是否允许修订或作废。已作废、无关联来源的历史锁定记录均不可修改。",
+            "readOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "description": "客户端最后读取的版本；写事务内比较，过期返回 VERSION_CONFLICT。",
+            "examples": [
+              1
+            ]
+          },
+          "voided": {
+            "type": "boolean",
+            "title": "Voided"
+          },
+          "voidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+                "format": "date-time",
+                "description": "包含时区的 ISO8601 时间戳。",
+                "examples": [
+                  "2026-12-01T06:00:00+08:00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidedat"
+          },
+          "actorName": {
+            "type": "string",
+            "title": "Actorname"
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+            "format": "date-time",
+            "title": "Createdat",
+            "description": "包含时区的 ISO8601 时间戳。",
+            "examples": [
+              "2026-12-01T06:00:00+08:00"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+            "format": "date-time",
+            "title": "Updatedat",
+            "description": "包含时区的 ISO8601 时间戳。",
+            "examples": [
+              "2026-12-01T06:00:00+08:00"
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentEventItem"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "shopId",
+          "shopName",
+          "employeeId",
+          "employeeName",
+          "empNameSnapshot",
+          "date",
+          "month",
+          "type",
+          "nature",
+          "amountCents",
+          "signedAmountCents",
+          "note",
+          "isHistorical",
+          "legacyLocked",
+          "canModify",
+          "version",
+          "voided",
+          "voidedAt",
+          "actorName",
+          "createdAt",
+          "updatedAt",
+          "history"
+        ],
+        "title": "WageAdjustmentItem",
+        "description": "Only wage detail can contain a transfer. Manual adjustment input stays restricted."
+      },
       "WageBreakdown": {
         "properties": {
           "shopNames": {
@@ -103504,6 +104689,34 @@
           "detail"
         ],
         "title": "WageStatementMutationResponse"
+      },
+      "WithdrawBusinessEntryRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "description": "客户端最后读取的版本；写事务内比较，过期返回 VERSION_CONFLICT。",
+            "examples": [
+              1
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Reason",
+            "description": "撤回原因，保留在操作记录中。"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "reason"
+        ],
+        "title": "WithdrawBusinessEntryRequest"
       },
       "WorkCheckInRequest": {
         "properties": {

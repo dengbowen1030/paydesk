@@ -165,7 +165,8 @@ function Earnings({ detail }: { detail: WageDetail }) {
       </section>
       <section>
         <h3 className="wd-between">
-          奖惩净额 <Amount value={detail.netAdjustmentCents} signed />
+          {detail.adjustments.some((item) => item.type === "换号调薪") ? "奖惩及调薪净额" : "奖惩净额"}
+          <Amount value={detail.netAdjustmentCents} signed />
         </h3>
         {detail.adjustments.length === 0 && <small>本月无有效奖惩记录</small>}
         {detail.adjustments.map((item) => (

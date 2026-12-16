@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import type { BusinessType } from "@/api/types";
+import { ConfirmActionDialog } from "@/components/shared/ConfirmActionDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,14 +25,16 @@ import {
   BUSINESS_TYPE_ORDER,
 } from "@/features/handoff/handoffMeta";
 import type { useBusinessEntryEditor } from "@/features/handoff/useBusinessEntryEditor";
-import { SHIFT_META } from "@/lib/format";
+import { formatBeijingDateTime, formatCents, SHIFT_META } from "@/lib/format";
 import {
   ErrorNotice,
+  BusinessRelationBadge,
   ImageThumbnail,
   ImageUpload,
   type PreviewHandler,
 } from "./HandoffDetails";
 import { EmployeeBusinessForm } from "./EmployeeBusinessComposer";
+import { SalaryImpact } from "./SalaryTransfer";
 
 export function BusinessEntryEditor({
   editor,
@@ -40,25 +44,88 @@ export function BusinessEntryEditor({
   onPreview: PreviewHandler;
 }) {
   const draft = editor.draft;
+  const entry = editor.editingEntry;
+  const [confirm, setConfirm] = useState<"discard" | "withdraw" | null>(null);
+  useEffect(() => {
+    if (!editor.open || (confirm === "withdraw" && !editor.canWithdraw)) setConfirm(null);
+  }, [editor.open, editor.canWithdraw, confirm]);
+  const dirty = editor.changed || !!draft?.reason.trim();
+  const useWorkForm = editor.employeeFlow || entry?.type === "salaryTransfer";
+  const cancel = () => {
+    if (editor.isSaving || editor.isUploadingImage || editor.retryableError) return;
+    if (useWorkForm && dirty) setConfirm("discard");
+    else editor.closeEditor();
+  };
   const candidates =
     draft?.attributionMode === "manual"
       ? editor.dateShifts
       : editor.windowShifts;
   return (
-    <Sheet open={editor.open} onOpenChange={editor.setOpen}>
-      <SheetContent side="right" className={`w-full sm:max-w-2xl ${editor.employeeFlow ? "pd-work-dialog" : ""}`}>
+    <Sheet open={editor.open} onOpenChange={(next) => next ? editor.setOpen(true) : cancel()}>
+      <SheetContent side="right" className={`w-full sm:max-w-2xl ${useWorkForm ? "pd-work-dialog" : ""}`}>
         <SheetHeader>
           <SheetTitle>
             {draft?.mode === "edit" ? "编辑分类业务" : "新增分类业务"}
           </SheetTitle>
           <SheetDescription>
-            填写业务与计薪归属；保存后保留完整修订历史。
+            {useWorkForm && entry
+              ? `${entry.shopName} · ${entry.submitterName} · ${formatBeijingDateTime(entry.firstSubmittedAt)} 提交 · v${entry.version}`
+              : "填写业务与计薪归属，保存后保留完整修订历史。"}
           </SheetDescription>
         </SheetHeader>
-        {draft && editor.employeeFlow && (
-          <EmployeeBusinessForm editor={editor} onPreview={onPreview} />
+        {draft && useWorkForm && entry && (
+          <article aria-label={`${entry.typeLabel} ${entry.shopName} ${entry.id}`} className="space-y-4">
+            <div className="space-y-2 text-sm text-[#493953]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>原提交班次　{entry.sourceShift.employeeName} · {entry.sourceShift.date} · {SHIFT_META[entry.sourceShift.slot].label}</span>
+                <BusinessRelationBadge entry={entry} contextShiftId={entry.sourceShiftId} />
+              </div>
+              <p>发生于 {formatBeijingDateTime(entry.occurredAt)}
+                {editor.employeeFlow && !editor.isReadOnly && (
+                  <span className="ml-4 tabular-nums">还可编辑 {editor.editWindow.countdownText}</span>
+                )}
+              </p>
+              {entry.rejectionReason && <p className="break-words text-rose-700">未通过原因　{entry.rejectionReason}</p>}
+              {entry.checkedStatus === "confirmed" && (
+                <p className="text-amber-800">已核对，修改后须重新核对。如需撤回，请先联系店长。</p>
+              )}
+            </div>
+            <EmployeeBusinessForm editor={editor} onPreview={onPreview} onCancel={cancel}
+              onWithdraw={() => setConfirm("withdraw")} />
+            <ConfirmActionDialog
+              open={confirm === "discard"}
+              title="放弃本次修改？"
+              description="未保存的内容将丢失，原业务仍会保留。"
+              cancelLabel="返回填写"
+              confirmLabel="放弃修改"
+              destructive
+              onOpenChange={(open) => { if (!open) setConfirm(null); }}
+              onConfirm={() => { setConfirm(null); editor.closeEditor(); }}
+            />
+            <ConfirmActionDialog
+              open={confirm === "withdraw" && editor.canWithdraw}
+              title="撤回这笔业务？"
+              description={
+                <>
+                  <p>{entry.shopName} · {entry.typeLabel} · {formatCents(entry.amountCents)}</p>
+                  <SalaryImpact entry={entry} />
+                  <p>{dirty && "未保存的修改将丢弃。"}撤回后保留记录，不再参与核对和计薪。</p>
+                </>
+              }
+              withReason reasonRequired maxReasonLength={500}
+              reasonLabel="撤回原因" reasonPlaceholder="请填写撤回原因，最多 500 字"
+              confirmLabel="确认撤回"
+              destructive
+              onOpenChange={(open) => { if (!open) setConfirm(null); }}
+              onConfirm={async reason => {
+                if (!reason) return;
+                setConfirm(null);
+                await editor.withdrawBusinessEntry(reason);
+              }}
+            />
+          </article>
         )}
-        {draft && !editor.employeeFlow && (
+        {draft && !useWorkForm && (
           <form
             className="flex min-w-0 flex-1 flex-col gap-4"
             onSubmit={(event) => {

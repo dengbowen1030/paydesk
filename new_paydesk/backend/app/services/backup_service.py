@@ -29,6 +29,15 @@ from app.core.security import revalidate_session
 
 LOG = logging.getLogger(__name__)
 FORMAT_VERSION = 2
+# Only these historical versions have a reviewed, data-preserving upgrade
+# into the current schema. Do not implicitly accept new migration chains.
+RESTORE_UPGRADES = {
+    10: [11, 12, 13, 14, 15],
+    11: [12, 13, 14, 15],
+    12: [13, 14, 15],
+    13: [14, 15],
+    14: [15],
+}
 MAX_UPLOAD_BYTES = 8 * 1024 ** 3
 MAX_EXPANDED_BYTES = 16 * 1024 ** 3
 MAX_MEMBERS = 100_000
@@ -157,19 +166,31 @@ def table_counts(connection):
     return {name: connection.execute('SELECT COUNT(*) FROM "' + name.replace('"', '""') + '"').fetchone()[0] for name in names}
 
 
-def verify_pre_checkout_schema(conn):
+def verify_archive_schema(conn, version):
     # Migration checksums are metadata supplied by the archive. Verify that
     # the tables, indexes, constraints and triggers match the original schema
     # before allowing the service to run a migration against the staged copy.
     query = """SELECT type,name,tbl_name,sql FROM sqlite_master
                WHERE name NOT GLOB 'sqlite_*' ORDER BY type,name"""
     with closing(sqlite3.connect(":memory:", isolation_level=None)) as reference:
-        migrate(reference, target_version=10)
-        if [tuple(row) for row in conn.execute(query)] != reference.execute(query).fetchall():
-            raise invalid("旧版备份表结构与原始版本不一致")
+        migrate(reference, target_version=version)
+        expected = reference.execute(query).fetchall()
+    actual = [tuple(row) for row in conn.execute(query)]
+    if actual == expected:
+        return
+    # scripts/migrate_portal_db.py adopts the original indented portal DDL
+    # and creates schema_migrations on a single line. Match only that variant.
+    portal_table = ("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, "
+                    "name TEXT NOT NULL, checksum TEXT NOT NULL, applied_at INTEGER NOT NULL)")
+    if len(actual) != len(expected) or ("table", "schema_migrations", "schema_migrations", portal_table) not in actual:
+        raise invalid("备份表结构与原始版本不一致")
+    for saved, trusted in zip(actual, expected):
+        ddl = portal_table if trusted[1] == "schema_migrations" else trusted[3]
+        if saved[:3] != trusted[:3] or re.sub(r"(?m)^[ \t]+", "", saved[3] or "") != re.sub(r"(?m)^[ \t]+", "", ddl or ""):
+            raise invalid("备份表结构与原始版本不一致")
 
 
-def check_database(path, *, allow_pre_checkout=False):
+def check_database(path, *, restore=False):
     with closing(readonly_db(path)) as conn:
         if [tuple(row) for row in conn.execute("PRAGMA integrity_check")] != [("ok",)]:
             raise invalid("数据库完整性检查失败")
@@ -181,19 +202,36 @@ def check_database(path, *, allow_pre_checkout=False):
         actual = {row["version"]: (row["name"], row["checksum"]) for row in conn.execute("SELECT version,name,checksum FROM schema_migrations")}
         expected = {int(path.name[:4]): (path.name, hashlib.sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest())
                     for path in MIGRATIONS_DIR.glob("*.sql")}
-        # Only the immediately preceding, exact v10 schema is compatible.
-        # Older, incomplete, modified and future migration sets still fail.
-        pre_checkout = (allow_pre_checkout and set(expected) == set(range(1, 12)) and
-                        actual == {version: expected[version] for version in range(1, 11)})
-        if len(actual) != counts["schema_migrations"] or (actual != expected and not pre_checkout):
+        version = len(actual)
+        upgrade = RESTORE_UPGRADES.get(version)
+        compatible = (restore and upgrade is not None and sorted(expected) == [*range(1, version + 1), *upgrade]
+                      and actual == {v: expected[v] for v in range(1, version + 1)})
+        if version != counts["schema_migrations"] or (actual != expected and not compatible):
             raise invalid("数据库迁移版本与当前服务不一致")
-        if pre_checkout:
-            verify_pre_checkout_schema(conn)
+        if restore:
+            verify_archive_schema(conn, version)
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(work_entries)")}
         required = {"id", "shift_id", "shop_id", "employee_id", "entered_at"}
-        if columns != (required if pre_checkout else required | {"exited_at"}):
+        if columns != (required if version == 10 else required | {"exited_at"}):
             raise invalid("打卡记录表与迁移版本不一致")
         return counts
+
+
+def upgrade_staged_copy(path, counts):
+    version = counts["schema_migrations"]
+    upgrade = RESTORE_UPGRADES.get(version)
+    if not upgrade:
+        return
+    with closing(connect_db(path)) as restored:
+        if migrate(restored) != upgrade:
+            raise invalid("备份升级版本与预期不一致")
+    expected = {**counts, "schema_migrations": upgrade[-1]}
+    if version < 12:
+        # Migration 12 adds two empty tables and two views. Never replace
+        # existing transfer data in a v12 or newer backup with an empty default.
+        expected.update(business_entry_changes=0, salary_transfer_postings=0)
+    if check_database(path) != expected:
+        raise invalid("备份升级后业务数据行数发生变化")
 
 
 def file_references(conn, active_root):
@@ -506,7 +544,7 @@ def validate_directory(root, manifest):
         path = owned_path(root, name, exists=True)
         if path.stat().st_size != meta["size"] or digest(path) != meta["sha256"]:
             raise invalid("恢复文件大小或 SHA-256 校验失败")
-    counts = check_database(root / "database.sqlite3", allow_pre_checkout=True)
+    counts = check_database(root / "database.sqlite3", restore=True)
     if counts != manifest.get("tables"):
         raise invalid("数据库行数与备份清单不一致")
     with closing(readonly_db(root / "database.sqlite3")) as conn:
@@ -685,12 +723,7 @@ def apply_restore(request, identifier, body):
         result = {"success": True, "restoredAt": iso(now()), "rollbackAvailable": True, "requiresRelogin": True}
         # Mutate only the staged COPY. Uploaded packages cannot smuggle live
         # sessions, even if their hashes and row counts were self-consistent.
-        if counts["schema_migrations"] == 10:
-            with closing(connect_db(staged / "database.sqlite3")) as restored:
-                if migrate(restored) != [11]:
-                    raise invalid("备份升级版本与预期不一致")
-            if check_database(staged / "database.sqlite3") != {**counts, "schema_migrations": 11}:
-                raise invalid("备份升级后业务数据行数发生变化")
+        upgrade_staged_copy(staged / "database.sqlite3", counts)
         with closing(connect_db(staged / "database.sqlite3")) as restored, write_tx(restored):
             restored.execute("DELETE FROM sessions")
             restored.execute("UPDATE backup_jobs SET status='failed',completed_at=?,error=? WHERE status IN ('queued','running')",

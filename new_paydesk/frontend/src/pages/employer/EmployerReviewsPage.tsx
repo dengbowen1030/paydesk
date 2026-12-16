@@ -41,7 +41,7 @@ function WorkArea({ d, w }: { d: Reviews; w: ReviewWeekModel }) {
   const shift = detail.shift;
   const meta = SHIFT_META[shift.slot];
   const entries = detail.businessEntries.filter((e) => e.shopId === shop.shopId);
-  const pending = entries.filter((e) => e.targetShiftId === shift.id && e.checkedStatus !== "confirmed");
+  const pending = entries.filter((e) => e.isAttributedToShift && e.checkedStatus !== "confirmed");
   const checked = shop.status === "checked";
   const returned = pending.some((e) => e.rejectionReason);
   const draft = d.drafts[shop.shopId];
@@ -51,7 +51,7 @@ function WorkArea({ d, w }: { d: Reviews; w: ReviewWeekModel }) {
       s.shopId !== shop.shopId &&
       (s.status !== "checked" ||
         detail.businessEntries.some(
-          (e) => e.targetShiftId === shift.id && e.shopId === s.shopId && e.checkedStatus !== "confirmed",
+          (e) => e.isAttributedToShift && e.shopId === s.shopId && e.checkedStatus !== "confirmed",
         )),
   );
   const partner = other && w.all.find((r) => r.shift.id === shift.id && r.shopId === other.shopId);
@@ -122,7 +122,7 @@ function WorkArea({ d, w }: { d: Reviews; w: ReviewWeekModel }) {
           ) : pending.length ? (
             <span className="st">{pending.length} 笔业务待审</span>
           ) : (
-            entries.some((e) => e.targetShiftId === shift.id) && <span className="st ok">业务已通过</span>
+            entries.some((e) => e.isAttributedToShift) && <span className="st ok">业务已通过</span>
           )}
         </div>
         <button className="record" type="button" aria-label="核对记录" onClick={() => setHistory(true)}>

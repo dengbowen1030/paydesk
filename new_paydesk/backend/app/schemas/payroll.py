@@ -58,8 +58,8 @@ class PayrollShopUnitDetail(ContractModel):
     shop_id: Identifier
     shop_name: str
     review_checked: bool
-    start_cents: Cents | None
-    end_cents: Cents | None
+    start_cents: SignedCents | None
+    end_cents: SignedCents | None
     commute_cents: SignedCents | None
     review_version: int = Field(ge=0)
     attributed_entries: list[BusinessEntryItem]

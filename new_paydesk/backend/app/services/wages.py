@@ -42,7 +42,7 @@ def source(conn, employee_id, month):
     historical = {"historicalItems": historical_items, "historicalCalculatedCents": historical_total, "historicalRecordCount": len(historical_items),
         "historicalIncompleteCount": sum(item["inputState"] != "recorded" for item in historical_items), "historicalFutureCount": sum(item["isFuture"] for item in historical_items),
         "historicalCompletionStatus": "unknown", "historicalPublicationStatus": "unknown", "historicalPaymentStatus": "unknown"}
-    rows = list(conn.execute("SELECT * FROM adjustments WHERE employee_id=? AND month=? AND voided=0 ORDER BY id", (employee_id, month)))
+    rows = list(conn.execute("SELECT * FROM wage_adjustments WHERE employee_id=? AND month=? AND voided=0 ORDER BY id", (employee_id, month)))
     bonus = total((row["amount_cents"] for row in rows if row["nature"] == "bonus"), "月奖金合计")
     deduction = total((row["amount_cents"] for row in rows if row["nature"] == "deduction"), "月扣款合计")
     historical_units = {(row["date"], row["slot"], row["shop_id"]) for row in historical_rows}
@@ -149,7 +149,7 @@ def overview(conn, actor, month=None):
         return {"role": "employee", "items": list(groups.values())}
     month = check_month(month or m3_common.today_beijing()[:7])
     identifiers = {row[0] for row in conn.execute("SELECT id FROM users WHERE role='employee' AND status='approved'")}
-    for table, column in (("schedules", "substr(date,1,7)"), ("adjustments", "month"), ("wage_statements", "month"), ("wages", "month")):
+    for table, column in (("schedules", "substr(date,1,7)"), ("wage_adjustments", "month"), ("wage_statements", "month"), ("wages", "month")):
         identifiers.update(row[0] for row in conn.execute(f"SELECT DISTINCT employee_id FROM {table} WHERE {column}=?", (month,)))
     identifiers.update(row[0] for row in conn.execute("SELECT DISTINCT employee_id FROM m5_legacy_records WHERE kind='shifts' AND substr(date,1,7)=? AND voided=0", (month,)))
     items = []

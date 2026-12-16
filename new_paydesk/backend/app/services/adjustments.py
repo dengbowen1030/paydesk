@@ -15,7 +15,7 @@ def get(conn, identifier):
 
 
 def can_modify(row):
-    return not (row["voided"] or (row["legacy_locked"] and not row["source_record_id"]))
+    return not (row["type"] == "换号调薪" or row["voided"] or (row["legacy_locked"] and not row["source_record_id"]))
 
 
 def item(conn, row, with_history=True):

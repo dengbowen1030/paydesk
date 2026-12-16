@@ -30,8 +30,8 @@ def insert_user(db, user_id="u1", name="张三", role="boss", username=None):
 
 
 def test_empty_database_migrates_all_versions_and_rerun_is_noop(db):
-    assert migrate(db) == list(range(1, 12))
-    assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(i,) for i in range(1, 12)]
+    assert migrate(db) == list(range(1, 16))
+    assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(i,) for i in range(1, 16)]
     assert migrate(db) == []
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
@@ -41,12 +41,57 @@ def test_checkout_migration_preserves_unfinished_attendance_without_inventing_ex
     migrate(db, target_version=10)
     seed_m2_referenced_rows(db, 10)
     existing = db.execute("SELECT * FROM work_entries ORDER BY id").fetchall()
-    assert existing and migrate(db) == [11]
+    assert existing and migrate(db) == [11, 12, 13, 14, 15]
     assert db.execute("SELECT * FROM work_entries ORDER BY id").fetchall() == [(*row, None) for row in existing]
     db.execute("UPDATE work_entries SET exited_at=entered_at+60")
     assert migrate(db) == []
     assert db.execute("SELECT exited_at FROM work_entries").fetchone() == (63,)
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_salary_peer_migration_backfills_pending_and_withdrawn_transfers_only(db):
+    migrate(db, target_version=13)
+    seed_m2_referenced_rows(db, 13)
+    db.executemany(
+        """INSERT INTO business_entries VALUES (
+           ?,'shift-b','shift-a','shop-a','employee-b',?,1300,'2026-12-11T14:00:00+08:00',
+           '[]','',10,20,2,'pending')""",
+        [("pending", "salaryTransfer"), ("withdrawn", "salaryTransfer"), ("refund", "refund")],
+    )
+    db.executemany(
+        """INSERT INTO business_entry_changes(entry_id,salary_direction,withdrawn_at,withdrawal_reason)
+           VALUES(?,?,?,?)""",
+        [("pending", "senderPlus", None, None), ("withdrawn", "senderMinus", 20, "重复录入"),
+         ("refund", None, 20, "金额错误")],
+    )
+    before = db.execute("SELECT * FROM business_entries ORDER BY id").fetchall()
+    assert migrate(db, target_version=14) == [14]
+    assert db.execute("SELECT * FROM business_entries ORDER BY id").fetchall() == before
+    assert db.execute("SELECT * FROM business_entry_changes ORDER BY entry_id").fetchall() == [
+        ("pending", "senderPlus", None, None, "employee-a"),
+        ("refund", None, 20, "金额错误", None),
+        ("withdrawn", "senderMinus", 20, "重复录入", "employee-a"),
+    ]
+    assert db.execute("SELECT id FROM active_business_entries").fetchall() == [("pending",)]
+    assert db.execute("SELECT * FROM wage_adjustments").fetchall() == []
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("UPDATE business_entry_changes SET salary_peer_id='missing' WHERE entry_id='pending'")
+    assert migrate(db, target_version=14) == []
+
+
+def test_review_extra_items_migrate_without_recounting_existing_extras(db):
+    migrate(db, target_version=14)
+    seed_m2_referenced_rows(db, 14)
+    db.execute("""INSERT INTO review_shops VALUES ('shift-a','shop-a',75,250,'{}','pending',1,180,'manager')""")
+    db.execute("INSERT INTO review_shop_amounts VALUES ('shift-a','shop-a',100,0,100,100,-25,50)")
+    assert migrate(db) == [15]
+    assert db.execute("SELECT * FROM review_shop_amounts").fetchone() == (
+        "shift-a", "shop-a", 100, 0, 100, 100, -25, 50, "[]", "[]")
+    assert db.execute("SELECT start_cents,end_cents FROM review_shops").fetchone() == (75, 250)
+    for column in ("start_extra_items_json", "end_extra_items_json"):
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute(f"UPDATE review_shop_amounts SET {column}=NULL")
+    assert migrate(db) == []
 
 
 def test_m55_preserves_chat_ids_drafts_and_sequence_without_publishing(db):

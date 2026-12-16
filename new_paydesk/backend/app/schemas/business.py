@@ -18,12 +18,19 @@ class BusinessType(StrEnum):
     DEPOSIT = "deposit"
     COST = "cost"
     AFTER_SALES = "afterSales"
+    SALARY_TRANSFER = "salaryTransfer"
+
+
+class SalaryDirection(StrEnum):
+    SENDER_PLUS = "senderPlus"
+    SENDER_MINUS = "senderMinus"
 
 
 class AttributionMode(StrEnum):
     WINDOW = "window"
     MANUAL = "manual"
     RECENT = "recent"
+    EMPLOYEE = "employee"
 
 
 PositiveCents = Annotated[int, Field(strict=True, gt=0, le=99_999_999_999, description="正整数分，严禁 0、负数或小数")]
@@ -59,7 +66,17 @@ class BusinessVersionItem(ContractModel):
     after: dict[str, Any]
 
 
+class SalaryPeer(ContractModel):
+    employee_id: Identifier
+    employee_name: str
+
+
 class BusinessEntryItem(ContractModel):
+    salary_peer: SalaryPeer | None = Field(default=None, description="换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。")
+    salary_direction: SalaryDirection | None = Field(default=None, description="仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。")
+    withdrawn_at: IsoTimestamp | None = None
+    withdrawal_reason: str | None = None
+    can_withdraw: bool = False
     rejection_reason: str | None = Field(default=None, description="分类业务尚待修正的不通过原因，仅原提交人与店长可见。")
     rejected_at: IsoTimestamp | None = None
     id: BusinessEntryId
@@ -102,6 +119,7 @@ class BusinessEmployeeTarget(ContractModel):
 
 
 class BusinessTargetsResponse(ContractModel):
+    salary_employee_targets: list[SalaryPeer] = Field(default_factory=list, description="换号调薪可选的其他已启用员工，仅含编号和姓名，与排班无关。")
     date: IsoDate
     attribution_at: IsoTimestamp
     window_shifts: list[ShiftBrief]
@@ -114,19 +132,30 @@ class SaveBusinessEntryRequest(ContractModel):
     source_shift_id: Identifier
     shop_id: Identifier
     type: BusinessType
+    salary_direction: SalaryDirection | None = Field(default=None, description="换号调薪必填，金额仅填一次正整数分。")
     amount_cents: PositiveCents
     occurred_at: BeijingTimestamp | None = Field(default=None, description="新建省略时使用服务端首次发送时间；编辑省略保留原时间。")
     attribution_mode: AttributionMode
-    target_employee_id: Identifier | None = Field(default=None, description="window/recent 模式必填，必须与计薪目标班次的员工一致。")
-    target_shift_id: Identifier
+    target_employee_id: Identifier | None = Field(default=None, description="employee 模式直接选择换号调薪对方，window/recent 模式必须与计薪目标班次的员工一致。")
+    target_shift_id: Identifier | None = Field(default=None, description="普通业务和旧版按班次调薪必填，直接选人调薪请省略。")
     file_ids: list[Identifier] = Field(min_length=1, max_length=3, json_schema_extra={"uniqueItems": True})
     note: str = Field(default="", max_length=2000)
     reason: str = Field(default="", max_length=500, description="version >= 1 时必填且不得全为空白。")
 
     @model_validator(mode="after")
     def attribution_images_and_edit_reason(self) -> Self:
-        if self.attribution_mode in {AttributionMode.WINDOW, AttributionMode.RECENT} and self.target_employee_id is None:
-            raise ValueError("window/recent 归属必须指定员工")
+        direct = self.attribution_mode == AttributionMode.EMPLOYEE
+        if self.type == BusinessType.SALARY_TRANSFER:
+            if self.salary_direction is None or not (direct or self.attribution_mode == AttributionMode.RECENT):
+                raise ValueError("换号调薪必须选择对方员工并指定调薪方向")
+        elif self.salary_direction is not None or direct:
+            raise ValueError("仅换号调薪可以直接选人并指定调薪方向")
+        if direct and self.target_shift_id is not None:
+            raise ValueError("直接选择对方员工时无需指定班次")
+        if not direct and self.target_shift_id is None:
+            raise ValueError("请指定归属班次")
+        if self.attribution_mode != AttributionMode.MANUAL and self.target_employee_id is None:
+            raise ValueError("请指定员工")
         if len(self.file_ids) != len(set(self.file_ids)):
             raise ValueError("业务图片不可重复")
         if self.version >= 1 and not self.reason.strip():
@@ -136,3 +165,8 @@ class SaveBusinessEntryRequest(ContractModel):
 
 class SaveBusinessEntryResponse(ContractModel):
     entry: BusinessEntryItem
+
+
+class WithdrawBusinessEntryRequest(ContractModel):
+    version: Version
+    reason: str = Field(min_length=1, max_length=500, pattern=r"\S", description="撤回原因，保留在操作记录中。")

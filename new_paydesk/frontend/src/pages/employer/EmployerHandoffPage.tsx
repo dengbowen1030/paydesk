@@ -1,3 +1,4 @@
+import { SalaryImpact } from "@/components/handoff/SalaryTransfer";
 import { useMemo, useState } from "react";
 import type { HandoffShiftBundle } from "@/api/types";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -179,13 +180,13 @@ function ShiftDetail({
           <div key={entry.id} className="pd-hand-item">
             <div>
               <p>
-                <strong>{entry.submitterName}</strong>
+                {entry.type !== "salaryTransfer" && <strong>{entry.submitterName}</strong>}
                 {entry.typeLabel}
-                <b>{formatCents(entry.amountCents)}</b>
+                {entry.type === "salaryTransfer" ? <SalaryImpact entry={entry} /> : <b>{formatCents(entry.amountCents)}</b>}
               </p>
               <small>
                 {formatBeijingHHmm(entry.occurredAt)}
-                {entry.sourceShiftId !== entry.targetShiftId &&
+                {entry.type !== "salaryTransfer" && entry.sourceShiftId !== entry.targetShiftId &&
                   " · 计薪归属：" +
                     entry.targetShift.employeeName +
                     " · " +
@@ -204,9 +205,9 @@ function ShiftDetail({
             </button>
             <span
               className="pd-ops-status"
-              data-status={entry.rejectionReason ? "rejected" : entry.checkedStatus}
+              data-status={entry.withdrawnAt ? "withdrawn" : entry.rejectionReason ? "rejected" : entry.checkedStatus}
             >
-              {entry.rejectionReason ? "未通过" : entry.checkedStatus === "confirmed" ? "已确认" : "待核对"}
+              {entry.withdrawnAt ? "已撤回" : entry.rejectionReason ? "未通过" : entry.checkedStatus === "confirmed" ? "已确认" : "待核对"}
             </span>
           </div>
         ))}

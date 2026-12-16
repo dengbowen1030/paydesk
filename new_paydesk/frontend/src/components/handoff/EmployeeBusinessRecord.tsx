@@ -2,11 +2,13 @@ import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { BusinessEntryItem } from "@/api/types";
 import { MoneyText } from "@/components/shared/MoneyText";
+import { OrderHandoff, SalaryImpact } from "./SalaryTransfer";
 import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   BUSINESS_TYPE_META,
   REVIEW_CHECK_STATUS_META,
+  salaryPeerOf,
   type ArtifactEditWindowState,
 } from "@/features/handoff/handoffMeta";
 import { formatBeijingDateTime, formatBeijingHHmm, SHIFT_META } from "@/lib/format";
@@ -35,7 +37,10 @@ export function EmployeeBusinessRecord({
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const type = BUSINESS_TYPE_META[entry.type];
-  const status = entry.rejectionReason
+  const transfer = entry.type === "salaryTransfer";
+  const status = entry.withdrawnAt
+    ? { label: "已撤回", variant: "slate" as const }
+    : entry.rejectionReason
     ? { label: "未通过", variant: "rose" as const }
     : REVIEW_CHECK_STATUS_META[entry.checkedStatus];
 
@@ -75,7 +80,14 @@ export function EmployeeBusinessRecord({
       <div id={detailsId} hidden={!expanded}>
         {expanded && (
           <div className="space-y-4 border-t border-[#E7DFED] p-4 text-sm text-[#493953]">
-            {entry.rejectionReason && (
+            {entry.withdrawnAt && <p className="break-words">撤回原因　{entry.withdrawalReason} · 不参与核对和计薪</p>}
+            {transfer && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <SalaryImpact entry={entry} />
+                <OrderHandoff sender={entry.submitterName} other={salaryPeerOf(entry).employeeName} />
+              </div>
+            )}
+            {!entry.withdrawnAt && entry.rejectionReason && (
               <p className="break-words rounded-lg bg-rose-50 p-3 text-rose-800">
                 未通过原因：{entry.rejectionReason}
                 <span className="block">{onEdit ? "请编辑后重新提交审核。" : "当前不可编辑，请联系店长更正。"}</span>
@@ -88,20 +100,23 @@ export function EmployeeBusinessRecord({
                 viewerUserId={viewerUserId}
               />
               <span className="break-all">提交人：{entry.submitterName}</span>
-              <span>{entry.attributionMode === "window" ? "按打卡窗口归属" : "手动指定归属"}</span>
+              {!transfer && <span>{entry.attributionMode === "window" ? "按打卡窗口归属" : "手动指定归属"}</span>}
               <span className="ml-auto tabular-nums">发生于 {formatBeijingDateTime(entry.occurredAt)} · v{entry.version}</span>
             </div>
             <dl className="grid grid-cols-2 gap-4">
-              {([["原提交班次", entry.sourceShift], ["计薪归属班次", entry.targetShift]] as const).map(
-                ([label, shift]) => (
-                  <div key={label}>
-                    <dt className="mb-1 text-[13px] text-[#6F5E7B]">{label}</dt>
-                    <dd className="break-words font-medium">
-                      {shift.employeeName} · {shift.date} · {SHIFT_META[shift.slot].label}
-                    </dd>
-                  </div>
-                ),
-              )}
+              <div>
+                <dt className="mb-1 text-[13px] text-[#6F5E7B]">原提交班次</dt>
+                <dd className="break-words font-medium">
+                  {entry.sourceShift.employeeName} · {entry.sourceShift.date} · {SHIFT_META[entry.sourceShift.slot].label}
+                </dd>
+              </div>
+              <div>
+                <dt className="mb-1 text-[13px] text-[#6F5E7B]">{transfer ? "对方员工" : "计薪归属班次"}</dt>
+                <dd className="break-words font-medium">
+                  {transfer ? salaryPeerOf(entry).employeeName :
+                    `${entry.targetShift.employeeName} · ${entry.targetShift.date} · ${SHIFT_META[entry.targetShift.slot].label}`}
+                </dd>
+              </div>
             </dl>
             {entry.note.trim() && <p className="whitespace-pre-wrap break-words">{entry.note}</p>}
             {entry.fileIds.length > 0 && (

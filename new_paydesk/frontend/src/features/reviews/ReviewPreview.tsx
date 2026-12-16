@@ -27,7 +27,7 @@ function shopPreview(d: Reviews, shop: Shop, unit: Unit | undefined, formulas: F
   const amounts = draft && reviewAmounts(draft);
   const diff = !amounts || amounts.invalid ? null : amounts.diff;
   const entries = d.detail.data!.businessEntries.filter(
-    (row) => row.targetShiftId === d.shiftId && row.shopId === shop.shopId,
+    (row) => row.type !== "salaryTransfer" && row.targetShiftId === d.shiftId && row.shopId === shop.shopId,
   );
   const totals = businessTotals(entries);
   const pending = entries.filter((entry) => entry.checkedStatus !== "confirmed");
@@ -184,6 +184,14 @@ export function ReviewPreview({
   const current = results.find((r) => r.shop.shopId === shop.shopId);
   if (!current) return null;
   const { unit, formula, diff, net, standard, lines } = current;
+  // Transfers are a direct monthly adjustment, separate from frozen shift commission.
+  const transfers = d.detail.data?.businessEntries.filter(
+    (entry) => entry.type === "salaryTransfer" && entry.sourceShiftId === d.shiftId &&
+      entry.checkedStatus === "confirmed" && !entry.withdrawnAt,
+  ) ?? [];
+  const transferred = sumCents(transfers.map((entry) =>
+    entry.salaryDirection === "senderPlus" ? entry.amountCents : -entry.amountCents,
+  ));
   const options = active.filter((item) => item.id !== unit?.formulaId);
   const crossShop = results.length > 1;
   const checked = total !== null && results.every((row) => row.shop.status === "checked");
@@ -292,6 +300,9 @@ export function ReviewPreview({
         </div>
         <strong className="num break-all">{money(total)}</strong>
         {equation && <p className="break-words">{equation}</p>}
+        {transfers.length > 0 && (
+          <p className="break-words">换号调薪 {money(transferred, true)} 已另计入月薪</p>
+        )}
       </div>
       {children && <div id="controls">{children}</div>}
       {detailsOpen && (

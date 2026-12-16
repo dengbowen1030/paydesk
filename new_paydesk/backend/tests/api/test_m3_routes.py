@@ -34,6 +34,7 @@ def write_cases():
         ("POST", "/proofs/save-batch", {"json": {"shiftId": "shift-1", "phase": "start", "items": [
             {"shopId": "shop-1", "version": 0, "mainFileId": "file-1", "extraFileIds": []}]}}),
         ("PUT", f"/business-entries/{ENTRY_ID}", {"json": business_body()}),
+        ("POST", f"/business-entries/{ENTRY_ID}/withdraw", {"json": {"version": 1, "reason": "重复提交"}}),
         ("POST", "/chat/messages", {"json": {"shopId": "shop-1", "text": "交接完成"}}),
         ("POST", "/proofs/upload", {"data": {"shiftId": "shift-1", "shopId": "shop-1", "phase": "start"},
                                       "files": {"file": ("proof.png", image_bytes(), "image/png")}}),
@@ -93,11 +94,11 @@ def test_m3_employee_valid_requests_reach_services_and_request_ids_validate(clie
     for method, path, kwargs in write_cases():
         assert_error(client.request(method, "/api/v1" + path, **kwargs), 404, "NOT_FOUND")
     client.headers.pop("X-Request-Id")
-    for method, path, kwargs in write_cases()[:5]:
+    for method, path, kwargs in write_cases()[:6]:
         assert_error(client.request(method, "/api/v1" + path, **kwargs), 422, "VALIDATION_ERROR")
     for bad_id in ("short", "x" * 129, "req-contains space-01"):
         client.headers["X-Request-Id"] = bad_id
-        for method, path, kwargs in write_cases()[:5]:
+        for method, path, kwargs in write_cases()[:6]:
             assert_error(client.request(method, "/api/v1" + path, **kwargs), 422, "VALIDATION_ERROR")
 
 
@@ -145,7 +146,7 @@ def test_m3_invalid_queries_and_paths_are_422(client, manager, path):
 
 
 def test_m3_invalid_form_fields_are_422(client, manager):
-    for method, path, kwargs in write_cases()[5:]:
+    for method, path, kwargs in write_cases()[6:]:
         for field in kwargs["data"]:
             invalid = {**kwargs, "data": {**kwargs["data"], field: ""}}
             assert_error(client.request(method, "/api/v1" + path, **invalid), 422, "VALIDATION_ERROR")

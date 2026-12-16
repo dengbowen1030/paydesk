@@ -38,6 +38,7 @@ M3_PATHS = {
     "/shifts/{shiftId}/business-entries": {"get"},
     "/shifts/{shiftId}/business-targets": {"get"},
     "/business-entries/upload": {"post"}, "/business-entries/{entryId}": {"put"},
+    "/business-entries/{entryId}/withdraw": {"post"},
     "/business-entries/files/{fileId}": {"get"},
     "/chat/shops": {"get"}, "/chat/messages": {"get", "post"},
     "/chat/upload": {"post"}, "/chat/files/{fileId}": {"get"},
@@ -111,9 +112,9 @@ def test_all_m1_m2_m3_m4_m5_operations_and_uniform_error_envelopes_are_published
         '/chat/conversations/{conversationId}/upload': {'post'},
     })
     assert {path.removeprefix("/api/v1"): set(operations) for path, operations in schema["paths"].items()} == expected
-    # M1-M3 retains 55 paths / 63 operations; M4 adds 23 paths / 25 operations.
-    assert len(schema["paths"]) == 114
-    assert sum(len(operations) for operations in schema["paths"].values()) == 130
+    # M1-M3 includes business withdrawal, 56 paths / 64 operations; M4 adds 23 paths / 25 operations.
+    assert len(schema["paths"]) == 115
+    assert sum(len(operations) for operations in schema["paths"].values()) == 131
     for path, operations in schema["paths"].items():
         if path.endswith("/health"):
             continue

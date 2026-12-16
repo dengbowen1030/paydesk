@@ -31,6 +31,7 @@ const PROOF: ProofItem = {
   updatedAt: NOW, version: 1, checkedStatus: "pending", canEdit: false, history: [],
 };
 const BUSINESS: BusinessEntryItem = {
+  canWithdraw: false,
   id: "business-revoked", attributionMode: "window", sourceShiftId: SHIFT.id, targetShiftId: SHIFT.id,
   sourceShift: SHIFT, targetShift: SHIFT, shopId: SHOP_ID, shopName: SHOP_NAME,
   submitterId: "employee-other", submitterName: "代交同事", type: "refund", typeLabel: "退款",
@@ -73,6 +74,7 @@ describe("M3-R4 员工交接失权清理", () => {
   let deniedStatus: number;
   let showRecords: boolean;
   let showWorkbench: boolean;
+  let editable: boolean;
 
   beforeEach(() => {
     resetAllCsrfTokens();
@@ -80,6 +82,7 @@ describe("M3-R4 员工交接失权清理", () => {
     deniedStatus = 403;
     showRecords = false;
     showWorkbench = true;
+    editable = false;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), "http://localhost");
       if (url.pathname === deniedPath) {
@@ -99,7 +102,10 @@ describe("M3-R4 员工交接失权清理", () => {
           bundles: showRecords ? [{ shift: SHIFT, proofs: [PROOF], businessEntries: [BUSINESS], canOpenShiftDetails: true }] : [],
         });
         case `/api/v1/shifts/${SHIFT.id}/proofs`: return json({ shift: SHIFT, serverNowEpochMs: NOW_MS, items: [PROOF] });
-        case `/api/v1/shifts/${SHIFT.id}/business-entries`: return json({ shift: SHIFT, defaultShopIds: [SHOP_ID], serverNowEpochMs: NOW_MS, items: [BUSINESS] });
+        case `/api/v1/shifts/${SHIFT.id}/business-entries`: return json({
+          shift: SHIFT, defaultShopIds: [SHOP_ID], serverNowEpochMs: NOW_MS,
+          items: [editable ? { ...BUSINESS, submitterId: USER.id, canEdit: true, canWithdraw: true } : BUSINESS],
+        });
         case `/api/v1/shifts/${SHIFT.id}/business-targets`: return json({ date: TODAY, attributionAt: NOW, windowShifts: [SHIFT], dateShifts: [SHIFT] });
         case "/api/v1/chat/conversations": return json({ todayBeijing: TODAY, serverNowEpochMs: NOW_MS, items: [] });
         default: throw new Error(`未配置请求：${url.pathname}`);
@@ -160,6 +166,22 @@ describe("M3-R4 员工交接失权清理", () => {
     expect(article).not.toBeInTheDocument();
     expect(screen.queryByText(PROOF.note)).not.toBeInTheDocument();
     expect(screen.queryByText(BUSINESS.note)).not.toBeInTheDocument();
+  });
+
+  it("业务编辑抽屉失权后清除未保存修改与撤回确认框", async () => {
+    editable = true;
+    const queryClient = renderWork();
+    fireEvent.click(await screen.findByRole("button", { name: `查看退款记录 ${BUSINESS.id}` }));
+    const drawer = within(screen.getByRole("dialog", { name: "编辑分类业务" }));
+    fireEvent.change(drawer.getByLabelText("业务备注"), { target: { value: "未保存的敏感备注" } });
+    fireEvent.click(drawer.getByRole("button", { name: "撤回业务" }));
+    expect(screen.getByRole("alertdialog")).toBeVisible();
+    deniedPath = `/api/v1/shifts/${SHIFT.id}/business-entries`;
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: businessKey }); });
+    expect((await screen.findAllByText("该门店交接资料当前不可访问")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByDisplayValue("未保存的敏感备注")).toBeNull();
+    expect(document.querySelector(`img[src*="${BUSINESS.fileIds[0]}"]`)).toBeNull();
   });
 
   it.each(["proofs", "business"] as const)("班次 %s 刷新失权后清除材料、草稿副本与原图预览", async (kind) => {

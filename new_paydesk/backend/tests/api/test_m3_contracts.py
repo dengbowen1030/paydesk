@@ -57,6 +57,18 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
             original = model["properties"]["capacity"]
             assert capacity["maximum"] == 1 and original["maximum"] == 1000
             capacity["maximum"] = original["maximum"]
+        if name == "BusinessType":
+            assert current["enum"] == [*model["enum"], "salaryTransfer"]
+            current["enum"] = model["enum"]
+        if name in {"BusinessEntryItem", "SaveBusinessEntryRequest"}:
+            assert "salaryDirection" not in current["required"]
+            assert current["properties"].pop("salaryDirection")["anyOf"] == [
+                {"$ref": "#/components/schemas/SalaryDirection"}, {"type": "null"}
+            ]
+        if name == "BusinessEntryItem":
+            assert "canWithdraw" not in current["required"]
+            permission = current["properties"].pop("canWithdraw")
+            assert permission["type"] == "boolean" and permission["default"] is False
         if name in {"BusinessEntryItem", "GrabEventItem"}:
             def field_type(schema, field):
                 spec = locked["components"]["schemas"][schema]["properties"][field]
@@ -65,6 +77,9 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
             additions = {
                 "rejectionReason": {"type": "string"},
                 "rejectedAt": field_type("BusinessEntryItem", "firstSubmittedAt"),
+                "withdrawnAt": field_type("BusinessEntryItem", "firstSubmittedAt"),
+                "salaryPeer": {"$ref": "#/components/schemas/SalaryPeer"},
+                "withdrawalReason": {"type": "string"},
             } if name == "BusinessEntryItem" else {
                 "date": field_type("ManagerGrabCell", "date"),
                 "slot": {"$ref": "#/components/schemas/ShiftKey"},
@@ -76,11 +91,15 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
                 extension = current["properties"].pop(field)
                 assert without_annotations(extension["anyOf"]) == [spec, {"type": "null"}]
         if name == "AttributionMode":
-            # M5.5 added the checked-in employee's recent attribution choices.
-            assert current["enum"] == [*model["enum"], "recent"]
+            # Normal business can pick recent shifts. Transfers select a peer directly.
+            assert current["enum"] == [*model["enum"], "recent", "employee"]
             current["enum"] = model["enum"]
         if name == "BusinessTargetsResponse":
-            assert set(current["properties"]) - set(model["properties"]) == {"recentEmployeeTargets"}
+            assert set(current["properties"]) - set(model["properties"]) == {"recentEmployeeTargets", "salaryEmployeeTargets"}
+            assert "salaryEmployeeTargets" not in current.get("required", [])
+            peers = current["properties"].pop("salaryEmployeeTargets")
+            assert peers["type"] == "array"
+            assert peers["items"] == {"$ref": "#/components/schemas/SalaryPeer"}
             assert "recentEmployeeTargets" not in current.get("required", [])
             recent = current["properties"].pop("recentEmployeeTargets")
             assert recent["type"] == "array"
@@ -106,6 +125,9 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
             for key in additions:
                 current['properties'].pop(key)
         if name == 'SaveBusinessEntryRequest':
+            assert 'targetShiftId' not in current['required']
+            assert {'type':'null'} in current['properties']['targetShiftId']['anyOf']
+            current['properties']['targetShiftId'] = model['properties']['targetShiftId']
             assert 'occurredAt' not in current['required']
             assert {'type':'null'} in current['properties']['occurredAt']['anyOf']
             current['required'] = model['required']
@@ -117,6 +139,7 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
 
 IDEMPOTENT_WRITES = {
     ("/handoff/check-in", "post"), ("/proofs/save-batch", "post"),
+    ("/business-entries/{entryId}/withdraw", "post"),
     ("/business-entries/{entryId}", "put"), ("/chat/messages", "post"),
 }
 UPLOAD_FIELDS = {
@@ -132,7 +155,7 @@ ERROR_CODES = {
 
 
 def test_exact_m3_inventory_and_required_transport_headers(document):
-    assert sum(map(len, M3_PATHS.values())) == 17
+    assert sum(map(len, M3_PATHS.values())) == 18
     found = set()
     for path, methods in M3_PATHS.items():
         for method in methods:
@@ -233,8 +256,11 @@ def test_m3_business_money_and_employee_briefs_are_explicitly_safe(document):
         assert amount["type"] == "integer"
         assert amount["exclusiveMinimum"] == 0
         assert amount["maximum"] == 99_999_999_999
-    assert schemas["BusinessType"]["enum"] == ["refund", "transfer", "usedDeposit", "deposit", "cost", "afterSales"]
-    assert schemas["AttributionMode"]["enum"] == ["window", "manual", "recent"]
+    assert schemas["BusinessType"]["enum"] == ["refund", "transfer", "usedDeposit", "deposit", "cost", "afterSales", "salaryTransfer"]
+    assert schemas["SalaryDirection"]["enum"] == ["senderPlus", "senderMinus"]
+    assert set(schemas["WithdrawBusinessEntryRequest"]["required"]) == {"version", "reason"}
+    assert schemas["AttributionMode"]["enum"] == ["window", "manual", "recent", "employee"]
+    assert set(schemas["SalaryPeer"]["properties"]) == {"employeeId", "employeeName"}
     recent_target = schemas["BusinessEmployeeTarget"]
     assert set(recent_target["properties"]) == {"employeeId", "employeeName", "targetShiftId"}
     assert set(recent_target["required"]) == {"employeeId", "employeeName", "targetShiftId"}

@@ -1,11 +1,13 @@
 import type {
   AttributionMode,
+  BusinessEntryItem,
   BusinessType,
   ProofPhase,
   ReviewCheckStatus,
 } from "@/api/types";
 import { formatCountdownMs } from "@/lib/format";
 
+// 只有这六类进入业绩公式。换号调薪只在员工工作台发起，单独计入双方工资。
 export const BUSINESS_TYPE_ORDER: readonly BusinessType[] = [
   "refund",
   "transfer",
@@ -14,6 +16,15 @@ export const BUSINESS_TYPE_ORDER: readonly BusinessType[] = [
   "cost",
   "afterSales",
 ] as const;
+
+export const EMPLOYEE_BUSINESS_TYPES: readonly BusinessType[] = [
+  ...BUSINESS_TYPE_ORDER, "salaryTransfer",
+];
+
+// 新调薪记录的 targetShift 是发起班次。只有旧记录需要从对方班次还原员工。
+export function salaryPeerOf(entry: Pick<BusinessEntryItem, "salaryPeer" | "targetShift">) {
+  return entry.salaryPeer ?? entry.targetShift;
+}
 
 export const BUSINESS_TYPE_META: Record<
   BusinessType,
@@ -60,6 +71,12 @@ export const BUSINESS_TYPE_META: Record<
     formulaHint: "业绩减项 (-)",
     badgeVariant: "rose",
   },
+  salaryTransfer: {
+    key: "salaryTransfer",
+    label: "换号调薪",
+    formulaHint: "双方工资等额增减",
+    badgeVariant: "indigo",
+  },
 };
 
 export const PROOF_PHASE_META: Record<
@@ -103,6 +120,10 @@ export const ATTRIBUTION_MODE_META: Record<
   recent: {
     label: "选择计薪员工",
     description: "默认本人，可选择本店前3班的员工",
+  },
+  employee: {
+    label: "选择调薪员工",
+    description: "按员工选择对方，不限排班",
   },
   manual: {
     label: "手动选择指定日期排班",

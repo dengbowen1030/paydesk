@@ -2,10 +2,11 @@
 from enum import StrEnum
 from typing import Annotated, Any, Self
 
-from pydantic import AfterValidator, Field, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
 from .business import BusinessEntryItem
 from .common import Cents, ContractModel, Identifier, Version
+from .finance import SafeSignedCents
 from .proofs import ProofItem, ProofPhase
 from .schedules import IsoDate, IsoTimestamp, M2Reason, ManagerScheduleItem, SignedCents
 
@@ -60,12 +61,22 @@ class ReviewEventItem(ContractModel):
     after: ReviewHistorySnapshot
 
 
+class ReviewExtraItem(ContractModel):
+    name: Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=50)] = Field(
+        description="额外项目类型名，去除首尾空白后须为 1 到 50 个字符。")
+    amount_cents: SafeSignedCents
+
+
 class ReviewAmountParts(ContractModel):
     """Old reviews only have totals. An absent breakdown never means zero."""
     start_shipped_cents: Cents | None = None
     start_traded_cents: Cents | None = None
+    start_extra_cents: SignedCents | None = Field(default=None, description="上班额外金额，整数分，可正可负，留空按零参与合计。")
+    start_extra_items: list[ReviewExtraItem] = Field(default_factory=list, description="上班新增额外项目，按录入顺序保存。显式传空数组清除。")
     end_shipped_cents: Cents | None = None
     end_traded_cents: Cents | None = None
+    end_extra_cents: SignedCents | None = Field(default=None, description="下班额外金额，整数分，可正可负，留空按零参与合计。")
+    end_extra_items: list[ReviewExtraItem] = Field(default_factory=list, description="下班新增额外项目，按录入顺序保存。显式传空数组清除。")
 
 
 class ReviewShopItem(ReviewAmountParts):
@@ -75,8 +86,8 @@ class ReviewShopItem(ReviewAmountParts):
     current_proof_versions: dict[ProofPhase, int]
     recorded_proof_versions: dict[ProofPhase, int]
     proof_changed_since_review: bool
-    start_cents: Cents | None
-    end_cents: Cents | None
+    start_cents: SignedCents | None
+    end_cents: SignedCents | None
     commute_diff_cents: SignedCents | None
     status: ShopReviewStatus
     version: int = Field(ge=0)
@@ -85,7 +96,7 @@ class ReviewShopItem(ReviewAmountParts):
 
 
 class ReviewBusinessItem(BusinessEntryItem):
-    is_attributed_to_shift: bool
+    is_attributed_to_shift: bool = Field(description="本班是否负责核对。普通业务按计薪目标班次，换号调薪按提交班次。")
     review_history: list[ReviewEventItem]
 
 
@@ -121,8 +132,8 @@ class ShiftReviewDetailResponse(ContractModel):
 class SaveShopReviewRequest(ReviewAmountParts):
     action: ShopReviewAction
     version: int = Field(strict=True, ge=0)
-    start_cents: Cents | None = None
-    end_cents: Cents | None = None
+    start_cents: SignedCents | None = None
+    end_cents: SignedCents | None = None
     proof_versions: dict[ProofPhase, Annotated[int, Field(strict=True, ge=1)]]
     reason: M2Reason
 
@@ -131,16 +142,19 @@ class SaveShopReviewRequest(ReviewAmountParts):
         for phase in ("start", "end"):
             shipped = getattr(self, phase + "_shipped_cents")
             traded = getattr(self, phase + "_traded_cents")
+            extra = getattr(self, phase + "_extra_cents")
+            items = getattr(self, phase + "_extra_items")
             total = getattr(self, phase + "_cents")
-            if shipped is None and traded is None:
+            if shipped is None and traded is None and extra is None and not items:
                 continue  # Legacy totals or a blank draft.
             if shipped is None or traded is None:
                 if self.action == ShopReviewAction.CONFIRM or total is not None:
                     raise ValueError("发货和交易金额不完整，不能确认或提交合计")
                 continue
-            if total is not None and total != shipped + traded:
-                raise ValueError("凭证合计与发货、交易金额之和不一致")
-            setattr(self, phase + "_cents", shipped + traded)
+            calculated = shipped + traded + (extra or 0) + sum(item.amount_cents for item in items)
+            if total is not None and total != calculated:
+                raise ValueError("凭证合计与发货、交易、额外金额之和不一致")
+            setattr(self, phase + "_cents", calculated)
         if self.action == ShopReviewAction.CONFIRM and (self.start_cents is None or self.end_cents is None):
             raise ValueError("确认核对须填写上下班两个金额")
         return self

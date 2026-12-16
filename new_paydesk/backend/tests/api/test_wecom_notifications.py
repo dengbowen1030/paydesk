@@ -165,6 +165,85 @@ def test_refund_retry_replays_business_without_duplicate_outbox(world):
     assert len(outbox(world)) == 1
 
 
+def withdraw(world, entry):
+    response = world.call("e0", "POST", f"/business-entries/{entry['id']}/withdraw",
+                          {"version": entry["version"], "reason": "重复提交"})
+    assert response.status_code == 200, response.text
+
+
+def test_withdrawal_only_stops_matching_unsent_refund(world):
+    source = world.schedule()
+    cancelled, _ = save(world, source=source, amount=1111)
+    other, _ = save(world, source=source, amount=2222)
+    withdraw(world, cancelled)
+    worker = wecom.WecomWorker(world.client.app)
+    for _ in range(4):
+        worker.tick(now=world.now)
+    assert [message["msgtype"] for message in world.sent] == ["markdown", "image"]
+    assert "22.22" in world.sent[0]["markdown"]["content"]
+    rows = {row["event_key"]: row for row in outbox(world)}
+    stopped = rows[f"refund:{cancelled['id']}"]
+    assert stopped["status"] == "failed" and stopped["attempts"] == 0
+    assert "已撤回" in stopped["last_error"]
+    assert rows[f"refund:{other['id']}"]["status"] == "sent"
+    withdraw(world, other)
+    worker.tick(now=world.now)
+    assert {row["event_key"]: row for row in outbox(world)} == rows
+    assert len(world.sent) == 2
+
+
+def test_withdrawn_refund_never_retries_after_restart(world, monkeypatch):
+    entry, _ = save(world)
+    calls = []
+
+    def fail(url, payload):
+        calls.append(payload["msgtype"])
+        raise OSError("temporary failure")
+
+    monkeypatch.setattr(wecom, "send_message", fail)
+    wecom.WecomWorker(world.client.app).tick(now=world.now)
+    retry_at = outbox(world)[0]["next_attempt_at"]
+    withdraw(world, entry)
+    wecom.WecomWorker(world.client.app).tick(now=retry_at)
+    assert calls == ["markdown"]
+    assert outbox(world)[0]["status"] == "failed"
+    assert "已撤回" in outbox(world)[0]["last_error"]
+
+
+def test_withdrawal_during_image_processing_preserves_delivered_markdown(world, monkeypatch):
+    entry, _ = save(world, pictures=[image_bytes(), image_bytes(color="blue")])
+    prepare = wecom.prepare_image
+
+    def withdraw_before_sending(payload):
+        withdraw(world, entry)
+        return prepare(payload)
+
+    monkeypatch.setattr(wecom, "prepare_image", withdraw_before_sending)
+    worker = wecom.WecomWorker(world.client.app)
+    for _ in range(3):
+        worker.tick(now=world.now)
+    assert [message["msgtype"] for message in world.sent] == ["markdown"]
+    row = outbox(world)[0]
+    assert row["status"] == "partial" and row["message_index"] == 1
+    assert "已撤回" in row["last_error"]
+
+
+def test_withdrawal_does_not_undo_an_in_flight_image(world, monkeypatch):
+    entry, _ = save(world)
+    worker = wecom.WecomWorker(world.client.app)
+    worker.tick(now=world.now)
+
+    def accept_while_withdrawing(url, payload):
+        world.sent.append(payload)
+        withdraw(world, entry)
+
+    monkeypatch.setattr(wecom, "send_message", accept_while_withdrawing)
+    worker.tick(now=world.now)
+    worker.tick(now=world.now)
+    assert [message["msgtype"] for message in world.sent] == ["markdown", "image"]
+    assert outbox(world)[0]["status"] == "sent"
+
+
 def test_legacy_refund_without_images_still_has_one_markdown(world):
     source = world.schedule()
     # Current form requires screenshots; historical records can have none.
@@ -466,7 +545,7 @@ def test_notification_migration_preserves_payroll_defaults_and_unique_events(tmp
         migrate(conn, target_version=8)
         conn.execute("UPDATE payroll_settings SET rate_bp=7000,ad_morning_cents=1234,version=5")
         before_columns = [tuple(row) for row in conn.execute("PRAGMA table_info(payroll_settings)")]
-        assert migrate(conn) == [9, 10, 11]
+        assert migrate(conn) == [9, 10, 11, 12, 13, 14, 15]
         assert migrate(conn) == []
         row = conn.execute("SELECT * FROM payroll_settings").fetchone()
         assert (row["rate_bp"], row["ad_morning_cents"], row["version"]) == (7000, 1234, 5)

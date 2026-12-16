@@ -1,3 +1,8 @@
+【历史归档 · 2026-12-16 更新入口】
+本文保留 M5.5 设计交付当时的任务、结论和操作范围。当前已进入 M6 本地质量验收，数据库迁移至 0015。
+接手现版请先读 docs/10-项目导读与业务全景.md、docs/03-项目交接与续跑总控手册.md 和 docs/09-质量验收与上线路线图.md。
+以下为旧版交接原文。
+
 你担任PayDesk总控。项目根目录D:\Agent_project\chatgpt\PayDesk\new_paydesk。
 
 先依次完整阅读docs/01-PRD产品需求文档.md、02-系统设计方案与实施方法.md、03-项目交接与续跑总控手册.md，再只读git log --oneline --decorate -n 5和git status --short。

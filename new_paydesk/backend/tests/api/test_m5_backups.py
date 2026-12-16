@@ -136,12 +136,19 @@ def test_bad_restore_package_never_changes_active_database(client, damage):
     assert not (active.parent/'active-data.json').exists()
 
 
-@pytest.mark.parametrize("modified", [None, "checksum", "older", "future", "schema", "name"])
-def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_path, modified):
+@pytest.mark.parametrize(("version", "modified"), [
+    (10, None), (11, None), (12, None), (13, None), (14, None), (15, None),
+    (10, "checksum"), (10, "older"), (10, "future"), (10, "schema"), (10, "name"),
+    (11, "missing"), (12, "view"), (13, "schema"), (13, "peer_column"), (14, "schema"),
+    (14, "items_column"), (15, "schema"),
+])
+def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_path, version, modified):
     world = M2World(client, employees=0)
-    source = tmp_path / "v10.sqlite3"
+    source = tmp_path / f"v{version}.sqlite3"
+    start_items = end_items = "[]"
+    expected_totals = (120, 350)
     with closing(connect_db(source)) as db:
-        migrate(db, target_version=10)
+        migrate(db, target_version=version)
         db.execute("""INSERT INTO users(id,username,name,password_hash,role,status,created_at)
                       VALUES('e1','历史员工','历史员工','fixture','employee','approved',1)""")
         db.execute("INSERT INTO shops(id,name,created_at) VALUES('s1','测试店',1)")
@@ -149,14 +156,55 @@ def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_pat
                       VALUES('before','2026-12-01','morning','e1','["s1"]',1,1,1)""")
         db.execute("""INSERT INTO work_entries(shift_id,shop_id,employee_id,entered_at)
                       VALUES('before','s1','e1',60)""")
+        if version >= 11:
+            db.execute("UPDATE work_entries SET exited_at=180")
+        db.execute("""INSERT INTO review_shops VALUES ('before','s1',120,350,'{}','pending',1,180,'e1')""")
+        db.execute("""INSERT INTO review_shop_amounts
+                      (shift_id,shop_id,start_shipped_cents,start_traded_cents,end_shipped_cents,end_traded_cents)
+                      VALUES ('before','s1',100,20,300,50)""")
+        if version >= 12:
+            db.execute("""INSERT INTO users(id,username,name,password_hash,role,status,created_at)
+                          VALUES('e2','接班员工','接班员工','fixture','employee','approved',1)""")
+            if version < 14:
+                db.execute("""INSERT INTO schedules(id,date,slot,employee_id,shop_ids_json,created_at,updated_at)
+                              VALUES('peer-shift','2026-11-30','evening','e2','["s1"]',1,1)""")
+            db.execute("""INSERT INTO business_entries VALUES (
+                         'change','before',?,'s1','e1','salaryTransfer',1300,
+                         '2026-12-01T06:10:00+08:00','[]','',90,100,2,'confirmed')""",
+                       ("peer-shift" if version < 14 else "before",))
+            db.execute("INSERT INTO business_entry_changes(entry_id,salary_direction) VALUES('change','senderPlus')")
+            if version >= 14:
+                db.execute("UPDATE business_entry_changes SET salary_peer_id='e2' WHERE entry_id='change'")
+            db.execute("""INSERT INTO salary_transfer_postings
+                          (entry_id,approval_version,shop_id,date,sender_id,peer_id,sender_name,peer_name,
+                           sender_cents,approved_by,approved_at)
+                          VALUES ('change',2,'s1','2026-12-01','e1','e2','历史员工','接班员工',1300,'e1',100)""")
+        if version >= 13:
+            db.execute("UPDATE review_shop_amounts SET start_extra_cents=-20,end_extra_cents=40")
+            expected_totals = (100, 390)
+        if version >= 15:
+            start_items = '[{"name":"补差","amountCents":80},{"name":"退款","amountCents":-35}]'
+            end_items = '[{"name":"手续费","amountCents":-60}]'
+            db.execute("UPDATE review_shop_amounts SET start_extra_items_json=?,end_extra_items_json=?",
+                       (start_items, end_items))
+            expected_totals = (145, 330)
+        db.execute("UPDATE review_shops SET start_cents=?,end_cents=?", expected_totals)
         if modified == "checksum":
             db.execute("UPDATE schema_migrations SET checksum='invalid' WHERE version=10")
         elif modified == "older":
             db.execute("DELETE FROM schema_migrations WHERE version=10")
         elif modified == "future":
-            db.execute("INSERT INTO schema_migrations VALUES(12,'0012_future.sql','unrecognized',1)")
+            db.execute("INSERT INTO schema_migrations VALUES(16,'0016_future.sql','unrecognized',1)")
+        elif modified == "missing":
+            db.execute("DELETE FROM schema_migrations WHERE version=9")
         elif modified == "schema":
             db.execute("DROP INDEX work_entries_entered_at")
+        elif modified == "view":
+            db.execute("DROP VIEW active_business_entries")
+        elif modified == "peer_column":
+            db.execute("ALTER TABLE business_entry_changes ADD COLUMN salary_peer_id TEXT")
+        elif modified == "items_column":
+            db.execute("ALTER TABLE review_shop_amounts ADD COLUMN start_extra_items_json TEXT")
         elif modified == "name":
             db.execute("UPDATE schema_migrations SET name='other.sql' WHERE version=10")
         counts = backup.table_counts(db)
@@ -179,8 +227,24 @@ def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_pat
     active = client.app.state.settings.db_path
     assert active != world.path and backup.digest(source) == original_hash
     with closing(connect_db(active)) as db:
-        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 11
-        assert tuple(db.execute("SELECT entered_at,exited_at FROM work_entries").fetchone()) == (60, None)
+        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 15
+        assert tuple(db.execute("SELECT entered_at,exited_at FROM work_entries").fetchone()) == (60, None if version == 10 else 180)
+        assert tuple(db.execute("SELECT start_cents,end_cents FROM review_shops").fetchone()) == expected_totals
+        assert tuple(db.execute("SELECT * FROM review_shop_amounts").fetchone()) == (
+            "before", "s1", 100, 20, 300, 50, -20 if version >= 13 else None, 40 if version >= 13 else None,
+            start_items, end_items)
+        if version >= 12:
+            assert tuple(db.execute("SELECT salary_direction,salary_peer_id FROM business_entry_changes").fetchone()) == (
+                "senderPlus", "e2")
+            assert tuple(db.execute("SELECT target_shift_id,review_shift_id FROM active_business_entries").fetchone()) == (
+                "peer-shift" if version < 14 else "before", "before")
+            wages = db.execute("SELECT employee_id,nature,amount_cents FROM wage_adjustments ORDER BY employee_id")
+            assert [tuple(row) for row in wages] == [("e1", "bonus", 1300), ("e2", "deduction", 1300)]
+        else:
+            assert not db.execute("SELECT * FROM active_business_entries").fetchall()
+            assert not db.execute("SELECT * FROM wage_adjustments").fetchall()
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        assert migrate(db) == []
 
 
 def test_restore_switch_and_restart_uses_original_db_root(tmp_path):

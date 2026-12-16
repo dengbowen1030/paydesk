@@ -60,7 +60,9 @@ def state(conn, shift, calculate=True):
     """No schedule projection here: weekly schedule displays call this function."""
     shops = json.loads(shift["shop_ids_json"])
     latest = {row["shop_id"]: row for row in conn.execute("SELECT * FROM payroll_shop_snapshots WHERE shift_id=? AND is_latest=1", (shift["id"],))}
-    entries = list(conn.execute("SELECT * FROM business_entries WHERE target_shift_id=? ORDER BY id", (shift["id"],)))
+    entries = list(conn.execute(
+        "SELECT * FROM active_business_entries WHERE type <> 'salaryTransfer' AND target_shift_id=? ORDER BY id",
+        (shift["id"],)))
     identity = {"id": shift["id"], "employeeId": shift["employee_id"], "date": shift["date"], "slot": shift["slot"], "shopIds": shops, "status": shift["status"]}
     units, issues = [], []
     if shift["status"] != "active" or not shops:
@@ -220,7 +222,7 @@ def monthly(conn, month=None, shop_id=None):
             row[key] += value
         amounts = [unit["previewCalculation"]["amountCents"] for unit in doc["shops"] if unit["previewCalculation"] and (not shop_id or unit["shopId"] == shop_id)]
         row["shiftCommissionCents"] = total([row["shiftCommissionCents"], *amounts])
-    for adjustment in conn.execute("SELECT * FROM adjustments WHERE month=? AND voided=0 ORDER BY id", (month,)):
+    for adjustment in conn.execute("SELECT * FROM wage_adjustments WHERE month=? AND voided=0 ORDER BY id", (month,)):
         if shop_id and adjustment["shop_id"] != shop_id:
             continue
         row = employee(adjustment["employee_id"])

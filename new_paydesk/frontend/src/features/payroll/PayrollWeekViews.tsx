@@ -224,7 +224,7 @@ function Summary({ desk, employee: e, showPeople }: EmployeeProps & { showPeople
           ) : (
             <b className="green">
               <CircleCheck />
-              {e.rows.length} 班已全部核对
+              {e.rows.length} 班提成已全部核对
             </b>
           )}
           <small>
@@ -300,7 +300,7 @@ export function PersonView({
             <span className="shopname">门店</span>
             <span className="amount sales">计提业绩</span>
             <span className="amount pay">班次工资</span>
-            <span className="state">店长核对</span>
+            <span className="state">提成核对</span>
           </div>
           {e.rows.map((row) => {
             const { shift } = row,
@@ -448,8 +448,8 @@ export function GridView({ desk }: { desk: Desk }) {
         </span>
         <span className="grow" />
         <div className="row legend">
-          <span className="dot ready">已核对</span>
-          <span className="dot wait">待核对</span>
+          <span className="dot ready">提成已核对</span>
+          <span className="dot wait">提成待核对</span>
           <span className="dot stale">有变动</span>
           <span className="dot ok">周工资已确认</span>
         </div>
@@ -584,7 +584,7 @@ export function TasksView({ desk, grid }: { desk: Desk; grid: () => void }) {
         ) : (
           <div className="job thead">
             <span>员工</span>
-            <span>已核对班次</span>
+            <span>提成已核班次</span>
             <span>门店</span>
             <span>状态</span>
             <span>周工资</span>

@@ -11,6 +11,7 @@ import type {
   ProofPhase,
   SaveBusinessEntryRequest,
   SaveBusinessEntryResponse,
+  Schemas,
   SaveProofBatchRequest,
   SaveProofBatchResponse,
   SendChatMessageRequest,
@@ -83,7 +84,7 @@ export const m3Api = {
   getProofFileUrl: (fileId: string): string =>
     `/api/v1/proofs/files/${encodeURIComponent(fileId)}`,
 
-  // 3. 6 类分类业务双归属录入、候选班次、上传与鉴权读图
+  // 3. 分类业务及换号调薪录入、候选班次、上传与鉴权读图
   getShiftBusinessEntries: (shiftId: string) =>
     apiRequest<ShiftBusinessEntriesResponse>(
       `/api/v1/shifts/${encodeURIComponent(shiftId)}/business-entries`
@@ -128,6 +129,16 @@ export const m3Api = {
         body,
         requestId,
       }
+    ),
+
+  withdrawBusinessEntry: (
+    entryId: string,
+    body: Schemas["WithdrawBusinessEntryRequest"],
+    requestId: string
+  ) =>
+    apiRequest<SaveBusinessEntryResponse>(
+      `/api/v1/business-entries/${encodeURIComponent(entryId)}/withdraw`,
+      { method: "POST", body, requestId }
     ),
 
   getBusinessFileUrl: (fileId: string): string =>

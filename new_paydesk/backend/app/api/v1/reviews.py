@@ -37,7 +37,9 @@ def shift_review(request: Request, shift_id: Annotated[Identifier, Path(alias="s
     return read(request, ShiftReviewDetailResponse, lambda conn, actor: service.detail(conn, actor, shift_id))
 
 
-@router.put("/shifts/{shiftId}/reviews/shops/{shopId}", response_model=ShiftReviewDetailResponse, dependencies=manager_write, summary="保存草稿或确认门店核对", description=MANAGER_DESCRIPTION)
+@router.put("/shifts/{shiftId}/reviews/shops/{shopId}", response_model=ShiftReviewDetailResponse, dependencies=manager_write,
+            summary="保存草稿或确认门店核对",
+            description=MANAGER_DESCRIPTION + "上下班分开合计发货金额、交易金额、单笔额外金额及各额外项目。额外项目按数组顺序保存，金额可正可负或为零，传空数组清除。")
 def save_shop_review(
     request: Request,
     shift_id: Annotated[Identifier, Path(alias="shiftId")],
@@ -47,7 +49,7 @@ def save_shop_review(
     return mutate(request, body, ShiftReviewDetailResponse, lambda conn, actor: service.save_shop(conn, actor, shift_id, shop_id, body), action="review.shop", target=shift_id + "/" + shop_id)
 
 
-@router.post("/business-entries/{entryId}/review", response_model=ReviewBusinessEntryResponse, dependencies=manager_write, summary="确认、退回待核或驳回分类业务", description=MANAGER_DESCRIPTION + "reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。")
+@router.post("/business-entries/{entryId}/review", response_model=ReviewBusinessEntryResponse, dependencies=manager_write, summary="确认、退回待核或驳回分类业务", description=MANAGER_DESCRIPTION + "reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。换号调薪确认与撤销整笔生效，双方工资归入原提交班次的业务日。已撤回业务不能核对。")
 def review_business_entry(
     request: Request,
     entry_id: Annotated[Identifier, Path(alias="entryId")],

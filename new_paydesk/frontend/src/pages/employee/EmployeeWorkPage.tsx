@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { BusinessEntryItem, EmployeeScheduleItem, ProofPhase } from "@/api/types";
+import type { EmployeeScheduleItem, ProofPhase } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import {
   CalendarDays,
@@ -24,12 +24,12 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { BusinessEntryEditor } from "@/components/handoff/BusinessEntryEditor";
 import {
@@ -66,7 +66,7 @@ export function EmployeeWorkPage() {
     else drafts.current.delete(key);
   }, []);
   const [recordsOpen, setRecordsOpen] = React.useState(false);
-  const [detailEntry, setDetailEntry] = React.useState<BusinessEntryItem | null>(null);
+  const [detailEntryId, setDetailEntryId] = React.useState<string | null>(null);
   const [composerLocks, setComposerLocks] = React.useState<Record<string, boolean>>({});
   const onComposerLock = React.useCallback(
     (id: string, locked: boolean) =>
@@ -103,9 +103,6 @@ export function EmployeeWorkPage() {
   React.useEffect(() => {
     if (current) setVisited((prev) => (prev.includes(current.key) ? prev : [...prev, current.key]));
   }, [current?.key]);
-  React.useEffect(() => {
-    if (data.shiftBusinessError) setDetailEntry(null);
-  }, [data.shiftBusinessError]);
   const select = (tab: WorkTab) => {
     if (workLocked) return;
     setSelectedKey(tab.key);
@@ -130,6 +127,18 @@ export function EmployeeWorkPage() {
   };
   // 接口按最新优先返回，消息流从上到下按时间正序展示。
   const entries = data.shiftBusinessItems.filter((item) => item.shopId === shopId).reverse();
+  // 抽屉始终使用当前门店刷新后的数据。恢复可编辑时关闭详情，由员工重新打开编辑。
+  const detailEntry = detailEntryId
+    ? entries.find(entry => entry.id === detailEntryId && !data.canEditBusiness(entry))
+    : undefined;
+  const { setPreviewImage } = data;
+  const detailVersion = detailEntry?.version;
+  React.useLayoutEffect(() => {
+    if (!detailEntryId) return;
+    if (detailVersion === undefined) setDetailEntryId(null);
+    // 记录失权、离开当前门店或版本变化时，同时关闭上一版的图片预览。
+    return () => setPreviewImage(null);
+  }, [detailEntryId, detailVersion, setPreviewImage]);
   const feed = React.useRef<HTMLDivElement>(null);
   const newestEntryId = entries.at(-1)?.id;
   React.useLayoutEffect(() => {
@@ -256,7 +265,10 @@ export function EmployeeWorkPage() {
                       key={entry.id}
                       entry={entry}
                       mine={entry.submitterId === data.user?.id}
-                      onOpen={() => setDetailEntry(entry)}
+                      onOpen={() => {
+                        if (data.canEditBusiness(entry)) data.businessEditor.openEdit(entry, shift);
+                        else setDetailEntryId(entry.id);
+                      }}
                     />
                   ))
                 ) : (
@@ -349,17 +361,17 @@ export function EmployeeWorkPage() {
           setProofKey(recordShift.id + ":" + proof.shopId);
         }}
       />
-      <Dialog
+      <Sheet
         open={Boolean(detailEntry)}
         onOpenChange={(open) => {
-          if (!open) setDetailEntry(null);
+          if (!open) setDetailEntryId(null);
         }}
       >
-        <DialogContent className="pd-work-dialog max-h-[90dvh] max-w-2xl overflow-y-auto rounded-[15px]">
-          <DialogHeader>
-            <DialogTitle>业务记录详情</DialogTitle>
-            <DialogDescription>查看凭证、计薪归属与修订历史。</DialogDescription>
-          </DialogHeader>
+        <SheetContent side="right" className="pd-work-dialog w-full sm:max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>业务记录详情</SheetTitle>
+            <SheetDescription>查看凭证、计薪归属与修订历史。</SheetDescription>
+          </SheetHeader>
           {detailEntry && (
             <BusinessEntryCard
               entry={detailEntry}
@@ -367,18 +379,10 @@ export function EmployeeWorkPage() {
               viewerUserId={data.user?.id}
               editWindow={data.artifactEditWindow(detailEntry.editExpiresAt)}
               onPreview={data.setPreviewImage}
-              onEdit={
-                data.canEditBusiness(detailEntry)
-                  ? () => {
-                      data.businessEditor.openEdit(detailEntry, shift ?? undefined);
-                      setDetailEntry(null);
-                    }
-                  : undefined
-              }
             />
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
       <BusinessEntryEditor editor={data.businessEditor} onPreview={data.setPreviewImage} />
       <ImagePreviewDialog image={data.previewImage} onChange={data.setPreviewImage} />
     </div>

@@ -57,7 +57,7 @@ def references(conn, shop_id, day, *, kinds=("refund", "transfer", "cost")):
     result = {kind: 0 for kind in kinds}
     placeholders = ",".join("?" for _ in kinds)
     for row in conn.execute(
-        "SELECT b.type,b.amount_cents FROM business_entries b JOIN schedules s ON s.id=b.target_shift_id "
+        "SELECT b.type,b.amount_cents FROM active_business_entries b JOIN schedules s ON s.id=b.target_shift_id "
         "WHERE b.shop_id=? AND s.date=? AND s.status='active' AND b.checked_status='confirmed' "
         f"AND b.type IN ({placeholders}) ORDER BY b.id",
         (shop_id, day, *kinds),
@@ -107,7 +107,7 @@ def daily_listing(conn, date_from, date_to, shop_id=None, include_voided=False):
     indexed = {(r["shop_id"], r["date"]): r for r in rows}
     pending_sources = defaultdict(dict)
     for source in conn.execute("""
-            SELECT b.shop_id,s.date,b.type,b.amount_cents FROM business_entries b
+            SELECT b.shop_id,s.date,b.type,b.amount_cents FROM active_business_entries b
             JOIN schedules s ON b.target_shift_id=s.id
             WHERE s.date BETWEEN ? AND ? AND s.status='active' AND b.checked_status='confirmed'
             AND b.type IN ('refund','transfer','cost') AND (? IS NULL OR b.shop_id=?)""",
@@ -424,7 +424,7 @@ def profit_report(conn, year, month=None, shop_id=None):
                 warnings.append({"code": "HISTORICAL_INPUT_INCOMPLETE", "message": "历史班次含空白或未来输入，计算金额不代表完成或已发工资", "shopId": sid, "count": item["incompleteCount"] + item["futureCount"]})
             if item["recordCount"]:
                 warnings.append({"code": "HISTORICAL_PAYMENT_UNKNOWN", "message": "历史工资为备份计算结果，公布及付款状态未知", "shopId": sid, "count": item["recordCount"]})
-    for row in conn.execute("SELECT * FROM adjustments WHERE date>=? AND date<=? AND voided=0 ORDER BY date,id", (start, end)):
+    for row in conn.execute("SELECT * FROM wage_adjustments WHERE date>=? AND date<=? AND voided=0 ORDER BY date,id", (start, end)):
         key = (row["shop_id"], row["date"])
         if key in by_day:
             if row["date"] <= today:

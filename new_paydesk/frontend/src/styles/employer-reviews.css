@@ -432,10 +432,16 @@
 }
 .rv .money:focus-within {
   border-color: var(--purple);
+  outline: 2px solid var(--purple);
+  outline-offset: -2px;
   box-shadow: 0 0 0 3px var(--tint);
+}
+.rv .money > input:focus-visible {
+  outline: none;
 }
 .rv .money:has([aria-invalid="true"]) {
   border-color: var(--red);
+  outline-color: var(--red);
 }
 .rv .money:has([readonly]) {
   background: var(--bg);
@@ -3190,6 +3196,38 @@ body:has(.rv dialog[open]) {
   flex-wrap: wrap;
   gap: 6px;
   max-width: 100%;
+}
+.rv .rv-transfer .owner {
+  margin-left: 0;
+  flex: 1 1 255px;
+}
+.rv .rv-transfer .grow {
+  display: none;
+}
+.rv .rv-transfer .actions {
+  margin-left: auto;
+}
+.rv .rv-transfer-amounts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.rv .dlgBody .rv-transfer-amounts {
+  margin-block: 12px;
+  padding: 12px;
+  background: #f6f1fd;
+  border-radius: 10px;
+}
+.rv .rv-transfer-reason {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
 }
 .rv .rv-entry-note {
   overflow-wrap: anywhere;

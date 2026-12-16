@@ -98,7 +98,8 @@ def _wage_displays(connection, items):
     for r in connection.execute(f'SELECT * FROM proofs WHERE shift_id IN ({placeholders}) ORDER BY phase,id', ids):
         proofs[(r['shift_id'], r['shop_id'])].append(r)
     entries = defaultdict(list)
-    for r in connection.execute(f'SELECT * FROM business_entries WHERE target_shift_id IN ({placeholders}) ORDER BY id', ids):
+    for r in connection.execute(f"""SELECT * FROM active_business_entries
+            WHERE type <> 'salaryTransfer' AND target_shift_id IN ({placeholders}) ORDER BY id""", ids):
         entries[r['target_shift_id']].append(r)
     for item in selected:
         latest = snapshots[item['id']]

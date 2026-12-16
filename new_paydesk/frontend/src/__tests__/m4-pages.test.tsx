@@ -35,7 +35,7 @@ function reviewEntry(change: Partial<M4Schemas["ReviewBusinessItem"]> = {}): M4S
     sourceShift: shift, targetShift: shift, shopId: "a", shopName: "甲店", submitterId: shift.employeeId,
     submitterName: shift.employeeName, type: "refund", typeLabel: "退款", formulaModule: "refund", amountCents: 29,
     occurredAt: NOW, fileIds: ["receipt"], note: "", firstSubmittedAt: NOW, editExpiresAt: NOW, updatedAt: NOW,
-    version: 1, checkedStatus: "pending", canEdit: true, history: [], reviewHistory: [], isAttributedToShift: true,
+    version: 1, checkedStatus: "pending", canEdit: true, canWithdraw: false, history: [], reviewHistory: [], isAttributedToShift: true,
     ...change,
   };
 }
@@ -274,6 +274,36 @@ describe("工资核算 · 按员工整周确认", () => {
 });
 
 describe("M4 六页交互", () => {
+  it("换号调薪按原提交人显示双向金额，整笔通过或撤销并同步核对状态", async () => {
+    let entry = reviewEntry({
+      type: "salaryTransfer", typeLabel: "换号调薪",
+      salaryPeer: { employeeId: "employee-b", employeeName: "员工乙" },
+      amountCents: 1300, salaryDirection: "senderMinus", attributionMode: "employee",
+    });
+    const writes: unknown[] = [];
+    install("/employer/reviews", (path, init) => {
+      if (path === "/api/v1/business-entries/entry/review") {
+        const body = JSON.parse(init.body as string);
+        writes.push(body);
+        entry = { ...entry, version: entry.version + 1,
+          checkedStatus: body.action === "confirm" ? "confirmed" : "pending" };
+        return json({ entry });
+      }
+      if (path.endsWith("/review")) return json({ ...review(), businessEntries: [entry] });
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "整笔通过" }, { timeout: 4000 }));
+    const dialog = screen.getByRole("dialog", { name: "核对双方工资" });
+    expect(dialog).toHaveTextContent(/员工甲.*[-−]¥13.00.*员工乙.*\+¥13.00/);
+    expect(writes).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole("button", { name: "确认通过" }));
+    fireEvent.click(await screen.findByRole("button", { name: "撤销核对" }));
+    expect(screen.getByRole("button", { name: "确认撤销" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("撤销原因"), { target: { value: "方向录反" } });
+    fireEvent.click(screen.getByRole("button", { name: "确认撤销" }));
+    expect(await screen.findByRole("button", { name: "整笔通过" })).toBeVisible();
+    expect(writes).toMatchObject([{ action: "confirm", version: 1 }, { action: "reset", version: 2, reason: "方向录反" }]);
+  });
   it("退回业务直接记入历史，可从当前版本撤销且不需要填写原因", async () => {
     let entry = reviewEntry();
     const writes: unknown[] = [];

@@ -10,7 +10,10 @@ from app.core.errors import ERROR_RESPONSES
 from app.core.idempotency import StoredResponse, remember, replay
 from app.core.locks import write_lock, write_tx
 from app.core.security import client_ip, require_session, revalidate_session
-from app.schemas.business import BusinessEntryId, BusinessTargetsResponse, SaveBusinessEntryRequest, SaveBusinessEntryResponse, ShiftBusinessEntriesResponse
+from app.schemas.business import (
+    BusinessEntryId, BusinessTargetsResponse, SaveBusinessEntryRequest, SaveBusinessEntryResponse,
+    ShiftBusinessEntriesResponse, WithdrawBusinessEntryRequest,
+)
 from app.schemas.common import Identifier
 from app.schemas.proofs import UploadedFileResponse
 from app.schemas.schedules import IsoDate
@@ -29,7 +32,7 @@ def shift_business_entries(shift_id: Annotated[Identifier, Path(alias="shiftId")
         return ShiftBusinessEntriesResponse.model_validate(service.shift_business_entries(conn, actor, shift_id))
 
 
-@router.get("/shifts/{shiftId}/business-targets", response_model=BusinessTargetsResponse, summary="业务归属候选", description=APPROVED_DESCRIPTION + "仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。")
+@router.get("/shifts/{shiftId}/business-targets", response_model=BusinessTargetsResponse, summary="业务归属候选", description=APPROVED_DESCRIPTION + "换号调薪使用 salaryEmployeeTargets，向源班员工及店长提供其他已启用员工的编号和姓名。普通班次仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。")
 def business_targets(
     request: Request,
     shift_id: Annotated[Identifier, Path(alias="shiftId")],
@@ -70,7 +73,7 @@ def upload_business_image(
         raise
 
 
-@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "6 类业务支持 window/manual/recent 归属。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留。源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。")
+@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "普通业务支持 window/manual/recent 归属。换号调薪由当班员工通过 employee 直接选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。")
 def save_business_entry(
     request: Request,
     entry_id: Annotated[BusinessEntryId, Path(alias="entryId")],
@@ -81,7 +84,11 @@ def save_business_entry(
         actor = revalidate_session(request, conn)
         service.check_write_access(conn, actor, entry_id, body.source_shift_id)
         endpoint = "PUT /api/v1/business-entries/{entryId}"
-        hashed = request_hash(body, entryId=entry_id)
+        # Keep pre-migration request IDs replayable for ordinary business entries.
+        intent = body if body.salary_direction is not None else body.model_dump(
+            mode="json", by_alias=True, exclude={"salary_direction"},
+        )
+        hashed = request_hash(intent, entryId=entry_id)
         previous = replay(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed)
         if previous is not None:
             return JSONResponse(status_code=previous.status, content=previous.body)
@@ -91,6 +98,32 @@ def save_business_entry(
             wecom.enqueue_refund(conn, request.app.state.settings, row)
         record_audit(conn, actor_id=actor["id"], action="business.save", target_type="business_entry",
                      target_id=entry_id, reason=body.reason.strip() or "首次录入业务", before=before, after=after, ip=client_ip(request))
+        result = SaveBusinessEntryResponse(entry=service.entry_item(conn, actor, row))
+        remember(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed,
+                 response=StoredResponse(status=200, body=result.model_dump(mode="json", by_alias=True)))
+        return result
+
+
+@router.post("/business-entries/{entryId}/withdraw", response_model=SaveBusinessEntryResponse,
+             dependencies=[Depends(csrf_contract)], summary="撤回本人业务",
+             description=APPROVED_DESCRIPTION + "首次提交未满24小时的待核对或已退回业务可由提交人撤回。已撤回业务保留历史并退出核对和计薪。")
+def withdraw_business_entry(
+    request: Request,
+    entry_id: Annotated[BusinessEntryId, Path(alias="entryId")],
+    body: WithdrawBusinessEntryRequest,
+    request_id: Annotated[str, Depends(request_id_contract)],
+) -> SaveBusinessEntryResponse:
+    with request_db(request) as conn, write_lock, write_tx(conn):
+        actor = revalidate_session(request, conn)
+        row = service.authorize_withdraw(conn, actor, entry_id)
+        endpoint = "POST /api/v1/business-entries/{entryId}/withdraw"
+        hashed = request_hash(body, entryId=entry_id)
+        previous = replay(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed)
+        if previous is not None:
+            return JSONResponse(status_code=previous.status, content=previous.body)
+        before, after, row = service.withdraw_entry(conn, actor, row, body)
+        record_audit(conn, actor_id=actor["id"], action="business.withdraw", target_type="business_entry",
+                     target_id=entry_id, reason=body.reason.strip(), before=before, after=after, ip=client_ip(request))
         result = SaveBusinessEntryResponse(entry=service.entry_item(conn, actor, row))
         remember(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed,
                  response=StoredResponse(status=200, body=result.model_dump(mode="json", by_alias=True)))

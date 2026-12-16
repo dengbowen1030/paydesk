@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCsrfSnapshot } from "@/api/client";
 import { m4Api, type M4Schemas, type ReviewDetail } from "@/api/m4";
 import type { ImagePreview } from "@/components/handoff/HandoffDetails";
+import { sumCents } from "@/components/pay/ManagerPay";
 import { centsToYuanInput, getBeijingTodayYmd } from "@/lib/format";
 import { moneyInput } from "@/features/pay/shared";
 import { useM4Mutation, useScopeEpoch } from "@/features/pay/useM4Mutation";
@@ -17,47 +18,113 @@ export const businessReasons = {
   reject: "请核实金额、凭证和计薪归属后重新提交",
 };
 
-type Draft = {
+export type ReviewExtraItemDraft = { id: string; name: string; amount: string };
+type ExtraItemFields = { startExtraItems: ReviewExtraItemDraft[]; endExtraItems: ReviewExtraItemDraft[] };
+type Draft = ExtraItemFields & {
   start: string;
   end: string;
   startShipped: string;
   startTraded: string;
+  startExtra: string;
   endShipped: string;
   endTraded: string;
+  endExtra: string;
   reason: string;
   edited?: boolean;
   version: number;
   proofVersions: Record<string, number>;
 };
 
-export function reviewAmounts(draft: Draft) {
+export const amountError = "发货和交易金额不能为负，额外金额可正可负。请保留至多两位小数，合计和差额不能超出范围。";
+
+export function reviewMoney(input: string, signed = false) {
+  const text = input.trim().replace(/^[＋+](?=[\d.])/, "").replace(/^[−－]/, "-");
+  return moneyInput(text.replace(/^(-?)\./, (_, sign) => sign + "0."), signed);
+}
+
+function savedItems(side: "start" | "end", items: M4Schemas["ReviewExtraItem"][] = []) {
+  return items.map(({ name, amountCents }, index) => ({
+    id: `saved-${side}-${index}`,
+    name,
+    amount: centsToYuanInput(amountCents),
+  }));
+}
+
+function isItemDraftList(value: unknown): value is ReviewExtraItemDraft[] {
+  return Array.isArray(value) &&
+    value.every((row) => row && typeof row.id === "string" && row.id &&
+      typeof row.name === "string" && typeof row.amount === "string") &&
+    new Set(value.map((row) => row.id)).size === value.length;
+}
+
+export function reviewAmounts(draft: Omit<Draft, keyof ExtraItemFields> & Partial<ExtraItemFields>) {
   let invalid = false;
-  function read(value: string) {
+  let itemError = "";
+  function read(value: string, signed = false) {
     if (!value.trim()) return null;
-    const cents = moneyInput(value);
+    const cents = reviewMoney(value, signed);
     if (cents === null) invalid = true;
     return cents;
   }
-  function total(shipped: number | null, traded: number | null, legacy: string) {
-    if (shipped === null && traded === null) return read(legacy);
-    if (shipped === null || traded === null) return null;
-    if (!Number.isSafeInteger(shipped + traded)) {
-      invalid = true;
-      return null;
-    }
-    return shipped + traded;
+  function sum(...parts: number[]) {
+    const cents = sumCents(parts);
+    if (cents === null) invalid = true;
+    return cents;
   }
-  const startShippedCents = read(draft.startShipped),
-    startTradedCents = read(draft.startTraded);
-  const endShippedCents = read(draft.endShipped),
-    endTradedCents = read(draft.endTraded);
-  const startCents = total(startShippedCents, startTradedCents, draft.start);
-  const endCents = total(endShippedCents, endTradedCents, draft.end);
-  const diff = startCents !== null && endCents !== null ? endCents - startCents : null;
+  function row(side: "start" | "end") {
+    const shipped = read(draft[`${side}Shipped`]);
+    const traded = read(draft[`${side}Traded`]);
+    const rawExtra = draft[`${side}Extra`].trim();
+    const extra = read(rawExtra, true);
+    const rows = draft[`${side}ExtraItems`] ?? [];
+    const items: M4Schemas["ReviewExtraItem"][] = [];
+    for (const [index, row] of rows.entries()) {
+      const name = row.name.trim();
+      const amountCents = read(row.amount, true);
+      const label = `${side === "start" ? "上班" : "下班"}第 ${index + 1} 笔额外金额`;
+      if (!name || Array.from(name).length > 50) {
+        itemError ||= `${label}的类型须填写 1–50 个字`;
+      } else if (amountCents === null) {
+        itemError ||= row.amount.trim() ? `${label}格式有误，请输入范围内的金额，最多两位小数` : `请填写${label}`;
+      } else {
+        items.push({ name, amountCents: amountCents || 0 });
+      }
+    }
+    // The server validates the named subtotal before it can be offset by the standalone amount.
+    const itemTotal = sumCents(items.map((item) => item.amountCents));
+    if (itemTotal === null) itemError ||= `${side === "start" ? "上班" : "下班"}额外金额明细合计超出范围`;
+    const extraTotal = (rawExtra && extra === null) || items.length !== rows.length || itemTotal === null
+      ? null
+      : sumCents([extra ?? 0, itemTotal]);
+    if (extraTotal === null) invalid = true;
+    let total = null;
+    if (shipped !== null && traded !== null && extraTotal !== null) {
+      total = sum(shipped, traded, extraTotal);
+    } else if (!draft[`${side}Shipped`].trim() && !draft[`${side}Traded`].trim() && !rawExtra && !rows.length) {
+      total = read(draft[side], true); // Historical totals may have no breakdown.
+    }
+    return { shipped, traded, extra, items, extraTotal, total };
+  }
+  const start = row("start");
+  const end = row("end");
+  const diff = start.total !== null && end.total !== null ? sum(end.total, -start.total) : null;
   return {
     invalid,
     diff,
-    values: { startCents, endCents, startShippedCents, startTradedCents, endShippedCents, endTradedCents },
+    itemError,
+    extraTotals: { start: start.extraTotal, end: end.extraTotal },
+    values: {
+      startCents: start.total,
+      endCents: end.total,
+      startShippedCents: start.shipped,
+      startTradedCents: start.traded,
+      startExtraCents: start.extra,
+      startExtraItems: start.items,
+      endShippedCents: end.shipped,
+      endTradedCents: end.traded,
+      endExtraCents: end.extra,
+      endExtraItems: end.items,
+    },
   };
 }
 export function useEmployerReviewsData(initial?: { date: string; shiftId: string }) {
@@ -110,8 +177,12 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
       version: shop.version,
       startShipped: centsToYuanInput(shop.startShippedCents),
       startTraded: centsToYuanInput(shop.startTradedCents),
+      startExtra: centsToYuanInput(shop.startExtraCents),
+      startExtraItems: savedItems("start", shop.startExtraItems),
       endShipped: centsToYuanInput(shop.endShippedCents),
       endTraded: centsToYuanInput(shop.endTradedCents),
+      endExtra: centsToYuanInput(shop.endExtraCents),
+      endExtraItems: savedItems("end", shop.endExtraItems),
       proofVersions: { ...shop.currentProofVersions },
     };
   }
@@ -141,10 +212,14 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
             "end",
             "startShipped",
             "startTraded",
+            "startExtra",
             "endShipped",
             "endTraded",
+            "endExtra",
           ] as const)
             if (typeof saved[field] === "string") base[field] = saved[field];
+          for (const field of ["startExtraItems", "endExtraItems"] as const)
+            if (isItemDraftList(saved[field])) base[field] = saved[field];
           base.edited = true;
         } else if (!restore || saved) forget(value.shift.id, shop.shopId);
         return [shop.shopId, base] as const;
@@ -193,9 +268,9 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
       view?.shops.find((item) => item.shopId === shop)?.status === "checked"
     )
       return;
-    // Once a part is edited, never silently fall back to a previously saved total.
-    const resetStart = "startShipped" in values || "startTraded" in values;
-    const resetEnd = "endShipped" in values || "endTraded" in values;
+    // A new row suppresses a historical total until removed. Keep the total for an add/undo pair.
+    const resetStart = "startShipped" in values || "startTraded" in values || "startExtra" in values;
+    const resetEnd = "endShipped" in values || "endTraded" in values || "endExtra" in values;
     setDrafts((old) => ({
       ...old,
       [shop]: {
@@ -212,14 +287,19 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
     const draft = drafts[shop];
     if (!draft) return;
     try {
-      const { invalid, diff, values } = reviewAmounts(draft);
-      if (invalid) throw new Error("金额须非负且最多两位小数，合计不得超过安全整数范围");
+      const { invalid, diff, itemError, values } = reviewAmounts(draft);
+      if (invalid) throw new Error(itemError || amountError);
       if (action === "confirm" && (diff === null || !draft.proofVersions.start || !draft.proofVersions.end))
         throw new Error("确认前须有上下班两套凭证及完整起止金额");
+      const previous = view?.shops.find((item) => item.shopId === shop);
+      const { startExtraItems, endExtraItems, ...amounts } = values;
       const body: M4Schemas["SaveShopReviewRequest"] = {
         action,
         version: draft.version,
-        ...values,
+        ...amounts,
+        // An absent list preserves server entries. Explicitly send [] when the last row was removed.
+        ...((startExtraItems.length || previous?.startExtraItems?.length) && { startExtraItems }),
+        ...((endExtraItems.length || previous?.endExtraItems?.length) && { endExtraItems }),
         proofVersions: { ...draft.proofVersions },
         reason: proofReasons[action],
       };
@@ -246,7 +326,11 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
       mutation.setError((err as Error).message);
     }
   }
-  function reviewBusiness(entry: M4Schemas["ReviewBusinessItem"], action: M4Schemas["BusinessReviewAction"]) {
+  function reviewBusiness(
+    entry: M4Schemas["ReviewBusinessItem"],
+    action: M4Schemas["BusinessReviewAction"],
+    reviewReason?: string,
+  ) {
     if (
       mutation.locked ||
       mutation.conflict ||
@@ -254,13 +338,15 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
       !view?.businessEntries.some((item) => item.id === entry.id && item.version === entry.version)
     )
       return;
-    const reason = businessReasons[action];
+    const reason = reviewReason?.trim() || businessReasons[action];
     const notice = { confirm: "业务已通过", reset: "业务已恢复待核", reject: "已退回，等待修正重交" };
     void mutation.run(
       (requestId) => m4Api.reviewBusiness(entry.id, { action, version: entry.version, reason }, requestId),
       notice[action],
       (result) => {
-        const updated = { ...result.entry, isAttributedToShift: result.entry.targetShiftId === shiftId };
+        const reviewed = result.entry;
+        const reviewShift = reviewed.type === "salaryTransfer" ? reviewed.sourceShiftId : reviewed.targetShiftId;
+        const updated = { ...reviewed, isAttributedToShift: reviewShift === shiftId };
         const update = (old: ReviewDetail) => {
           const businessEntries = old.businessEntries.map((item) => (item.id === entry.id ? updated : item));
           const ready =
@@ -268,7 +354,7 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
             old.shops.length > 0 &&
             old.shops.every((item) => item.status === "checked") &&
             businessEntries.every(
-              (item) => item.targetShiftId !== old.shift.id || item.checkedStatus === "confirmed",
+              (item) => !item.isAttributedToShift || item.checkedStatus === "confirmed",
             );
           return { ...old, businessEntries, ready };
         };

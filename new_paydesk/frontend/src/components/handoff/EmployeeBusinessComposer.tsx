@@ -14,12 +14,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { BUSINESS_TYPE_META, BUSINESS_TYPE_ORDER } from "@/features/handoff/handoffMeta";
+import { BUSINESS_TYPE_META, BUSINESS_TYPE_ORDER, EMPLOYEE_BUSINESS_TYPES } from "@/features/handoff/handoffMeta";
 import {
   useBusinessEntryEditor,
   type ShiftContextSummary,
 } from "@/features/handoff/useBusinessEntryEditor";
-import { ErrorNotice, ImageThumbnail, type PreviewHandler } from "./HandoffDetails";
+import { ArtifactHistory, ErrorNotice, ImageThumbnail, type PreviewHandler } from "./HandoffDetails";
+import { SalaryDirectionTools, SalaryPreview } from "./SalaryTransfer";
 
 import "@/components/chat/composer.css";
 import "./employee-business-composer.css";
@@ -30,15 +31,20 @@ export function EmployeeBusinessForm({
   editor,
   onPreview,
   checkedIn = false,
+  onWithdraw,
+  onCancel,
 }: {
   editor: Editor;
   onPreview: PreviewHandler;
   checkedIn?: boolean;
+  onWithdraw?: () => void;
+  onCancel?: () => void;
 }) {
   const draft = editor.draft;
   const id = React.useId();
   const note = React.useRef<HTMLTextAreaElement>(null);
   const files = React.useRef<HTMLInputElement>(null);
+  const [paired, setPaired] = React.useState(false);
 
   React.useLayoutEffect(() => {
     const input = note.current;
@@ -48,22 +54,33 @@ export function EmployeeBusinessForm({
   }, [draft?.note]);
 
   if (!draft) return null;
+  const transfer = draft.type === "salaryTransfer";
+  const editing = draft.mode === "edit";
+  // A roster refresh may keep the same colleague but change the linked shift.
+  // Require an explicit re-selection for new drafts, even with a single option.
+  const selected = editor.employeeTargets.find(target => target.employeeId === draft.targetEmployeeId);
+  const shiftChanged = !transfer && selected && selected.targetShiftId !== draft.targetShiftId &&
+    draft.targetShiftId !== editor.editingEntry?.targetShiftId;
+  const types = editing ? (transfer ? [draft.type] : BUSINESS_TYPE_ORDER) : EMPLOYEE_BUSINESS_TYPES;
   const needsCheckIn = draft.mode === "create" && !checkedIn;
   const amount = parseYuanToCents(draft.amountYuan);
   const invalidAmount = amount === null || amount <= 0 || amount > 99_999_999_999;
   const hasAmount = Boolean(draft.amountYuan.trim());
   const hasInput = hasAmount || draft.fileIds.length > 0 || Boolean(draft.note.trim());
-  const reason = needsCheckIn
-    ? "请先在本店上班打卡"
-    : invalidAmount
-      ? hasAmount
-        ? "请输入大于 0 的金额，最多 9 位整数、2 位小数"
-        : "请填写金额"
-      : !draft.fileIds.length
-        ? "请添加至少一张业务截图"
-        : "";
+  const validationMessage = () => {
+    if (needsCheckIn) return "请先在本店上班打卡";
+    if (shiftChanged) return "同事的班次已变更，请重新选择员工";
+    if (editor.salaryTargetIssue) return editor.salaryTargetIssue;
+    if (invalidAmount) return hasAmount ? "请输入大于 0 的金额，最多 9 位整数、2 位小数" : "请填写金额";
+    if (!draft.fileIds.length) return "请添加至少一张业务截图";
+    if (editing && !editor.changed && !editor.editingEntry?.rejectionReason) return "请先修改业务内容";
+    if (editor.requiresReason && !draft.reason.trim()) return "请填写修改原因";
+    return "";
+  };
+  const reason = validationMessage();
   const disabled =
-    Boolean(reason) ||
+    Boolean(editor.withdrawalRetry) ||
+    (Boolean(reason) && !editor.retryableError) ||
     editor.isSaving ||
     editor.isUploadingImage ||
     (editor.isReadOnly && !editor.retryableError);
@@ -72,8 +89,8 @@ export function EmployeeBusinessForm({
     : editor.retryableError
       ? "重试提交记录"
       : draft.mode === "edit"
-        ? "保存修改"
-        : "提交记录";
+        ? editor.editingEntry?.rejectionReason ? "修改并重提" : "保存修改"
+        : transfer ? "发送" : "提交记录";
   const SubmitIcon = editor.isSaving ? Loader2 : editor.retryableError ? RotateCw : ArrowUp;
   const uploadDisabled = editor.isLocked || draft.fileIds.length >= 3;
 
@@ -103,7 +120,7 @@ export function EmployeeBusinessForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (disabled) return;
-        note.current?.focus({ preventScroll: true });
+        if (!editing) note.current?.focus({ preventScroll: true });
         void editor.submitBusinessEntry();
       }}
       onDragOver={(event) => event.preventDefault()}
@@ -121,8 +138,8 @@ export function EmployeeBusinessForm({
       <div className="pd-business-tools">
         <Select
           value={draft.type}
-          disabled={editor.isLocked}
-          onValueChange={(type) => editor.patchDraft({ type: type as BusinessType })}
+          disabled={editor.isLocked || (editing && transfer)}
+          onValueChange={(type) => editor.selectType(type as BusinessType)}
         >
           <SelectTrigger aria-label="业务类型">
             <ListFilter aria-hidden="true" />
@@ -130,7 +147,7 @@ export function EmployeeBusinessForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {BUSINESS_TYPE_ORDER.map((type) => (
+            {types.map((type) => (
               <SelectItem key={type} value={type}>
                 {BUSINESS_TYPE_META[type].label}
               </SelectItem>
@@ -138,14 +155,14 @@ export function EmployeeBusinessForm({
           </SelectContent>
         </Select>
         <Select
-          value={draft.targetEmployeeId}
+          value={shiftChanged || (transfer && !selected) ? "" : draft.targetEmployeeId}
           onValueChange={editor.selectTargetEmployee}
-          disabled={editor.isLocked}
+          disabled={editor.isLocked || (transfer && !editor.employeeTargets.length)}
         >
-          <SelectTrigger aria-label="计薪员工">
+          <SelectTrigger aria-label={transfer ? "对方员工" : "计薪员工"}>
             <UserRound aria-hidden="true" />
-            <small>计薪</small>
-            <SelectValue placeholder="选择员工" />
+            <small>{transfer ? "对方" : "计薪"}</small>
+            <SelectValue placeholder={transfer ? "选择同事" : "选择员工"} />
           </SelectTrigger>
           <SelectContent>
             {editor.employeeTargets.map((target) => (
@@ -169,21 +186,11 @@ export function EmployeeBusinessForm({
             placeholder="输入金额"
           />
         </label>
+        {transfer && !paired && <SalaryDirectionTools editor={editor} />}
       </div>
-      {editor.requiresReason && (
-        <div className="mb-2 space-y-1">
-          <Label htmlFor={id} className="text-xs">
-            修改原因
-          </Label>
-          <Textarea
-            id={id}
-            value={draft.reason}
-            disabled={editor.isLocked}
-            maxLength={500}
-            onChange={(event) => editor.patchDraft({ reason: event.target.value })}
-            placeholder="必填，1–500 字"
-          />
-        </div>
+      {transfer && (
+        <SalaryPreview editor={editor} paired={paired} amount={invalidAmount ? null : amount}
+          onToggle={() => setPaired(!paired)} />
       )}
       <div
         className="conversation-compose"
@@ -222,10 +229,14 @@ export function EmployeeBusinessForm({
         <ErrorNotice error={editor.formError ?? editor.retryableError} />
         <ErrorNotice error={editor.targetsError} />
         {editor.retryableError && (
-          <p className="text-xs text-amber-700">提交结果尚未确认，请重试本次记录。</p>
+          <p className="text-xs text-amber-700">
+            {editor.withdrawalRetry ? "撤回结果尚未确认，请重试撤回。" : "提交结果尚未确认，请重试本次记录。"}
+          </p>
         )}
-        {editor.isReadOnly && (
-          <p className="text-xs text-rose-700">首次提交已满 24 小时，如需更正请联系店长</p>
+        {editor.isReadOnly && !editor.retryableError && (
+          <p className="text-xs text-rose-700">
+            {editor.stale ? "这笔业务已更新，当前草稿仅供查看。请关闭后重新打开。" : "首次提交已满 24 小时，如需更正请联系店长"}
+          </p>
         )}
         <div className="conversation-compose-actions">
           <input
@@ -259,26 +270,62 @@ export function EmployeeBusinessForm({
           >
             {editor.isUploadingImage
               ? "正在上传截图…"
-              : needsCheckIn || hasInput
+              : needsCheckIn || hasInput || transfer
                 ? reason
                 : editor.isLoadingTargets
                   ? "正在加载可选员工…"
                   : ""}
           </span>
-          <Button
+          {!editing && <Button
             type="submit"
             size="icon"
             aria-label={submitLabel}
+            className={transfer ? "pd-salary-send" : undefined}
             title={reason || submitLabel + "（Ctrl + Enter）"}
             disabled={disabled}
           >
+            {transfer && submitLabel}
             <SubmitIcon
               aria-hidden="true"
               className={editor.isSaving ? "animate-spin" : undefined}
             />
-          </Button>
+          </Button>}
         </div>
       </div>
+      {editor.requiresReason && (
+        <div className="mt-4 space-y-2">
+          <Label htmlFor={id}>修改原因</Label>
+          <Textarea
+            id={id}
+            value={draft.reason}
+            disabled={editor.isLocked}
+            maxLength={500}
+            onChange={(event) => editor.patchDraft({ reason: event.target.value })}
+            placeholder="必填，1–500 字"
+          />
+        </div>
+      )}
+      {editing && editor.editingEntry && (
+        <div className="mt-4 space-y-4">
+          <ArtifactHistory history={editor.editingEntry.history ?? []} kind="business" onPreview={onPreview} />
+          <div className="flex flex-wrap justify-end gap-2">
+            {editor.canWithdraw && onWithdraw && !editor.retryableError && (
+              <Button type="button" variant="outline" className="mr-auto text-rose-700"
+                onClick={onWithdraw} disabled={editor.isLocked}>撤回业务</Button>
+            )}
+            {onCancel && (
+              <Button type="button" variant="outline" onClick={onCancel}
+                disabled={editor.isSaving || editor.isUploadingImage || Boolean(editor.retryableError)}>
+                {editor.changed || draft.reason ? "放弃修改" : "关闭"}
+              </Button>
+            )}
+            {editor.withdrawalRetry ? (
+              <Button type="button" variant="destructive" disabled={editor.isSaving}
+                onClick={() => void editor.withdrawBusinessEntry(editor.withdrawalRetry!)}>重试撤回</Button>
+            ) : <Button type="submit" disabled={disabled}>{submitLabel}</Button>}
+          </div>
+        </div>
+      )}
     </form>
   );
 }
@@ -306,16 +353,11 @@ export function EmployeeBusinessComposer({
   const editor = useBusinessEntryEditor({ nowMs, employeeFlow: true });
   const lockKey = shift.id + ":" + shopId;
   const { draft } = editor;
-  const dirty = Boolean(
-    !checkedOut &&
-      editor.open &&
-      draft &&
-      (draft.note.trim() ||
-        draft.amountYuan.trim() ||
-        draft.fileIds.length ||
-        draft.type !== "refund" ||
-        draft.targetEmployeeId !== shift.employeeId),
-  );
+  const dirty = !checkedOut && editor.open && [draft, editor.otherDraft].some(item => item && (
+    item.note.trim() || item.amountYuan.trim() || item.fileIds.length ||
+    (item.type !== "refund" && item.type !== "salaryTransfer") ||
+    (item.targetEmployeeId && item.targetEmployeeId !== shift.employeeId)
+  ));
   React.useEffect(() => {
     onDraftChange?.(lockKey, dirty);
     return () => onDraftChange?.(lockKey, false);

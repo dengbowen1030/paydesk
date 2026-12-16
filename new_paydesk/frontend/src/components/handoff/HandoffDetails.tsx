@@ -41,9 +41,11 @@ import {
   BUSINESS_TYPE_META,
   PROOF_PHASE_META,
   REVIEW_CHECK_STATUS_META,
+  salaryPeerOf,
   type ArtifactEditWindowState,
 } from "@/features/handoff/handoffMeta";
 import { formatBeijingDateTime, SHIFT_META } from "@/lib/format";
+import { OrderHandoff, SalaryImpact } from "./SalaryTransfer";
 
 export type ImagePreview = {
   url: string;
@@ -337,6 +339,8 @@ function Snapshot({
   onPreview: PreviewHandler;
 }) {
   if (!value) return <p className="text-xs text-slate-500">首次提交前无记录</p>;
+  const transfer = value.type === "salaryTransfer" || !!value.salaryDirection;
+  const peer = value.salaryPeer ?? value.targetShift;
   const fileIds =
     kind === "proof"
       ? [
@@ -352,6 +356,11 @@ function Snapshot({
         <p className="tabular-nums">版本 v{value.version}</p>
       )}
       {typeof value.typeLabel === "string" && <p>{value.typeLabel}</p>}
+      {transfer && !!peer && typeof peer === "object" && "employeeName" in peer &&
+        typeof peer.employeeName === "string" && <p>对方员工　{peer.employeeName}</p>}
+      {value.salaryDirection === "senderPlus" && <p>提交人加，对方减</p>}
+      {value.salaryDirection === "senderMinus" && <p>提交人减，对方加</p>}
+      {typeof value.withdrawnAt === "string" && <p>已撤回 · 不参与计薪</p>}
       {typeof value.amountCents === "number" && (
         <MoneyText cents={value.amountCents} />
       )}
@@ -361,6 +370,7 @@ function Snapshot({
         </p>
       )}
       {(["sourceShift", "targetShift"] as const).map((key) => {
+        if (transfer && key === "targetShift") return null;
         const shift = value[key];
         if (!shift || typeof shift !== "object" || Array.isArray(shift))
           return null;
@@ -526,6 +536,9 @@ export function BusinessRelationBadge({
   viewerUserId?: string;
 }) {
   const fromThisShift = entry.sourceShiftId === contextShiftId;
+  if (entry.type === "salaryTransfer") {
+    return <Badge variant="slate">{fromThisShift ? "本班发起调薪" : "他班发起调薪"}</Badge>;
+  }
   const label = fromThisShift
     ? entry.targetShiftId === contextShiftId ? "本班提交" : "本班代录至他班"
     : viewerUserId && entry.targetShift.employeeId === viewerUserId
@@ -564,14 +577,27 @@ export function BusinessEntryCard({
           <span className="break-words text-sm font-medium">
             {entry.shopName}
           </span>
-          {entry.rejectionReason ? <Badge variant="rose">未通过</Badge> : <ReviewBadge status={entry.checkedStatus} />}
+          {entry.withdrawnAt ? <Badge variant="slate">已撤回</Badge> :
+            entry.rejectionReason ? <Badge variant="rose">未通过</Badge> : <ReviewBadge status={entry.checkedStatus} />}
         </div>
         <MoneyText
           cents={entry.amountCents}
           className="text-right font-semibold"
         />
       </div>
-      {entry.rejectionReason && (
+      {entry.withdrawnAt && (
+        <p className="break-words text-sm text-slate-600">
+          {formatBeijingDateTime(entry.withdrawnAt)} 已撤回，不参与核对和计薪。撤回原因　{entry.withdrawalReason}
+        </p>
+      )}
+      {entry.type === "salaryTransfer" && (
+        <div className="space-y-1 text-sm">
+          <SalaryImpact entry={entry} />
+          <p><OrderHandoff sender={entry.submitterName} other={salaryPeerOf(entry).employeeName} /></p>
+          <p>{entry.withdrawnAt ? "撤回前的调薪提议" : entry.checkedStatus === "confirmed" ? "已核对，双方工资已同步调整" : "店长核对后生效"}</p>
+        </div>
+      )}
+      {!entry.withdrawnAt && entry.rejectionReason && (
         <p className="break-words rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
           未通过原因：{entry.rejectionReason}
           {!manager && <span className="block">{onEdit ? "请编辑后重新提交审核。" : "当前不可编辑，请联系店长更正。"}</span>}
@@ -591,17 +617,17 @@ export function BusinessEntryCard({
           </dd>
         </div>
         <div>
-          <dt className="text-slate-400">→ 计薪归属班次</dt>
+          <dt className="text-slate-400">{entry.type === "salaryTransfer" ? "对方员工" : "→ 计薪归属班次"}</dt>
           <dd className="break-words tabular-nums">
-            {entry.targetShift.employeeName} · {entry.targetShift.date} ·{" "}
-            {SHIFT_META[entry.targetShift.slot].label}
+            {entry.type === "salaryTransfer" ? salaryPeerOf(entry).employeeName :
+              `${entry.targetShift.employeeName} · ${entry.targetShift.date} · ${SHIFT_META[entry.targetShift.slot].label}`}
           </dd>
         </div>
       </dl>
       <p className="text-xs text-slate-500 tabular-nums">
         发生于 {formatBeijingDateTime(entry.occurredAt)} · v{entry.version}
       </p>
-      {editWindow && (
+      {editWindow && !entry.withdrawnAt && !(entry.type === "salaryTransfer" && entry.checkedStatus === "confirmed") && (
         <p
           className={`text-xs tabular-nums ${editWindow.isExpired ? "text-rose-700" : editWindow.isExpiringSoon ? "text-amber-700" : "text-slate-500"}`}
         >
@@ -611,7 +637,7 @@ export function BusinessEntryCard({
         </p>
       )}
       <p className="text-xs text-slate-500">
-        {entry.attributionMode === "window" ? "按打卡窗口归属" : "手动指定归属"}{" "}
+        {entry.type === "salaryTransfer" ? "换号调薪" : entry.attributionMode === "window" ? "按打卡窗口归属" : "手动指定归属"}{" "}
         · 提交人：{entry.submitterName}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -633,7 +659,7 @@ export function BusinessEntryCard({
         kind="business"
         onPreview={onPreview}
       />
-      {onEdit ? (
+      {onEdit && !entry.withdrawnAt && !(entry.type === "salaryTransfer" && entry.checkedStatus === "confirmed") ? (
         <Button size="touch" variant="outline" onClick={onEdit}>
           {manager ? "修改已有业务" : "编辑"}
         </Button>

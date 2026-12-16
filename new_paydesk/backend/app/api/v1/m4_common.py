@@ -59,7 +59,12 @@ def read(request, model, operation):
 
 def mutate(request, body, model, operation, *, action, target="", status=200):
     endpoint = request.method + " " + request.scope["route"].path
-    hashed = request_hash(body, **request.path_params)
+    intent = body
+    if action == "review.shop":
+        # Old clients omit item lists. Preserve their hashes and distinguish an explicit [] (clear).
+        omitted = {"start_extra_items", "end_extra_items"} - body.model_fields_set
+        intent = body.model_dump(mode="json", by_alias=True, exclude=omitted)
+    hashed = request_hash(intent, **request.path_params)
     request_id = request.headers["X-Request-Id"]
     with request_db(request) as conn, write_lock, write_tx(conn):
         actor = revalidate_session(request, conn, manager=True)

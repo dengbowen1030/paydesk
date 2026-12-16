@@ -1083,7 +1083,7 @@ export interface paths {
         };
         /**
          * 业务归属候选
-         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。换号调薪使用 salaryEmployeeTargets，向源班员工及店长提供其他已启用员工的编号和姓名。普通班次仅返回脱敏 ShiftBrief。window 取实际上班窗口并冻结 max_work_id；已提交 entryId 使用首次提交时归属窗口。manual 从指定日期选择班次；他人目标必须属于已公开周，旧业务的既有目标仍保留。recentEmployeeTargets 仅返回员工编号、姓名与目标班次编号：本人源班本店已打卡后，可选择本店源班之前最近3个有效班次的员工（先取3班再去重），不开放其他未公开排班。
          */
         get: operations["business_targets_api_v1_shifts__shiftId__business_targets_get"];
         put?: never;
@@ -1124,10 +1124,30 @@ export interface paths {
         get?: never;
         /**
          * 保存分类业务
-         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。6 类业务支持 window/manual/recent 归属。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。recent 限本人源班或同店源班之前最近3个有效班次的员工，要求本班本店已打卡，旧业务原目标可保留。源班次与计薪目标班次同时锁定 work_started，不能代替真实打卡。修改已确认业务重置 pending 并保留核对事件。源/目标取消或归属窗口变化返回 BUSINESS_CONFLICT。
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。普通业务支持 window/manual/recent 归属。换号调薪由当班员工通过 employee 直接选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。
          */
         put: operations["save_business_entry_api_v1_business_entries__entryId__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-entries/{entryId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 撤回本人业务
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。首次提交未满24小时的待核对或已退回业务可由提交人撤回。已撤回业务保留历史并退出核对和计薪。
+         */
+        post: operations["withdraw_business_entry_api_v1_business_entries__entryId__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1340,7 +1360,7 @@ export interface paths {
         get?: never;
         /**
          * 保存草稿或确认门店核对
-         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。
+         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。上下班分开合计发货金额、交易金额、单笔额外金额及各额外项目。额外项目按数组顺序保存，金额可正可负或为零，传空数组清除。
          */
         put: operations["save_shop_review_api_v1_shifts__shiftId__reviews_shops__shopId__put"];
         post?: never;
@@ -1361,7 +1381,7 @@ export interface paths {
         put?: never;
         /**
          * 确认、退回待核或驳回分类业务
-         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。
+         * @description 仅 approved manager 可访问，employee 返回 403 FORBIDDEN；其他状态返回 403 ACCOUNT_NOT_APPROVED。reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。换号调薪确认与撤销整笔生效，双方工资归入原提交班次的业务日。已撤回业务不能核对。
          */
         post: operations["review_business_entry_api_v1_business_entries__entryId__review_post"];
         delete?: never;
@@ -2452,7 +2472,7 @@ export interface components {
          * AttributionMode
          * @enum {string}
          */
-        AttributionMode: "window" | "manual" | "recent";
+        AttributionMode: "window" | "manual" | "recent" | "employee";
         /** AuditLog */
         AuditLog: {
             /**
@@ -2705,6 +2725,19 @@ export interface components {
         };
         /** BusinessEntryItem */
         BusinessEntryItem: {
+            /** @description 换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。 */
+            salaryPeer?: components["schemas"]["SalaryPeer"] | null;
+            /** @description 仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。 */
+            salaryDirection?: components["schemas"]["SalaryDirection"] | null;
+            /** Withdrawnat */
+            withdrawnAt?: string | null;
+            /** Withdrawalreason */
+            withdrawalReason?: string | null;
+            /**
+             * Canwithdraw
+             * @default false
+             */
+            canWithdraw: boolean;
             /**
              * Rejectionreason
              * @description 分类业务尚待修正的不通过原因，仅原提交人与店长可见。
@@ -2806,6 +2839,11 @@ export interface components {
         /** BusinessTargetsResponse */
         BusinessTargetsResponse: {
             /**
+             * Salaryemployeetargets
+             * @description 换号调薪可选的其他已启用员工，仅含编号和姓名，与排班无关。
+             */
+            salaryEmployeeTargets?: components["schemas"]["SalaryPeer"][];
+            /**
              * Date
              * Format: date
              * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
@@ -2833,7 +2871,7 @@ export interface components {
          * BusinessType
          * @enum {string}
          */
-        BusinessType: "refund" | "transfer" | "usedDeposit" | "deposit" | "cost" | "afterSales";
+        BusinessType: "refund" | "transfer" | "usedDeposit" | "deposit" | "cost" | "afterSales" | "salaryTransfer";
         /** BusinessVersionItem */
         BusinessVersionItem: {
             /** Actorname */
@@ -5603,7 +5641,7 @@ export interface components {
             /** Shifts */
             shifts: components["schemas"]["WageShiftUnitItem"][];
             /** Adjustments */
-            adjustments: components["schemas"]["AdjustmentItem"][];
+            adjustments: components["schemas"]["WageAdjustmentItem"][];
             /**
              * Shiftcommissioncents
              * @description 整数分，可为负数；禁止浮点或字符串金额。
@@ -7969,6 +8007,19 @@ export interface components {
         };
         /** ReviewBusinessItem */
         ReviewBusinessItem: {
+            /** @description 换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。 */
+            salaryPeer?: components["schemas"]["SalaryPeer"] | null;
+            /** @description 仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。 */
+            salaryDirection?: components["schemas"]["SalaryDirection"] | null;
+            /** Withdrawnat */
+            withdrawnAt?: string | null;
+            /** Withdrawalreason */
+            withdrawalReason?: string | null;
+            /**
+             * Canwithdraw
+             * @default false
+             */
+            canWithdraw: boolean;
             /**
              * Rejectionreason
              * @description 分类业务尚待修正的不通过原因，仅原提交人与店长可见。
@@ -8061,7 +8112,10 @@ export interface components {
             canEdit: boolean;
             /** History */
             history: components["schemas"]["BusinessVersionItem"][];
-            /** Isattributedtoshift */
+            /**
+             * Isattributedtoshift
+             * @description 本班是否负责核对。普通业务按计薪目标班次，换号调薪按提交班次。
+             */
             isAttributedToShift: boolean;
             /** Reviewhistory */
             reviewHistory: components["schemas"]["ReviewEventItem"][];
@@ -8097,6 +8151,19 @@ export interface components {
             after: {
                 [key: string]: unknown;
             };
+        };
+        /** ReviewExtraItem */
+        ReviewExtraItem: {
+            /**
+             * Name
+             * @description 额外项目类型名，去除首尾空白后须为 1 到 50 个字符。
+             */
+            name: string;
+            /**
+             * Amountcents
+             * @description 精确有符号整数分，JavaScript安全整数范围。
+             */
+            amountCents: number;
         };
         /** ReviewOverviewResponse */
         ReviewOverviewResponse: {
@@ -8139,10 +8206,30 @@ export interface components {
             startShippedCents?: number | null;
             /** Starttradedcents */
             startTradedCents?: number | null;
+            /**
+             * Startextracents
+             * @description 上班额外金额，整数分，可正可负，留空按零参与合计。
+             */
+            startExtraCents?: number | null;
+            /**
+             * Startextraitems
+             * @description 上班新增额外项目，按录入顺序保存。显式传空数组清除。
+             */
+            startExtraItems?: components["schemas"]["ReviewExtraItem"][];
             /** Endshippedcents */
             endShippedCents?: number | null;
             /** Endtradedcents */
             endTradedCents?: number | null;
+            /**
+             * Endextracents
+             * @description 下班额外金额，整数分，可正可负，留空按零参与合计。
+             */
+            endExtraCents?: number | null;
+            /**
+             * Endextraitems
+             * @description 下班新增额外项目，按录入顺序保存。显式传空数组清除。
+             */
+            endExtraItems?: components["schemas"]["ReviewExtraItem"][];
             /**
              * Shopid
              * @description 稳定不透明标识，不随姓名变更。
@@ -8201,6 +8288,22 @@ export interface components {
          * @enum {string}
          */
         Role: "manager" | "employee";
+        /**
+         * SalaryDirection
+         * @enum {string}
+         */
+        SalaryDirection: "senderPlus" | "senderMinus";
+        /** SalaryPeer */
+        SalaryPeer: {
+            /**
+             * Employeeid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            employeeId: string;
+            /** Employeename */
+            employeeName: string;
+        };
         /** SaveBusinessEntryRequest */
         SaveBusinessEntryRequest: {
             /**
@@ -8222,6 +8325,8 @@ export interface components {
              */
             shopId: string;
             type: components["schemas"]["BusinessType"];
+            /** @description 换号调薪必填，金额仅填一次正整数分。 */
+            salaryDirection?: components["schemas"]["SalaryDirection"] | null;
             /**
              * Amountcents
              * @description 正整数分，严禁 0、负数或小数
@@ -8235,15 +8340,14 @@ export interface components {
             attributionMode: components["schemas"]["AttributionMode"];
             /**
              * Targetemployeeid
-             * @description window/recent 模式必填，必须与计薪目标班次的员工一致。
+             * @description employee 模式直接选择换号调薪对方，window/recent 模式必须与计薪目标班次的员工一致。
              */
             targetEmployeeId?: string | null;
             /**
              * Targetshiftid
-             * @description 稳定不透明标识，不随姓名变更。
-             * @example user-1
+             * @description 普通业务和旧版按班次调薪必填，直接选人调薪请省略。
              */
-            targetShiftId: string;
+            targetShiftId?: string | null;
             /** Fileids */
             fileIds: string[];
             /**
@@ -8395,10 +8499,30 @@ export interface components {
             startShippedCents?: number | null;
             /** Starttradedcents */
             startTradedCents?: number | null;
+            /**
+             * Startextracents
+             * @description 上班额外金额，整数分，可正可负，留空按零参与合计。
+             */
+            startExtraCents?: number | null;
+            /**
+             * Startextraitems
+             * @description 上班新增额外项目，按录入顺序保存。显式传空数组清除。
+             */
+            startExtraItems?: components["schemas"]["ReviewExtraItem"][];
             /** Endshippedcents */
             endShippedCents?: number | null;
             /** Endtradedcents */
             endTradedCents?: number | null;
+            /**
+             * Endextracents
+             * @description 下班额外金额，整数分，可正可负，留空按零参与合计。
+             */
+            endExtraCents?: number | null;
+            /**
+             * Endextraitems
+             * @description 下班新增额外项目，按录入顺序保存。显式传空数组清除。
+             */
+            endExtraItems?: components["schemas"]["ReviewExtraItem"][];
             action: components["schemas"]["ShopReviewAction"];
             /** Version */
             version: number;
@@ -9764,6 +9888,102 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * WageAdjustmentItem
+         * @description Only wage detail can contain a transfer. Manual adjustment input stays restricted.
+         */
+        WageAdjustmentItem: {
+            /**
+             * Id
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            id: string;
+            /**
+             * Shopid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            shopId: string;
+            /** Shopname */
+            shopName: string;
+            /**
+             * Employeeid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            employeeId: string;
+            /** Employeename */
+            employeeName: string;
+            /** Empnamesnapshot */
+            empNameSnapshot: string;
+            /**
+             * Date
+             * Format: date
+             * @description 有效公历日期 YYYY-MM-DD，按北京时间解释。
+             * @example 2026-12-01
+             */
+            date: string;
+            /**
+             * Month
+             * @description 归属月份 YYYY-MM。
+             * @example 2026-12
+             */
+            month: string;
+            /** Type */
+            type: components["schemas"]["AdjustmentType"] | "换号调薪";
+            nature: components["schemas"]["AdjustmentNature"];
+            /**
+             * Amountcents
+             * @description 正整数分，严禁 0、负数或小数
+             */
+            amountCents: number;
+            /**
+             * Signedamountcents
+             * @description bonus 为正 amountCents，deduction 为负 amountCents。
+             * @example 12500
+             */
+            signedAmountCents: number;
+            /** Note */
+            note: string;
+            /** Ishistorical */
+            isHistorical: boolean;
+            /** Legacylocked */
+            legacyLocked: boolean;
+            /**
+             * Canmodify
+             * @description 当前记录是否允许修订或作废。已作废、无关联来源的历史锁定记录均不可修改。
+             */
+            readonly canModify: boolean;
+            /**
+             * Version
+             * @description 客户端最后读取的版本；写事务内比较，过期返回 VERSION_CONFLICT。
+             * @example 1
+             */
+            version: number;
+            /** Voided */
+            voided: boolean;
+            /** Voidedat */
+            voidedAt: string | null;
+            /** Actorname */
+            actorName: string;
+            /**
+             * Createdat
+             * Format: date-time
+             * @description 包含时区的 ISO8601 时间戳。
+             * @example 2026-12-01T06:00:00+08:00
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             * @description 包含时区的 ISO8601 时间戳。
+             * @example 2026-12-01T06:00:00+08:00
+             */
+            updatedAt: string;
+            /** History */
+            history: components["schemas"]["AdjustmentEventItem"][];
+        };
         /** WageBreakdown */
         WageBreakdown: {
             /** Shopnames */
@@ -10001,6 +10221,20 @@ export interface components {
         WageStatementMutationResponse: {
             statement: components["schemas"]["WageStatementItem"];
             detail: components["schemas"]["ManagerEmployeeWageDetailResponse"];
+        };
+        /** WithdrawBusinessEntryRequest */
+        WithdrawBusinessEntryRequest: {
+            /**
+             * Version
+             * @description 客户端最后读取的版本；写事务内比较，过期返回 VERSION_CONFLICT。
+             * @example 1
+             */
+            version: number;
+            /**
+             * Reason
+             * @description 撤回原因，保留在操作记录中。
+             */
+            reason: string;
         };
         /** WorkCheckInRequest */
         WorkCheckInRequest: {
@@ -17382,6 +17616,129 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SaveBusinessEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveBusinessEntryResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdraw_business_entry_api_v1_business_entries__entryId__withdraw_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawBusinessEntryRequest"];
             };
         };
         responses: {

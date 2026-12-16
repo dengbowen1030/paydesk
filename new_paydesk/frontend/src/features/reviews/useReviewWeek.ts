@@ -57,7 +57,7 @@ export function useReviewWeek(d: Reviews, initialShop = "") {
         const detail = d.detail.data?.shift.id === s.id ? d.detail.data : undefined;
         const shopDetail = detail?.shops.find((p) => p.shopId === shopId);
         const entries =
-          detail?.businessEntries.filter((e) => e.shopId === shopId && e.targetShiftId === s.id) ?? [];
+          detail?.businessEntries.filter((e) => e.shopId === shopId && e.isAttributedToShift) ?? [];
         const done = shopDetail
           ? shopDetail.status === "checked" && entries.every((e) => e.checkedStatus === "confirmed")
           : (status?.checked ?? item.ready);

@@ -20,6 +20,100 @@
 .pd-work-dialog .pd-work-business-form {
   border-radius: 14px;
 }
+.pd-work-dialog .pd-work-business-form button[type="submit"] {
+  background: #7c2ee6;
+}
+.pd-work-business-feed .pd-work-record-bubble.pd-work-salary {
+  width: 364px;
+}
+.pd-salary-direction {
+  display: flex;
+  min-height: 38px;
+  padding: 3px;
+  gap: 2px;
+  background: #ece6f3;
+  border-radius: 10px;
+}
+.pd-salary-direction button,
+.pd-salary-switch,
+.pd-salary-pair button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.pd-salary-direction button[aria-pressed="true"] {
+  background: white;
+  color: var(--chat-accent);
+  box-shadow: 0 1px 4px rgb(32 9 54 / 9%);
+}
+.pd-salary-switch {
+  min-height: 38px;
+  white-space: nowrap;
+  color: var(--chat-accent);
+}
+.pd-salary-switch:hover,
+.pd-salary-pair button:hover {
+  background: var(--chat-tint);
+}
+.pd-salary-values,
+.pd-salary-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+}
+.pd-salary-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 14px;
+  margin: 0 0 10px;
+  border-radius: 10px;
+  background: #f1ebfb;
+  color: var(--chat-ink);
+}
+.pd-salary-values {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.pd-salary-values > span:last-child {
+  font-size: 13px;
+  color: var(--chat-muted);
+}
+.pd-salary-pair {
+  max-width: 100%;
+  gap: 8px;
+}
+.pd-salary-pair > span,
+.pd-salary-pair button {
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: white;
+}
+.pd-salary-pair button {
+  flex: none;
+  padding: 11px;
+  color: var(--chat-accent);
+}
+.pd-salary-pair button:disabled,
+.pd-salary-direction button:disabled {
+  opacity: .6;
+}
+@media (max-width: 640px) {
+  .pd-work-business-form .pd-business-tools > :is([role="combobox"], .pd-business-amount) {
+    flex: 1 1 134px;
+    min-width: 0;
+    height: 44px;
+  }
+  .pd-salary-direction button,
+  .pd-salary-switch,
+  .pd-salary-pair button {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+}
 .pd-business-tools {
   display: flex;
   align-items: center;
@@ -100,6 +194,16 @@
   flex: 1;
   font-size: 13px;
   line-height: 18px;
+}
+.pd-work-business-form .conversation-compose .conversation-compose-actions button.pd-salary-send {
+  width: auto;
+  min-width: 82px;
+  padding-inline: 14px;
+  border-radius: 10px;
+}
+.pd-work-business-form .conversation-compose .conversation-compose-actions button.pd-salary-send svg {
+  width: 17px;
+  height: 17px;
 }
 .pd-business-attachments {
   display: flex;

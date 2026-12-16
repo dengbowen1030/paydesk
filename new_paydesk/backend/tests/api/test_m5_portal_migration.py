@@ -13,6 +13,7 @@ import pytest
 
 from app.core.migrate import migrate
 from app.core.security import verify_password
+from app.services.backup_service import check_database
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "migrate_portal_db.py"
@@ -85,13 +86,14 @@ def test_real_portal_baseline_migrates_accounts_finance_images_and_preserves_sou
     report = portal.migrate_portal_db(source, target)
 
     assert fingerprints(source.parent) == before
-    assert report["applied_versions"] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    assert report["applied_versions"] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     assert report["source_sha256"] == before[source.name]
     assert report["requires_relogin"] is True
     assert report["target_table_counts"]["sessions"] == 0
     assert set(report["files"]) == {"paydesk.sqlite3", "proof-files/img_old.png", "proof-files/chat_old.png",
                                      "proof-files/archive/unreferenced.png"}
     assert json.loads((target / "migration-manifest.json").read_text(encoding="utf-8")) == report
+    assert check_database(target / "paydesk.sqlite3", restore=True) == report["target_table_counts"]
     for relative, item in report["files"].items():
         path = target / relative
         assert path.stat().st_size == item["size"]
@@ -182,7 +184,7 @@ def test_cli_works_with_explicit_picture_root_and_outputs_a_reviewable_manifest(
     assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
     assert payload["success"] is True
-    assert payload["appliedVersions"] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    assert payload["appliedVersions"] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     assert Path(payload["database"]) == target / "paydesk.sqlite3"
     assert payload["fileCount"] == 4
     assert (target / "migration-manifest.json").is_file()
