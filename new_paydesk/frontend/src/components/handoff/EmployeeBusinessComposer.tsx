@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowUp, ListFilter, Loader2, Plus, RotateCw, UserRound } from "lucide-react";
+import { ArrowUp, CheckCircle2, ChevronUp, ListFilter, Loader2, Plus, RotateCw, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { parseYuanToCents } from "@/lib/format";
 import type { BusinessType } from "@/api/types";
@@ -33,12 +33,14 @@ export function EmployeeBusinessForm({
   checkedIn = false,
   onWithdraw,
   onCancel,
+  onCollapse,
 }: {
   editor: Editor;
   onPreview: PreviewHandler;
   checkedIn?: boolean;
   onWithdraw?: () => void;
   onCancel?: () => void;
+  onCollapse?: () => void;
 }) {
   const draft = editor.draft;
   const id = React.useId();
@@ -61,7 +63,8 @@ export function EmployeeBusinessForm({
   const selected = editor.employeeTargets.find(target => target.employeeId === draft.targetEmployeeId);
   const shiftChanged = !transfer && selected && selected.targetShiftId !== draft.targetShiftId &&
     draft.targetShiftId !== editor.editingEntry?.targetShiftId;
-  const types = editing ? (transfer ? [draft.type] : BUSINESS_TYPE_ORDER) : EMPLOYEE_BUSINESS_TYPES;
+  const availableTypes = editing ? (transfer ? [draft.type] : BUSINESS_TYPE_ORDER) : EMPLOYEE_BUSINESS_TYPES;
+  const types = editor.isAfterShiftSupplement ? availableTypes.filter(type => type !== "afterSales") : availableTypes;
   const needsCheckIn = draft.mode === "create" && !checkedIn;
   const amount = parseYuanToCents(draft.amountYuan);
   const invalidAmount = amount === null || amount <= 0 || amount > 99_999_999_999;
@@ -187,6 +190,14 @@ export function EmployeeBusinessForm({
           />
         </label>
         {transfer && !paired && <SalaryDirectionTools editor={editor} />}
+        {onCollapse && (
+          <div className="pd-supplement-controls">
+            <span>下班补充</span>
+            <button type="button" aria-label="收起下班补充" disabled={editor.isLocked} onClick={onCollapse}>
+              收起<ChevronUp size={15} />
+            </button>
+          </div>
+        )}
       </div>
       {transfer && (
         <SalaryPreview editor={editor} paired={paired} amount={invalidAmount ? null : amount}
@@ -330,17 +341,7 @@ export function EmployeeBusinessForm({
   );
 }
 
-/** Each shop owns its draft; switching tabs never replaces an in-flight submission. */
-export function EmployeeBusinessComposer({
-  shift,
-  shopId,
-  nowMs,
-  checkedIn,
-  checkedOut = false,
-  onPreview,
-  onLockChange,
-  onDraftChange,
-}: {
+interface ComposerProps {
   shift: ShiftContextSummary;
   shopId: string;
   nowMs: number;
@@ -349,11 +350,30 @@ export function EmployeeBusinessComposer({
   onPreview: PreviewHandler;
   onLockChange: (key: string, locked: boolean) => void;
   onDraftChange?: (key: string, dirty: boolean) => void;
-}) {
-  const editor = useBusinessEntryEditor({ nowMs, employeeFlow: true });
+}
+
+/** 下班打卡后新开补充草稿，不能沿用已放弃的当班业务编号和截图。 */
+export function EmployeeBusinessComposer(props: ComposerProps) {
+  const key = [props.shift.id, props.shopId, props.checkedOut ? "after" : "work"].join(":");
+  return <ComposerSession key={key} {...props} />;
+}
+
+function ComposerSession({
+  shift,
+  shopId,
+  nowMs,
+  checkedIn,
+  checkedOut = false,
+  onPreview,
+  onLockChange,
+  onDraftChange,
+}: ComposerProps) {
+  const [expanded, setExpanded] = React.useState(false);
+  const showForm = !checkedOut || (checkedIn && expanded);
+  const editor = useBusinessEntryEditor({ nowMs, employeeFlow: true, createAfterShift: checkedOut });
   const lockKey = shift.id + ":" + shopId;
   const { draft } = editor;
-  const dirty = !checkedOut && editor.open && [draft, editor.otherDraft].some(item => item && (
+  const dirty = editor.open && [draft, editor.otherDraft].some(item => item && (
     item.note.trim() || item.amountYuan.trim() || item.fileIds.length ||
     (item.type !== "refund" && item.type !== "salaryTransfer") ||
     (item.targetEmployeeId && item.targetEmployeeId !== shift.employeeId)
@@ -362,21 +382,34 @@ export function EmployeeBusinessComposer({
     onDraftChange?.(lockKey, dirty);
     return () => onDraftChange?.(lockKey, false);
   }, [lockKey, dirty, onDraftChange]);
-  const locked =
-    editor.isSaving || editor.isUploadingImage || (!checkedOut && Boolean(editor.retryableError));
   React.useEffect(() => {
-    if (!checkedOut && !editor.open) editor.openCreate(shift, shopId);
-  }, [checkedOut, editor.open, editor.openCreate, shift, shopId]);
+    if (showForm && !editor.open) editor.openCreate(shift, shopId);
+  }, [showForm, editor.open, editor.openCreate, shift, shopId]);
   React.useEffect(() => {
-    onLockChange(lockKey, locked);
+    onLockChange(lockKey, editor.isLocked);
     return () => onLockChange(lockKey, false);
-  }, [lockKey, locked, onLockChange]);
-  if (checkedOut) {
+  }, [lockKey, editor.isLocked, onLockChange]);
+  if (!showForm) {
     return (
-      <p className="pd-work-business-form" role="status">
-        本店已下班，仅可查看业务记录。
-      </p>
+      <div className="pd-supplement-bar">
+        <div className="pd-supplement-status" role="status">
+          <span><CheckCircle2 size={16} />本店已下班</span>
+          {dirty ? "已保留未提交的补充草稿" : "点击业务卡片可修改原记录"}
+        </div>
+        {checkedIn && (
+          <button type="button" className="pd-supplement-start" onClick={() => setExpanded(true)}>
+            <Plus size={17} />{dirty ? "继续下班补充" : "下班补充"}
+          </button>
+        )}
+      </div>
     );
   }
-  return <EmployeeBusinessForm checkedIn={checkedIn} editor={editor} onPreview={onPreview} />;
+  return (
+    <EmployeeBusinessForm
+      checkedIn={checkedIn}
+      editor={editor}
+      onPreview={onPreview}
+      onCollapse={checkedOut ? () => setExpanded(false) : undefined}
+    />
+  );
 }

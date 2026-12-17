@@ -57,7 +57,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("当班业务录入", () => {
-  it("未打卡可准备草稿，不能绕过按钮提交，打卡后 Ctrl + Enter 提交，下班停止录入", async () => {
+  it("未打卡可准备草稿，不能绕过按钮提交，打卡后 Ctrl + Enter 提交，下班只显示补充入口", async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     const onLockChange = vi.fn();
     const onPreview = vi.fn();
@@ -71,6 +71,7 @@ describe("当班业务录入", () => {
     );
     const { rerender } = render(composer(false));
     const note = await screen.findByLabelText("业务备注");
+    expect(screen.queryByRole("button", { name: "下班补充" })).not.toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "提交记录" });
     const add = screen.getByRole("button", { name: "添加截图" });
     expect(submit).not.toHaveTextContent("提交记录");
@@ -104,7 +105,7 @@ describe("当班业务录入", () => {
     await waitFor(() => expect(note).toHaveValue(""));
     rerender(composer(true, true));
     expect(screen.queryByRole("button", { name: "提交记录" })).not.toBeInTheDocument();
-    expect(screen.getByText(/仅可查看业务记录/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "下班补充" })).toBeVisible();
   });
 
   it("拖入多张截图后可移除，非法金额禁止提交，网络错误重试保持原记录和请求编号", async () => {

@@ -30,8 +30,8 @@ def insert_user(db, user_id="u1", name="张三", role="boss", username=None):
 
 
 def test_empty_database_migrates_all_versions_and_rerun_is_noop(db):
-    assert migrate(db) == list(range(1, 16))
-    assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(i,) for i in range(1, 16)]
+    assert migrate(db) == list(range(1, 17))
+    assert db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(i,) for i in range(1, 17)]
     assert migrate(db) == []
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
@@ -41,7 +41,7 @@ def test_checkout_migration_preserves_unfinished_attendance_without_inventing_ex
     migrate(db, target_version=10)
     seed_m2_referenced_rows(db, 10)
     existing = db.execute("SELECT * FROM work_entries ORDER BY id").fetchall()
-    assert existing and migrate(db) == [11, 12, 13, 14, 15]
+    assert existing and migrate(db) == [11, 12, 13, 14, 15, 16]
     assert db.execute("SELECT * FROM work_entries ORDER BY id").fetchall() == [(*row, None) for row in existing]
     db.execute("UPDATE work_entries SET exited_at=entered_at+60")
     assert migrate(db) == []
@@ -84,7 +84,7 @@ def test_review_extra_items_migrate_without_recounting_existing_extras(db):
     seed_m2_referenced_rows(db, 14)
     db.execute("""INSERT INTO review_shops VALUES ('shift-a','shop-a',75,250,'{}','pending',1,180,'manager')""")
     db.execute("INSERT INTO review_shop_amounts VALUES ('shift-a','shop-a',100,0,100,100,-25,50)")
-    assert migrate(db) == [15]
+    assert migrate(db) == [15, 16]
     assert db.execute("SELECT * FROM review_shop_amounts").fetchone() == (
         "shift-a", "shop-a", 100, 0, 100, 100, -25, 50, "[]", "[]")
     assert db.execute("SELECT start_cents,end_cents FROM review_shops").fetchone() == (75, 250)

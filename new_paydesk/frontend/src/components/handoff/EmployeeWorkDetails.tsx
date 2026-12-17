@@ -319,6 +319,7 @@ export function BusinessRecordBubble({
         dateTime={entry.firstSubmittedAt}
         className={`pd-work-record-time ${mine ? "text-right" : "text-left"}`}
       >
+        {entry.isAfterShiftSupplement && <span className="pd-work-supplement-label">下班补充</span>}
         {entry.submitterName}　{formatBeijingHHmm(entry.firstSubmittedAt)}
       </time>
       <button

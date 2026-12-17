@@ -68,6 +68,12 @@ const EmployerProfitReportsPage = React.lazy(() =>
 const EmployerImportPage = React.lazy(() =>
   import("@/pages/employer/EmployerImportPage").then(module => ({ default: module.EmployerImportPage }))
 );
+const EmployerWecomPage = React.lazy(() =>
+  import("@/pages/employer/EmployerWecomPage").then(module => ({ default: module.EmployerWecomPage }))
+);
+const EmployerWecomRecordsPage = React.lazy(() =>
+  import("@/pages/employer/EmployerWecomRecordsPage").then(module => ({ default: module.EmployerWecomRecordsPage }))
+);
 const EmployerBackupsPage = React.lazy(() =>
   import("@/pages/employer/EmployerBackupsPage").then(module => ({ default: module.EmployerBackupsPage }))
 );
@@ -242,6 +248,8 @@ function AppRouterGuard() {
         <Route path="profit-reports" element={<EmployerProfitReportsPage />} />
         <Route path="import" element={<EmployerImportPage />} />
         <Route path="backups" element={<EmployerBackupsPage />} />
+        <Route path="wecom" element={<EmployerWecomPage />} />
+        <Route path="wecom-records" element={<EmployerWecomRecordsPage />} />
         <Route path="shops" element={<ShopsPage />} />
         <Route path="staff" element={<StaffPage />} />
         <Route path="account" element={<AccountPage />} />

@@ -1,6 +1,6 @@
 """Durable, single-worker WeCom delivery; no network or image work in mutations.
 
-Automatic notifications are enabled solely by the webhook environment setting.
+Manager routing takes precedence over the legacy webhook defaults.
 HTTP runs outside the SQLite transaction and write_lock, while the maintenance
 gate pins the active database generation. The manual CLI shares the transport.
 Remote acceptance and local acknowledgement cannot be atomic: delivery is at
@@ -18,11 +18,15 @@ import re
 import threading
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from uuid import uuid4
 
 from PIL import Image
+
+from app.services.wecom_keys import store_webhook, valid_webhook
+from app.services.wecom_routing import (
+    _enqueue, cancel_pending, cancel_unrouted, destination, list_bots,
+    queue_alert, queue_event, queue_test, read_config, retry_record, retryable, webhook_configured,
+)
 
 from app.core.db import connect_db
 from app.core.errors import AppError
@@ -39,10 +43,6 @@ SUMMARY_KINDS = ("transfer", "afterSales", "cost")
 SLOT_NAMES = {"morning": "早班", "afternoon": "下午班", "evening": "晚班", "overnight": "凌晨班"}
 
 
-def webhook_configured(settings):
-    return bool(settings.wecom_webhook_url and settings.wecom_webhook_url.get_secret_value().strip())
-
-
 def yuan(cents):
     # Do not round via float, including near the integer-cent boundary.
     return f"{'-' if cents < 0 else ''}{abs(cents) // 100}.{abs(cents) % 100:02d}"
@@ -54,25 +54,13 @@ def markdown_name(value):
     return re.sub(r"([\\`*_\[\]()#|])", r"\\\1", value)
 
 
-def _enqueue(conn, *, event_key, kind, messages, now):
-    if not conn.in_transaction:
-        raise RuntimeError("WeCom enqueue requires the caller's write transaction")
-    identifier = "wc_" + uuid4().hex
-    inserted = conn.execute(
-        "INSERT INTO wecom_outbox(id,event_key,kind,payload_json,next_attempt_at,created_at) VALUES (?,?,?,?,?,?) "
-        "ON CONFLICT(event_key) DO NOTHING",
-        (identifier, event_key, kind, json.dumps({"messages": messages, "imageErrors": []}, ensure_ascii=False), now, now),
-    ).rowcount
-    return identifier if inserted else None
-
-
-def enqueue_refund(conn, settings, row):
+def enqueue_refund(conn, settings, row, *, employee_id=None):
     """Snapshot only allowlisted fields and file IDs; called only on creation."""
-    if row["type"] != "refund" or row["version"] != 1 or not webhook_configured(settings):
+    if row["type"] != "refund" or row["version"] != 1:
         return None
     shift = conn.execute("SELECT date,slot FROM schedules WHERE id=?", (row["source_shift_id"],)).fetchone()
     shop = conn.execute("SELECT name FROM shops WHERE id=?", (row["shop_id"],)).fetchone()[0]
-    employee = conn.execute("SELECT name FROM users WHERE id=?", (row["submitter_id"],)).fetchone()[0]
+    employee = conn.execute("SELECT name FROM users WHERE id=?", (employee_id or row["submitter_id"],)).fetchone()[0]
     start, end = SLOTS[shift["slot"]]
     period = f"{start}–{'次日 ' if shift['slot'] == 'overnight' else ''}{end}"
     submitted = datetime.fromtimestamp(row["first_submitted_at"], BEIJING).strftime("%Y-%m-%d %H:%M")
@@ -81,7 +69,8 @@ def enqueue_refund(conn, settings, row):
                f"退款金额：{yuan(row['amount_cents'])} 元\n提交时间：{submitted}")
     messages = [{"msgtype": "markdown", "markdown": {"content": content}}]
     messages.extend({"fileId": identifier} for identifier in json.loads(row["files_json"]))
-    return _enqueue(conn, event_key="refund:" + row["id"], kind="refund", messages=messages, now=row["first_submitted_at"])
+    return queue_event(conn, settings, event_key="refund:" + row["id"], subject="refund:" + row["id"],
+                       kind="refund", messages=messages, now=row["first_submitted_at"])
 
 
 def _stop_withdrawn_refund(conn, row):
@@ -93,21 +82,19 @@ def _stop_withdrawn_refund(conn, row):
         "SELECT 1 FROM business_entry_changes WHERE entry_id=? AND withdrawn_at IS NOT NULL", (entry_id,),
     ).fetchone():
         return False
-    # The existing terminal states distinguish no delivery from partial delivery.
     with write_tx(conn):
-        conn.execute(
-            "UPDATE wecom_outbox SET status=CASE WHEN message_index>0 THEN 'partial' ELSE 'failed' END,"
-            "last_error='退款已撤回，停止发送' WHERE id=? AND status='pending'", (row["id"],),
-        )
+        conn.execute("UPDATE wecom_outbox SET status='cancelled',last_error='退款已撤回，停止发送' "
+                     "WHERE id=? AND status='pending'", (row["id"],))
     return True
 
 
 def enqueue_daily_summary(conn, settings, now_epoch):
     """Enqueue today's snapshot once after the local cutoff; never create arrears."""
-    if not webhook_configured(settings):
+    config = read_config(conn, settings)
+    if not config["routes"]["daily_summary"]:
         return None
     local = datetime.fromtimestamp(now_epoch, BEIJING)
-    if local.strftime("%H:%M") < settings.wecom_daily_summary_time:
+    if local.strftime("%H:%M") < config["summaryTime"]:
         return None
     day = local.date().isoformat()
     key = "daily:" + day
@@ -126,8 +113,8 @@ def enqueue_daily_summary(conn, settings, now_epoch):
         lines.append("今日暂无已核对的转账、售后、成本记录。")
     lines.append(f"**全部门店合计**：转账 {yuan(totals['transfer'])} / 售后 {yuan(totals['afterSales'])} / 成本 {yuan(totals['cost'])}")
     lines.append(f"统计截至 {local.strftime('%H:%M')}（Asia/Shanghai）")
-    return _enqueue(conn, event_key=key, kind="daily_summary",
-                    messages=[{"msgtype": "markdown", "markdown": {"content": "\n".join(lines)}}], now=now_epoch)
+    return queue_event(conn, settings, event_key=key, kind="daily_summary",
+                       messages=[{"msgtype": "markdown", "markdown": {"content": "\n".join(lines)}}], now=now_epoch)
 
 
 def prepare_image(payload):
@@ -168,16 +155,8 @@ class _NoRedirect(HTTPRedirectHandler):
 
 def send_message(webhook_url, payload):
     """Never log the URL, response body or upstream exception text (may echo key)."""
-    try:
-        parsed = urlsplit(webhook_url)
-        query = parse_qs(parsed.query)
-        valid = (parsed.scheme == "https" and parsed.netloc == "qyapi.weixin.qq.com"
-                 and parsed.path == "/cgi-bin/webhook/send" and not parsed.fragment
-                 and set(query) == {"key"} and len(query["key"]) == 1 and bool(query["key"][0]))
-    except ValueError:
-        valid = False
-    if not valid:
-        raise DeliveryError("企业微信 Webhook 地址格式无效，请检查环境变量")
+    if not valid_webhook(webhook_url):
+        raise DeliveryError("企业微信 Webhook 地址格式无效，请检查机器人配置")
     kind = payload["msgtype"]
     if kind in {"markdown", "text"} and len(payload[kind]["content"].encode("utf-8")) > (4096 if kind == "markdown" else 2048):
         raise DeliveryError("消息超过企业微信字节限制")
@@ -211,7 +190,7 @@ def safe_error(error):
 
 
 class RateLimiter:
-    """Rolling minute shared by all message kinds in this single worker."""
+    """Rolling minute shared by deliveries to the same webhook."""
     def __init__(self):
         self.timestamps = deque()
 
@@ -231,7 +210,7 @@ class WecomWorker:
     def __init__(self, application, *, rate_clock=None):
         self.application = application
         self.rate_clock = rate_clock or time.monotonic
-        self.limiter = RateLimiter()
+        self.limiters = {}
         self.stop_event = threading.Event()
         self.tick_lock = threading.Lock()
         self.thread = None
@@ -269,77 +248,137 @@ class WecomWorker:
             except AppError:
                 return False
             settings = self.application.state.settings
-            if not webhook_configured(settings):
-                return False
             now = int(time.time()) if now is None else int(now)
             with closing(connect_db(settings.db_path)) as conn:
                 with write_tx(conn):
                     enqueue_daily_summary(conn, settings, now)
-                    # Random IDs must not let a same-second arrival interrupt
-                    # a refund's markdown/image group. rowid is insertion order.
-                    row = conn.execute("SELECT * FROM wecom_outbox WHERE status='pending' AND next_attempt_at<=? "
-                                       "ORDER BY created_at,rowid LIMIT 1", (now,)).fetchone()
-                if row is None:
-                    return False
-                if _stop_withdrawn_refund(conn, row):
-                    return True
-                if not self.limiter.available(self.rate_clock()):
-                    return False
-                document = json.loads(row["payload_json"])
-                message = document["messages"][row["message_index"]]
-                is_image = "fileId" in message
-                if is_image:
-                    try:
-                        asset = conn.execute("SELECT * FROM proof_files WHERE id=?", (message["fileId"],)).fetchone()
-                        if asset is None:
-                            raise ValueError("missing image")
-                        with images.safe_path(settings.proof_dir, asset).open("rb") as stream:
-                            payload = stream.read(images.MAX_FILE_BYTES + 1)
-                        message = prepare_image(payload)
-                    except Exception as error:
-                        self._advance(conn, row, document, now, image_error=safe_error(error))
-                        return True
-                    # Image preparation runs outside write_lock and can take time.
-                    if _stop_withdrawn_refund(conn, row):
-                        return True
-                if self.stop_event.is_set() or not self.limiter.acquire(self.rate_clock()):
-                    return False
-                try:
-                    send_message(settings.wecom_webhook_url.get_secret_value().strip(), message)
-                except Exception as error:
-                    attempt = row["attempts"] + 1
-                    reason = safe_error(error)
-                    if is_image and attempt >= MAX_ATTEMPTS:
-                        self._advance(conn, row, document, now, image_error=reason)
-                    else:
+                # Keep each object's transitions in order. A failed delivery
+                # waiting for retry must not block unrelated subjects or bots.
+                due = conn.execute(
+                    """SELECT o.* FROM wecom_outbox o
+                       WHERE o.status='pending' AND o.next_attempt_at<=?
+                       AND NOT EXISTS (SELECT 1 FROM wecom_outbox p
+                                       WHERE p.subject=o.subject AND p.status='pending' AND p.rowid<o.rowid)
+                       ORDER BY o.created_at,o.rowid""", (now,))
+                limited = set()
+                for row in due:
+                    if row["bot_id"] in limited:
+                        continue
+                    url = destination(conn, settings, row)
+                    if not url:
+                        due.close()
                         with write_tx(conn):
-                            conn.execute("UPDATE wecom_outbox SET attempts=?,status=?,next_attempt_at=?,last_error=? WHERE id=?",
-                                         (attempt, "failed" if attempt >= MAX_ATTEMPTS else "pending",
-                                          now + RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)], reason, row["id"]))
-                else:
-                    self._advance(conn, row, document, now)
-                return True
+                            updated = conn.execute(
+                                "UPDATE wecom_outbox SET status='failed',last_error='原机器人不可用，请检查配置',"
+                                "in_flight=0 WHERE id=? AND status='pending'", (row["id"],))
+                            if updated.rowcount:
+                                queue_alert(conn, settings, row, now)
+                        return True
+                    channel = hashlib.sha256(url.encode()).digest()
+                    limiter = self.limiters.setdefault(channel, RateLimiter())
+                    if not limiter.available(self.rate_clock()):
+                        limited.add(row["bot_id"])
+                        continue
+                    due.close()
+                    return self._deliver(conn, settings, row, url, limiter, now)
+                return False
         finally:
             if entered:
                 gate.leave(token)
             self.tick_lock.release()
 
+    def _deliver(self, conn, settings, row, url, limiter, now):
+        if _stop_withdrawn_refund(conn, row):
+            return True
+        document = json.loads(row["payload_json"])
+        message = document["messages"][row["message_index"]]
+        is_image = "fileId" in message
+        if is_image:
+            try:
+                asset = conn.execute("SELECT * FROM proof_files WHERE id=?", (message["fileId"],)).fetchone()
+                if asset is None:
+                    raise DeliveryError("通知图片不存在")
+                with images.safe_path(settings.proof_dir, asset).open("rb") as stream:
+                    payload = stream.read(images.MAX_FILE_BYTES + 1)
+                message = prepare_image(payload)
+            except Exception as error:
+                self._advance(conn, settings, row, document, now, image_error=safe_error(error))
+                return True
+
+        # The business or route may have changed while we compressed an
+        # image. Mark the exact delivery as in flight before relinquishing
+        # the writer. Later callbacks must not overwrite a cancellation.
+        with write_tx(conn):
+            active = conn.execute("SELECT * FROM wecom_outbox WHERE id=? AND status='pending'", (row["id"],)).fetchone()
+            if not active or active["message_index"] != row["message_index"]:
+                return True
+            if self.stop_event.is_set() or not limiter.acquire(self.rate_clock()):
+                return False
+            conn.execute("UPDATE wecom_outbox SET in_flight=1 WHERE id=?", (row["id"],))
+        try:
+            send_message(url, message)
+        except Exception as error:
+            attempt = row["attempts"] + 1
+            reason = safe_error(error)
+            if is_image and attempt >= MAX_ATTEMPTS:
+                self._advance(conn, settings, row, document, now, image_error=reason)
+            else:
+                with write_tx(conn):
+                    failed = attempt >= MAX_ATTEMPTS or row["kind"] == "test"
+                    updated = conn.execute(
+                        "UPDATE wecom_outbox SET attempts=?,status=?,next_attempt_at=?,last_error=?,in_flight=0 "
+                        "WHERE id=? AND status='pending'",
+                        (attempt, "failed" if failed else "pending",
+                         now + RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)], reason, row["id"]))
+                    if failed and updated.rowcount:
+                        queue_alert(conn, settings, row, now)
+        else:
+            self._advance(conn, settings, row, document, now)
+        return True
+
     @staticmethod
-    def _advance(conn, row, document, now, *, image_error=None):
+    def _advance(conn, settings, row, document, now, *, image_error=None):
         if image_error:
             document["imageErrors"].append({"index": row["message_index"], "error": image_error})
-        index = row["message_index"] + 1
+        if "retryIndexes" in document:
+            document["retryIndexes"].pop(0)
+            if document["retryIndexes"]:
+                index = document["retryIndexes"][0]
+            else:
+                index = len(document["messages"])
+                del document["retryIndexes"]
+        else:
+            index = row["message_index"] + 1
         finished = index == len(document["messages"])
         status = ("partial" if document["imageErrors"] else "sent") if finished else "pending"
         last_error = document["imageErrors"][-1]["error"] if document["imageErrors"] else None
         with write_tx(conn):
-            conn.execute("UPDATE wecom_outbox SET payload_json=?,message_index=?,attempts=0,next_attempt_at=?,status=?,sent_at=?,last_error=? WHERE id=?",
-                         (json.dumps(document, ensure_ascii=False), index, now, status, now if finished else None, last_error, row["id"]))
+            updated = conn.execute(
+                "UPDATE wecom_outbox SET payload_json=?,message_index=?,attempts=0,next_attempt_at=?,status=?,"
+                "sent_at=?,last_error=?,in_flight=0 WHERE id=? AND status='pending'",
+                (json.dumps(document, ensure_ascii=False), index, now, status, now if finished else None,
+                 last_error, row["id"]))
+            if status == "partial" and updated.rowcount:
+                queue_alert(conn, settings, row, now)
 
 
 def start_worker(application):
-    if not webhook_configured(application.state.settings):
-        return None
+    settings = application.state.settings
+    if not webhook_configured(settings):
+        if not settings.db_path.is_file():
+            return None
+        with closing(connect_db(settings.db_path)) as conn:
+            if not conn.execute("SELECT 1 FROM wecom_bots LIMIT 1").fetchone():
+                return None
     worker = WecomWorker(application)
     worker.start()
     return worker
+
+
+_start_lock = threading.Lock()
+
+
+def ensure_worker(application):
+    with _start_lock:
+        if getattr(application.state, "wecom_worker", None) is None:
+            application.state.wecom_worker = start_worker(application)

@@ -187,8 +187,6 @@
 .pw .weekAmount,
 .pw tbody th button,
 .pw .price,
-.pw .gridrow .num,
-.pw .gridrow .shopname,
 .pw .job > .num {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -218,12 +216,6 @@
 }
 .pw .blockhead .grow {
   min-width: 0;
-}
-.pw .gridrow .shopname {
-  padding-block: 8px;
-}
-.pw .gridrow .amount {
-  padding-block: 5px;
 }
 @media (min-width: 1024px) and (max-width: 1280px) {
   .pd-employer[data-page="工资核算"] .pd-manager-main {
@@ -707,17 +699,6 @@
 .pw .listing {
   padding: 0 17px 12px;
 }
-.pw .gridrow {
-  display: grid;
-  width: 100%;
-  gap: 8px;
-  grid-template-columns: 1.22fr 0.84fr 1.5fr 1.21fr 1.27fr 1.06fr 18px;
-  align-items: center;
-  text-align: left;
-  padding: 0 13px;
-  min-height: 55px;
-  font-size: 14px;
-}
 .pw .thead {
   background: #f8f7fa;
   min-height: 36px;
@@ -726,50 +707,17 @@
   font-weight: 500;
   border-radius: 7px;
 }
-.pw .gridrow .amount {
-  text-align: right;
-}
-.pw .gridrow .state {
-  text-align: center;
-}
-.pw .gridrow .num {
-  font-weight: 600;
-}
-.pw .gridrow b.num {
-  font-size: 15px;
-  font-weight: 750;
-}
-.pw .gridrow .date {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-}
-.pw .gridrow .date small {
-  font-size: 12px;
-}
-.pw .gridrow .shopname {
-  font-size: 13px;
-}
 .pw .shopLabel {
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.pw .gridrow .shopname small {
-  display: block;
-}
-.pw .gridrow > svg {
-  color: var(--muted);
-}
 .pw .item + .item {
   border-top: 1px solid var(--edge);
 }
 .pw .item.open + .item {
   border-top: 0;
-}
-.pw .gridrow:not(.thead):hover {
-  background: #faf8fc;
 }
 .pw .item.open {
   border-radius: 10px;
@@ -778,20 +726,6 @@
   background: #fcfaff;
   border-top: 0;
   overflow: hidden;
-}
-.pw .item.open > .gridrow {
-  background: #f4edff;
-  margin: 1px 1px 0;
-  width: calc(100% - 2px);
-  padding-inline: 12px;
-  color: #542192;
-  font-weight: 550;
-  min-height: 49px;
-  border-radius: 9px 9px 0 0;
-}
-.pw .open > .gridrow b.num,
-.pw .open > .gridrow > svg {
-  color: var(--cta);
 }
 .pw .open .ready.tag {
   background: #e9dafd;
@@ -1121,17 +1055,11 @@
     min-height: 58px;
     padding-block: 12px;
   }
-  .pw .gridrow:not(.thead) {
-    min-height: 49px;
-  }
   .pw .line {
     padding-block: 3px;
   }
   .pw .price {
     font-size: 34px;
-  }
-  .pw .item.open > .gridrow {
-    min-height: 45px;
   }
 }
 @media (min-width: 1024px) and (max-width: 1280px) {
@@ -1150,23 +1078,6 @@
   }
   .pw .person .num {
     font-size: 13px;
-  }
-  .pw .gridrow {
-    font-size: 13px;
-    padding-inline: 9px;
-    gap: 5px;
-  }
-  .pw .item.open > .gridrow {
-    padding-inline: 8px;
-  }
-  .pw .gridrow b.num {
-    font-size: 14px;
-  }
-  .pw .gridrow .date {
-    gap: 4px;
-  }
-  .pw .gridrow .shopname {
-    font-size: 12px;
   }
   .pw .listing {
     padding-inline: 12px;
@@ -1188,14 +1099,6 @@
   .pw .person {
     grid-template-columns: 1fr auto;
     padding-inline: 13px;
-  }
-  .pw .gridrow .date {
-    flex-direction: column;
-    align-items: start;
-    gap: 0;
-  }
-  .pw .gridrow {
-    grid-template-columns: 0.76fr 0.73fr 1.36fr 1fr 1.14fr 1.16fr 16px;
   }
   .pw .tag {
     gap: 3px;
@@ -1368,22 +1271,6 @@
   .pw .listing {
     padding: 0 10px 10px;
   }
-  .pw .gridrow {
-    grid-template-columns: 1.06fr 0.8fr 1.2fr 1.2fr 1fr 16px;
-    font-size: 13px;
-    padding-inline: 7px;
-    gap: 6px;
-  }
-  .pw .gridrow .sales {
-    display: none;
-  }
-  .pw .item.open > .gridrow {
-    padding-inline: 6px;
-  }
-  .pw .gridrow .date {
-    gap: 3px;
-    flex-wrap: wrap;
-  }
   .pw .matrix {
     max-height: calc(100dvh - 284px);
     padding: 0 8px 8px;
@@ -1518,53 +1405,6 @@
   .pw .price {
     margin-top: -2px;
   }
-  .pw .gridrow .shopname,
-  .pw .gridrow .date small {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .pw .gridrow .shopname {
-    grid-column: 1/3;
-    grid-row: 2;
-  }
-  .pw .gridrow .date {
-    grid-column: 1;
-    grid-row: 1;
-    gap: 4px;
-  }
-  .pw .gridrow .slot {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .pw .gridrow .pay {
-    grid-column: 3;
-    grid-row: 1/3;
-  }
-  .pw .gridrow .state {
-    grid-column: 4;
-    grid-row: 1/3;
-  }
-  .pw .gridrow > svg {
-    grid-column: 5;
-    grid-row: 1/3;
-    width: 14px;
-  }
-  .pw .gridrow {
-    grid-template-columns: 68px 44px 1fr 64px 14px;
-    row-gap: 1px;
-    column-gap: 5px;
-    min-height: 64px;
-    padding-block: 10px;
-  }
-  .pw .gridrow.thead {
-    display: none;
-  }
-  .pw .item.open > .gridrow {
-    min-height: 62px;
-  }
-  .pw .gridrow b.num {
-    font-size: 14px;
-  }
   .pw .tag {
     font-size: 11.5px;
     padding: 3px 6px;
@@ -1652,13 +1492,6 @@
   }
   .pw .bar .segment {
     gap: 0;
-  }
-  .pw .gridrow {
-    grid-template-columns: 53px 40px 1fr 56px 11px;
-    gap: 3px;
-  }
-  .pw .gridrow .date small {
-    display: none;
   }
   .pw .tag svg,
   .pw .blockhead h2 svg {
@@ -1821,14 +1654,6 @@
   font-size: 13px;
   border-radius: 8px;
   color: var(--body);
-}
-.pw .gridrow.sumRow:hover {
-  background: #f9f7fc;
-}
-.pw .gridrow.sumRow .pay {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--action);
 }
 .pw .doneRatio {
   text-align: center;
@@ -2125,9 +1950,6 @@
   }
   .pw .blockhead .link {
     gap: 3px;
-  }
-  .pw .gridrow.sumRow {
-    min-height: 46px;
   }
 }
 @media (max-width: 580px) {

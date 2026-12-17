@@ -6,6 +6,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+def assert_public_property_names(schemas):
+    # WecomRoutes is a map keyed by the existing notification topics. These
+    # keys also appear in persisted routes and must survive a JSON round trip.
+    topics = {"refund", "salary_transfer", "review_extras", "daily_summary", "alert"}
+    routes = schemas["WecomRoutes"]
+    assert set(routes["properties"]) == set(routes["required"]) == topics
+    for name, schema in schemas.items():
+        if name != "WecomRoutes":
+            for field in schema.get("properties", {}):
+                assert "_" not in field, (name, field)
+
+
 M2_PATHS = {
     "/schedules": {"get", "post"}, "/schedules/week": {"get"},
     "/schedules/history": {"get"}, "/schedules/{id}": {"patch"},
@@ -103,6 +115,9 @@ def test_all_m1_m2_m3_m4_m5_operations_and_uniform_error_envelopes_are_published
     expected.update(M4_PATHS)
     expected.update(M5_PATHS)
     expected.update({
+        '/wecom/config': {'get', 'post'}, '/wecom/bots': {'post'},
+        '/wecom/bots/{id}/test': {'post'}, '/wecom/records': {'get'},
+        '/wecom/records/{id}/retry': {'post'},
         '/payroll/week': {'get'}, '/payroll/week/confirm': {'post'},
         '/handoff/check-out': {'post'},
         '/schedules/public-week': {'get'}, '/schedules/week/publish': {'post'},
@@ -113,8 +128,8 @@ def test_all_m1_m2_m3_m4_m5_operations_and_uniform_error_envelopes_are_published
     })
     assert {path.removeprefix("/api/v1"): set(operations) for path, operations in schema["paths"].items()} == expected
     # M1-M3 includes business withdrawal, 56 paths / 64 operations; M4 adds 23 paths / 25 operations.
-    assert len(schema["paths"]) == 115
-    assert sum(len(operations) for operations in schema["paths"].values()) == 131
+    assert len(schema["paths"]) == 120
+    assert sum(len(operations) for operations in schema["paths"].values()) == 137
     for path, operations in schema["paths"].items():
         if path.endswith("/health"):
             continue

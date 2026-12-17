@@ -62,6 +62,7 @@ export interface UseBusinessEntryEditorOptions {
   nowMs: number;
   onSaved?: (saved: BusinessEntryItem) => void;
   employeeFlow?: boolean;
+  createAfterShift?: boolean;
   currentEntries?: BusinessEntryItem[];
 }
 
@@ -77,6 +78,7 @@ export function useBusinessEntryEditor({
   nowMs,
   onSaved,
   employeeFlow = false,
+  createAfterShift = false,
   currentEntries,
 }: UseBusinessEntryEditorOptions) {
   const queryClient = useQueryClient();
@@ -106,6 +108,9 @@ export function useBusinessEntryEditor({
     null,
   );
   const usesEmployeePicker = employeeFlow || editingEntry?.type === "salaryTransfer";
+  // 只有下班后主动新建的业务携带补充标记，修订时由服务端保留原记录的来源。
+  const newSupplement = employeeFlow && createAfterShift && draft?.mode === "create";
+  const isAfterShiftSupplement = newSupplement || Boolean(employeeFlow && editingEntry?.isAfterShiftSupplement);
   const editWindow = computeArtifactEditWindow(editingEntry?.editExpiresAt, nowMs);
   const current = editingEntry && currentEntries?.find(item => item.id === editingEntry.id);
   // 后台刷新不覆盖正在输入的内容。版本或核对状态发生变化时，阻止按旧版本修改和撤回。
@@ -536,6 +541,7 @@ export function useBusinessEntryEditor({
           entryId: draft.entryId,
           sourceShiftId: draft.sourceShiftId,
           shopId: draft.shopId,
+          ...(newSupplement && { isAfterShiftSupplement: true }),
           file,
         });
         setDraft((prev) => {
@@ -565,7 +571,7 @@ export function useBusinessEntryEditor({
         setIsUploadingImage(false);
       }
     },
-    [draft, resetSaveIntent, isLocked],
+    [draft, resetSaveIntent, isLocked, newSupplement],
   );
 
   const removeScreenshot = React.useCallback(
@@ -726,6 +732,7 @@ export function useBusinessEntryEditor({
             sourceShiftId: draft.sourceShiftId,
             shopId: draft.shopId,
             type: draft.type,
+            ...(newSupplement && { isAfterShiftSupplement: true }),
             ...(draft.type === "salaryTransfer" ? {
               salaryDirection: draft.salaryDirection,
               attributionMode: "employee" as const,
@@ -748,6 +755,7 @@ export function useBusinessEntryEditor({
       applySaved(res.entry);
       toast.success(
         draft.type === "salaryTransfer" ? "已提交店长核对，双方工资暂未变动" :
+          newSupplement ? "已补充到本班业务记录，等待店长核对" :
           draft.version === 0 ? "分类业务已录入保存" : "分类业务已修订更新",
       );
     } catch (err) {
@@ -801,6 +809,7 @@ export function useBusinessEntryEditor({
     targetsQuery.isError,
     requiresReason,
     employeeFlow,
+    newSupplement,
     editingEntry,
   ]);
 
@@ -816,6 +825,7 @@ export function useBusinessEntryEditor({
     selectType,
     isReadOnly,
     employeeFlow,
+    isAfterShiftSupplement,
     sourceContext,
     editingEntry,
     isLocked,

@@ -61,7 +61,7 @@ def save_proof_batch(request: Request, body: SaveProofBatchRequest, request_id: 
         previous = replay(conn, **intent)
         if previous is not None:
             return previous.body
-        result = proofs.save_batch(conn, actor, body, ip=client_ip(request))
+        result = proofs.save_batch(conn, actor, body, settings=request.app.state.settings, ip=client_ip(request))
         remember(conn, **intent, response=StoredResponse(200, result))
         return result
 

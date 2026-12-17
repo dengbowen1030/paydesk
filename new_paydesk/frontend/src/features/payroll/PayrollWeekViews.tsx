@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   CalendarCheck2,
@@ -12,6 +12,8 @@ import {
   Clock3,
   History,
   List,
+  Maximize2,
+  Minimize2,
   ReceiptText,
   Search,
   Table2,
@@ -23,6 +25,15 @@ import { formatBeijingDateTime, formatCents, SHIFT_META } from "@/lib/format";
 import { md, shiftPay, statusLabels, weekLabel, type EmployeeWeek, type PayStatus } from "./weeklyPayroll";
 import type { useEmployerPayrollData } from "./useEmployerPayrollData";
 import { PayrollShiftDetail } from "./PayrollShiftDetail";
+import {
+  AmountCells,
+  AmountHeaders,
+  AmountHelp,
+  amountDescription,
+  shiftAmounts,
+  totalAmounts,
+} from "./PayrollAmounts";
+import "./payroll-ledger.css";
 
 type Data = ReturnType<typeof useEmployerPayrollData>;
 export type Desk = {
@@ -273,15 +284,30 @@ export function PersonView({
   advance,
 }: EmployeeProps & { showPeople: () => void; advance: () => void }) {
   const { data: d } = desk;
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) setExpanded(false);
+    }
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [expanded]);
+
+  const rows = e.rows.map((row) => ({ row, amounts: shiftAmounts(row) }));
+  const available = rows.map(({ amounts }) => amounts).filter((amounts) => amounts != null);
+  const complete = available.length === rows.length;
+  const zoomLabel = expanded ? "退出全屏" : "放大班次明细";
   return (
     <>
       <Summary desk={desk} employee={e} showPeople={showPeople} />
-      <section className="panel ledger">
+      <section className={expanded ? "panel ledger immersive" : "panel ledger"} aria-label="班次业务明细">
         <div className="blockhead row">
           <h2>
             <ReceiptText />
-            班次明细 <span className="counter">{e.rows.length}</span>
+            班次明细 <span className="counter">{rows.length}</span>
           </h2>
+          <AmountHelp />
           <div className="grow" />
           <button className="link muted" onClick={() => desk.history(e.id)}>
             <History />
@@ -292,71 +318,109 @@ export function PersonView({
               下一位员工 <ArrowRight />
             </button>
           )}
+          <button
+            type="button"
+            className="bare wideButton"
+            aria-label={zoomLabel}
+            title={zoomLabel}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
         </div>
         <div className="listing">
-          <div className="gridrow thead">
-            <span className="date">日期</span>
-            <span className="slot">班次</span>
-            <span className="shopname">门店</span>
-            <span className="amount sales">计提业绩</span>
-            <span className="amount pay">班次工资</span>
-            <span className="state">提成核对</span>
-          </div>
-          {e.rows.map((row) => {
-            const { shift } = row,
-              open = d.shiftId === shift.id,
-              slot = SHIFT_META[shift.slot];
-            return (
-              <article key={shift.id} className={open ? "item open" : "item"}>
-                <button
-                  className="gridrow"
-                  aria-expanded={open}
-                  aria-label={`${e.name} · ${slot.label} ${shift.date}`}
-                  disabled={desk.locked}
-                  onClick={() => d.setShiftId(open ? "" : shift.id)}
-                >
-                  <span className="date">
-                    <span className="num">{md(shift.date)}</span>
-                    <small>{weekdays[d.days.indexOf(shift.date)]}</small>
-                  </span>
-                  <span className="slot">{slot.label}</span>
-                  <span className="shopname" title={shift.shopNames.join("、")}>
-                    <ShopNames names={shift.shopNames} />
-                  </span>
-                  <span className="amount num sales">{money(row.performanceCents)}</span>
-                  <b className="amount num pay">{money(shiftPay(row))}</b>
-                  <span className="state">
-                    {!row.reviewComplete ? (
-                      <Tag status="wait" />
-                    ) : !row.readyForSnapshot ? (
-                      <Tag status="setup" />
-                    ) : row.stale ? (
-                      <span className="tag stale">
-                        <CircleAlert />
-                        有变动
+          <div className="ledgerScroll" tabIndex={0} role="region" aria-label="各项金额（元）">
+            <div className="ledgerRows">
+              <div className="moneyrow thead">
+                <span className="date">
+                  日期<small className="shortName"> / 员工</small>
+                </span>
+                <span className="staff">员工</span>
+                <span className="slot">
+                  班次<small className="shortShop"> / 门店</small>
+                </span>
+                <span className="shopname">门店</span>
+                <AmountHeaders />
+                <span className="state">核对</span>
+              </div>
+              {rows.map(({ row, amounts }) => {
+                const { shift } = row;
+                const open = d.shiftId === shift.id;
+                const slot = SHIFT_META[shift.slot];
+                const shops = shift.shopNames.join("、");
+                return (
+                  <article key={shift.id} className={open ? "item open" : "item"}>
+                    <button
+                      className="moneyrow"
+                      aria-expanded={open}
+                      aria-label={`${e.name} · ${slot.label} ${shift.date}`}
+                      aria-description={
+                        shops +
+                        "，" +
+                        (amountDescription(amounts) ?? (row.reviewComplete ? "待配置" : "待核对"))
+                      }
+                      disabled={desk.locked}
+                      onClick={() => d.setShiftId(open ? "" : shift.id)}
+                    >
+                      <span className="date">
+                        <span className="num">{md(shift.date)}</span>
+                        <small className="weekday">{weekdays[d.days.indexOf(shift.date)]}</small>
+                        <small className="shortName" title={e.name}>
+                          {e.name}
+                        </small>
                       </span>
-                    ) : (
-                      <span className="clearMark">
-                        <CircleCheck />
-                        已核对
+                      <span className="staff" title={e.name}>
+                        {e.name}
                       </span>
-                    )}
-                  </span>
-                  {open ? <ChevronUp /> : <ChevronDown />}
-                </button>
-                {open && <PayrollShiftDetail data={d} onReview={(shopId) => desk.review(row, shopId)} />}
-              </article>
-            );
-          })}
-          <div className="gridrow sumRow">
-            <b>整周合计</b>
-            <span>{e.rows.length} 班</span>
-            <span />
-            <span className="num amount sales">{money(e.performance)}</span>
-            <span className="num amount pay">{money(e.amount)}</span>
-            <span className="doneRatio">
-              {e.rows.length - e.pending.length} / {e.rows.length} 班
-            </span>
+                      <span className="slot">
+                        {slot.label}
+                        <small className="shortShop" title={shops}>
+                          {shift.shopNames.length > 1 ? `${shift.shopNames.length} 家门店` : shops}
+                        </small>
+                      </span>
+                      <span className="shopname" title={shops}>
+                        <ShopNames names={shift.shopNames} />
+                      </span>
+                      <AmountCells values={amounts} />
+                      <span className="state">
+                        {!row.reviewComplete ? (
+                          <Tag status="wait" />
+                        ) : !row.readyForSnapshot ? (
+                          <Tag status="setup" />
+                        ) : row.stale ? (
+                          <span className="tag stale">
+                            <CircleAlert />
+                            有变动
+                          </span>
+                        ) : (
+                          <span className="clearMark">
+                            <CircleCheck />
+                            已核对
+                          </span>
+                        )}
+                      </span>
+                      {open ? <ChevronUp /> : <ChevronDown />}
+                    </button>
+                    {open && <PayrollShiftDetail data={d} onReview={(shopId) => desk.review(row, shopId)} />}
+                  </article>
+                );
+              })}
+              <div className="moneyrow sumRow">
+                <b>{complete ? "整周合计" : "可核算小计"}</b>
+                <span className="staff" title={e.name}>
+                  {e.name}
+                </span>
+                <span className="slot">
+                  {available.length} 班
+                  {complete && <small className="shortShop">{e.shops.size} 家门店</small>}
+                </span>
+                <span className="shopname">{complete && `${e.shops.size} 家门店`}</span>
+                <AmountCells values={totalAmounts(available)} />
+                <span className="doneRatio">
+                  {available.length} / {rows.length} 班
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>

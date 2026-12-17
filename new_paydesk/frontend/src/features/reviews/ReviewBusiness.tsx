@@ -1,6 +1,6 @@
 import { SalaryImpact } from "@/components/handoff/SalaryTransfer";
 import { useState } from "react";
-import { Check, CircleCheck, CornerUpLeft, Expand, History, ReceiptText, Undo2 } from "lucide-react";
+import { Check, CircleCheck, CornerUpLeft, Expand, History, PencilLine, Plus, ReceiptText, Undo2 } from "lucide-react";
 import { m3Api } from "@/api/m3";
 import type { M4Schemas } from "@/api/m4";
 import { ArtifactHistory } from "@/components/handoff/HandoffDetails";
@@ -8,6 +8,7 @@ import { money } from "@/components/pay/ManagerPay";
 import { BUSINESS_TYPE_META, salaryPeerOf } from "@/features/handoff/handoffMeta";
 import { SHIFT_META, formatBeijingDateTime } from "@/lib/format";
 import { ReviewDialog } from "./ReviewDialog";
+import { ReviewBusinessEditor } from "./ReviewBusinessEditor";
 import { md, type Reviews } from "./useReviewWeek";
 import { businessReasons, proofReasons } from "./useEmployerReviewsData";
 
@@ -60,7 +61,8 @@ function SalaryDecision({ decision, close, d, locked }: {
   );
 }
 
-export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
+export function BusinessPanel({ d, shop, entries, locked }: Props) {
+  const [editor, setEditor] = useState<{ entry?: Entry } | null>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
   const current = decision && entries.some((row) =>
     row.id === decision.entry.id && row.version === decision.entry.version);
@@ -72,6 +74,10 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
           <ReceiptText />
           分类业务<span className="count">{entries.length}</span>
         </h2>
+        <button type="button" className="btn primary new-action"
+          disabled={locked || d.detail.data?.shift.status !== "active"} onClick={() => setEditor({})}>
+          <Plus />新建
+        </button>
       </div>
       {!entries.length && (
         <p className="note" id="noBiz">
@@ -115,7 +121,7 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
                   {!transfer && <strong className="num">{money(entry.amountCents)}</strong>}
                 </div>
                 <small>
-                  {entry.submitterName}提交 · {formatBeijingDateTime(entry.firstSubmittedAt).slice(5)}
+                  {entry.reviewOnBehalfOfEmployeeId ? "店长补录" : entry.submitterName + "提交"} · {formatBeijingDateTime(entry.firstSubmittedAt).slice(5)}
                 </small>
               </div>
               {transfer ? (
@@ -156,6 +162,15 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
                     退回
                   </button>
                   <button
+                    className="btn edit-action"
+                    type="button"
+                    disabled={locked || !entry.canEdit || !!entry.withdrawnAt}
+                    onClick={() => setEditor({ entry })}
+                  >
+                    <PencilLine />
+                    编辑
+                  </button>
+                  <button
                     className="btn positive"
                     type="button"
                     disabled={locked}
@@ -174,6 +189,16 @@ export function BusinessPanel({ d, entries, locked }: Omit<Props, "shop">) {
       })}
       {current && decision && (
         <SalaryDecision decision={decision} close={() => setDecision(null)} d={d} locked={locked} />
+      )}
+      {editor && d.detail.data && (
+        <ReviewBusinessEditor
+          entry={editor.entry}
+          source={editor.entry?.sourceShift ?? d.detail.data.shift}
+          shop={shop}
+          locked={locked}
+          onSaved={d.applyBusiness}
+          close={() => setEditor(null)}
+        />
       )}
     </section>
   );

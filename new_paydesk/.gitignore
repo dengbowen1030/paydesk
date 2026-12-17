@@ -15,6 +15,7 @@ frontend/dist/
 *.db
 data/
 proof-files/
+.wecom-keys/
 backups/
 !frontend/src/features/backups/
 !frontend/src/features/backups/**

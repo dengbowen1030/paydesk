@@ -144,6 +144,18 @@ export function EmployeeWorkPage() {
   React.useLayoutEffect(() => {
     if (feed.current && view === "business") feed.current.scrollTop = feed.current.scrollHeight;
   }, [current?.key, view, newestEntryId]);
+  // 展开补充或添加截图时保持最新一条可见，向上翻看旧记录时则保留当前位置。
+  React.useLayoutEffect(() => {
+    const list = feed.current;
+    if (!list || !attendance.checkedOut || view !== "business" || typeof ResizeObserver === "undefined") return;
+    let height = list.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (list.scrollHeight - list.scrollTop - height <= 2) list.scrollTop = list.scrollHeight;
+      height = list.clientHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [current?.key, view, attendance.checkedOut]);
 
   return (
     <div className="pd-work-page">
@@ -327,7 +339,7 @@ export function EmployeeWorkPage() {
       <ConfirmActionDialog
         open={!!current && confirmCheckout === current.key && !attendance.checkedOut}
         title="还有业务没提交"
-        description={`${current?.name}的${current?.period}还有一笔业务草稿。下班后不能再给这个班次新增业务，草稿也不会保存。`}
+        description={`${current?.name}的${current?.period}还有一笔业务草稿。下班后这份草稿将丢失，如有遗漏，可通过「下班补充」重新录入支持的业务。`}
         cancelLabel="返回填写"
         confirmLabel="放弃草稿并下班"
         destructive

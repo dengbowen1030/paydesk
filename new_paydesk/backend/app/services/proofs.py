@@ -4,7 +4,7 @@ import secrets
 
 from app.core.audit import record_audit
 from app.core.errors import AppError
-from app.services import m3_common
+from app.services import m3_common, wecom_events
 from app.services.m3_authz import can_access_own_artifact, can_access_shop_window
 from app.services.schedules import epoch_iso, schedule_item
 
@@ -82,7 +82,7 @@ def check_batch_access(conn, actor, body):
     return [editable(conn, actor, body.shift_id, item.shop_id, body.phase) for item in body.items]
 
 
-def invalidate_review(conn, actor, shift_id, shop_id, now):
+def invalidate_review(conn, actor, shift_id, shop_id, now, *, settings):
     from app.services.reviews import review_document
     before = conn.execute("SELECT * FROM review_shops WHERE shift_id=? AND shop_id=?", (shift_id, shop_id)).fetchone()
     if before is None:
@@ -90,12 +90,14 @@ def invalidate_review(conn, actor, shift_id, shop_id, now):
     conn.execute("UPDATE review_shops SET status='pending',version=version+1,updated_at=?,actor_id=? WHERE shift_id=? AND shop_id=?",
                  (now, actor["id"], shift_id, shop_id))
     after = conn.execute("SELECT * FROM review_shops WHERE shift_id=? AND shop_id=?", (shift_id, shop_id)).fetchone()
+    previous, current = review_document(conn, before), review_document(conn, after)
+    wecom_events.review_extras(conn, settings, shift_id, shop_id, previous, current, now, invalidated=True)
     conn.execute("INSERT INTO review_events(entity_type,entity_id,actor_id,reason,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)",
                  ("shop", shift_id + "/" + shop_id, actor["id"], "上下班材料变化，需重新核对；保留原填写金额",
-                  json.dumps(review_document(conn, before), ensure_ascii=False), json.dumps(review_document(conn, after), ensure_ascii=False), now))
+                  json.dumps(previous, ensure_ascii=False), json.dumps(current, ensure_ascii=False), now))
 
 
-def save_batch(conn, actor, body, *, ip=None):
+def save_batch(conn, actor, body, *, settings, ip=None):
     contexts = check_batch_access(conn, actor, body)
     now = m3_common.now_epoch()
     saved_ids = []
@@ -127,7 +129,7 @@ def save_batch(conn, actor, body, *, ip=None):
         reason = item.reason.strip() or "首次提交材料"
         conn.execute("INSERT INTO proof_versions(proof_id,actor_id,reason,before_json,after_json,created_at) VALUES(?,?,?,?,?,?)",
                      (proof_id, actor["id"], reason, json.dumps(before, ensure_ascii=False), json.dumps(after, ensure_ascii=False), now))
-        invalidate_review(conn, actor, body.shift_id, item.shop_id, now)
+        invalidate_review(conn, actor, body.shift_id, item.shop_id, now, settings=settings)
         record_audit(conn, actor_id=actor["id"], action="proof.save", target_type="proof", target_id=proof_id,
                      reason=reason, before=before, after=after, ip=ip)
         saved_ids.append(proof_id)

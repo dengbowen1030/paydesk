@@ -2,6 +2,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCsrfSnapshot } from "@/api/client";
 import { m4Api, type M4Schemas, type ReviewDetail } from "@/api/m4";
+import type { BusinessEntryItem } from "@/api/types";
 import type { ImagePreview } from "@/components/handoff/HandoffDetails";
 import { sumCents } from "@/components/pay/ManagerPay";
 import { centsToYuanInput, getBeijingTodayYmd } from "@/lib/format";
@@ -326,6 +327,36 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
       mutation.setError((err as Error).message);
     }
   }
+  // 只合并服务端已保存的业务，凭证金额草稿保留在当前门店。
+  function applyBusiness(saved: BusinessEntryItem, history?: M4Schemas["ReviewBusinessItem"]["reviewHistory"]) {
+    const reviewShift = saved.type === "salaryTransfer" ? saved.sourceShiftId : saved.targetShiftId;
+    const attributed = reviewShift === shiftId;
+    function update(old: ReviewDetail): ReviewDetail {
+      if (old.shift.id !== shiftId) return old;
+      const rows = old.businessEntries;
+      const previous = rows.find((entry) => entry.id === saved.id);
+      if (previous && previous.version > saved.version) return old;
+      const updated = {
+        ...saved,
+        isAttributedToShift: attributed,
+        reviewHistory: history ?? previous?.reviewHistory ?? [],
+      };
+      // 改归属后，该笔业务只在原提交班次与新的计薪班次可见。
+      const businessEntries = !attributed && saved.sourceShiftId !== shiftId
+        ? rows.filter((row) => row.id !== saved.id)
+        : previous
+          ? rows.map((row) => row.id === saved.id ? updated : row)
+          : [updated, ...rows];
+      const ready =
+        old.shift.status === "active" &&
+        old.shops.length > 0 &&
+        old.shops.every((item) => item.status === "checked") &&
+        businessEntries.every((item) => !item.isAttributedToShift || item.checkedStatus === "confirmed");
+      return { ...old, businessEntries, ready };
+    }
+    setView((old) => old && update(old));
+    qc.setQueryData<ReviewDetail>(["m4", "review", shiftId], (old) => old && update(old));
+  }
   function reviewBusiness(
     entry: M4Schemas["ReviewBusinessItem"],
     action: M4Schemas["BusinessReviewAction"],
@@ -343,24 +374,7 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
     void mutation.run(
       (requestId) => m4Api.reviewBusiness(entry.id, { action, version: entry.version, reason }, requestId),
       notice[action],
-      (result) => {
-        const reviewed = result.entry;
-        const reviewShift = reviewed.type === "salaryTransfer" ? reviewed.sourceShiftId : reviewed.targetShiftId;
-        const updated = { ...reviewed, isAttributedToShift: reviewShift === shiftId };
-        const update = (old: ReviewDetail) => {
-          const businessEntries = old.businessEntries.map((item) => (item.id === entry.id ? updated : item));
-          const ready =
-            old.shift.status === "active" &&
-            old.shops.length > 0 &&
-            old.shops.every((item) => item.status === "checked") &&
-            businessEntries.every(
-              (item) => !item.isAttributedToShift || item.checkedStatus === "confirmed",
-            );
-          return { ...old, businessEntries, ready };
-        };
-        setView((old) => (old ? update(old) : old));
-        qc.setQueryData<ReviewDetail>(["m4", "review", shiftId], (old) => (old ? update(old) : old));
-      },
+      ({ entry }) => applyBusiness(entry, entry.reviewHistory),
     );
   }
   return {
@@ -379,6 +393,7 @@ export function useEmployerReviewsData(initial?: { date: string; shiftId: string
     patch,
     save,
     mutation,
+    applyBusiness,
     preview,
     setPreview,
     reviewBusiness,

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.main import create_app
-from test_openapi import M3_PATHS
+from test_openapi import M3_PATHS, assert_public_property_names
 
 
 @pytest.fixture(scope="module")
@@ -60,7 +60,16 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
         if name == "BusinessType":
             assert current["enum"] == [*model["enum"], "salaryTransfer"]
             current["enum"] = model["enum"]
+        if name in {"BusinessEntryItem", "SaveBusinessEntryRequest",
+                    "Body_upload_business_image_api_v1_business_entries_upload_post"}:
+            assert "isAfterShiftSupplement" not in current["required"]
+            supplement = current["properties"].pop("isAfterShiftSupplement")
+            assert supplement["type"] == "boolean" and supplement.get("default", False) is False
         if name in {"BusinessEntryItem", "SaveBusinessEntryRequest"}:
+            assert "reviewOnBehalfOfEmployeeId" not in current["required"]
+            delegate = current["properties"].pop("reviewOnBehalfOfEmployeeId")
+            identifier = {key: value for key, value in model["properties"]["sourceShiftId"].items() if key != "title"}
+            assert delegate["anyOf"] == [identifier, {"type": "null"}]
             assert "salaryDirection" not in current["required"]
             assert current["properties"].pop("salaryDirection")["anyOf"] == [
                 {"$ref": "#/components/schemas/SalaryDirection"}, {"type": "null"}
@@ -95,7 +104,12 @@ def test_live_m3_paths_and_schemas_preserve_locked_contract(document):
             assert current["enum"] == [*model["enum"], "recent", "employee"]
             current["enum"] = model["enum"]
         if name == "BusinessTargetsResponse":
-            assert set(current["properties"]) - set(model["properties"]) == {"recentEmployeeTargets", "salaryEmployeeTargets"}
+            assert set(current["properties"]) - set(model["properties"]) == {
+                "recentEmployeeTargets", "salaryEmployeeTargets", "reviewShiftTargets",
+            }
+            assert "reviewShiftTargets" not in current.get("required", [])
+            shifts = current["properties"].pop("reviewShiftTargets")
+            assert shifts["type"] == "array" and shifts["items"] == {"$ref": "#/components/schemas/ShiftBrief"}
             assert "salaryEmployeeTargets" not in current.get("required", [])
             peers = current["properties"].pop("salaryEmployeeTargets")
             assert peers["type"] == "array"
@@ -180,7 +194,8 @@ def test_upload_form_contract_is_complete_and_has_no_body_request_id(document, p
     assert set(body["content"]) == {"multipart/form-data"}
     reference = body["content"]["multipart/form-data"]["schema"]["$ref"].split("/")[-1]
     form = document["components"]["schemas"][reference]
-    assert set(form["properties"]) == fields
+    optional = {"isAfterShiftSupplement"} if path == "/business-entries/upload" else set()
+    assert set(form["properties"]) == fields | optional
     assert set(form["required"]) == fields
     file_schema = form["properties"]["file"]
     assert file_schema["type"] == "string"
@@ -222,6 +237,7 @@ def test_handoff_role_discriminators_keep_employee_response_separate(document, p
 
 def test_public_schema_uses_camel_case_integer_money_and_no_body_request_id(document):
     schemas = document["components"]["schemas"]
+    assert_public_property_names(schemas)
 
     def assert_integer_money(value):
         if "$ref" in value:
@@ -243,7 +259,6 @@ def test_public_schema_uses_camel_case_integer_money_and_no_body_request_id(docu
         properties = schema.get("properties", {})
         assert "requestId" not in properties, name
         for field, value in properties.items():
-            assert "_" not in field, (name, field)
             assert field != "amount", (name, field)
             if field.endswith("Cents"):
                 assert_integer_money(value)

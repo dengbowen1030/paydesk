@@ -113,6 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         connection = connect_db(path)
         try:
             migrate(connection)
+            from app.services.wecom_keys import initialize_primary
+            initialize_primary(connection, application.state.settings)
         finally:
             connection.close()
         recover_interrupted_jobs(application)
@@ -122,8 +124,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
-            if worker is not None:
-                await asyncio.to_thread(worker.stop)
+            active_worker = application.state.wecom_worker
+            if active_worker is not None:
+                await asyncio.to_thread(active_worker.stop)
 
     application = FastAPI(
         title="PayDesk M5 API", version="5.0.0", lifespan=lifespan,

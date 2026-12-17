@@ -82,7 +82,7 @@ def save(world, *, source=None, target=None, shop="A", kind="refund", amount=302
 
 
 def outbox(world):
-    return world.sql("SELECT * FROM wecom_outbox ORDER BY created_at,id")
+    return world.sql("SELECT * FROM wecom_outbox ORDER BY created_at,rowid")
 
 
 def at(value):
@@ -136,7 +136,7 @@ def test_non_refunds_do_not_enqueue_realtime_messages(world, kind):
     assert not outbox(world)
 
 
-def test_refund_snapshot_is_private_ordered_and_edit_does_not_requeue(world):
+def test_refund_snapshot_is_private_ordered_and_edit_supersedes_pending_message(world):
     entry, body = save(world, pictures=[image_bytes(), image_bytes(color="blue")])
     rows = outbox(world)
     assert len(rows) == 1
@@ -152,7 +152,12 @@ def test_refund_snapshot_is_private_ordered_and_edit_does_not_requeue(world):
     response = world.call("e0", "PUT", f"/business-entries/{entry['id']}",
                           {**body, "version": 1, "amountCents": 6061, "reason": "更正金额"})
     assert response.status_code == 200, response.text
-    assert outbox(world) == rows
+    original, update = outbox(world)
+    assert original["payload_json"] == row["payload_json"] and original["status"] == "cancelled"
+    assert update["kind"] == "refund_update" and update["status"] == "pending"
+    updated = json.loads(update["payload_json"])["messages"]
+    assert "60.61" in updated[0]["markdown"]["content"] and "私密" not in update["payload_json"]
+    assert [item["fileId"] for item in updated[1:]] == entry["fileIds"]
     assert world.sent == []
 
 
@@ -183,13 +188,13 @@ def test_withdrawal_only_stops_matching_unsent_refund(world):
     assert "22.22" in world.sent[0]["markdown"]["content"]
     rows = {row["event_key"]: row for row in outbox(world)}
     stopped = rows[f"refund:{cancelled['id']}"]
-    assert stopped["status"] == "failed" and stopped["attempts"] == 0
-    assert "已撤回" in stopped["last_error"]
+    assert stopped["status"] == "cancelled" and stopped["attempts"] == 0
     assert rows[f"refund:{other['id']}"]["status"] == "sent"
     withdraw(world, other)
     worker.tick(now=world.now)
-    assert {row["event_key"]: row for row in outbox(world)} == rows
-    assert len(world.sent) == 2
+    after = {row["event_key"]: row for row in outbox(world)}
+    assert len(after) == 3 and all(after[key] == value for key, value in rows.items())
+    assert len(world.sent) == 3 and "退款已撤回" in world.sent[-1]["markdown"]["content"]
 
 
 def test_withdrawn_refund_never_retries_after_restart(world, monkeypatch):
@@ -206,8 +211,7 @@ def test_withdrawn_refund_never_retries_after_restart(world, monkeypatch):
     withdraw(world, entry)
     wecom.WecomWorker(world.client.app).tick(now=retry_at)
     assert calls == ["markdown"]
-    assert outbox(world)[0]["status"] == "failed"
-    assert "已撤回" in outbox(world)[0]["last_error"]
+    assert len(outbox(world)) == 1 and outbox(world)[0]["status"] == "cancelled"
 
 
 def test_withdrawal_during_image_processing_preserves_delivered_markdown(world, monkeypatch):
@@ -222,10 +226,11 @@ def test_withdrawal_during_image_processing_preserves_delivered_markdown(world, 
     worker = wecom.WecomWorker(world.client.app)
     for _ in range(3):
         worker.tick(now=world.now)
-    assert [message["msgtype"] for message in world.sent] == ["markdown"]
-    row = outbox(world)[0]
-    assert row["status"] == "partial" and row["message_index"] == 1
-    assert "已撤回" in row["last_error"]
+    assert [message["msgtype"] for message in world.sent] == ["markdown", "markdown"]
+    assert "退款已撤回" in world.sent[-1]["markdown"]["content"]
+    row, update = outbox(world)
+    assert row["status"] == "cancelled" and row["message_index"] == 1
+    assert update["kind"] == "refund_update" and update["status"] == "sent"
 
 
 def test_withdrawal_does_not_undo_an_in_flight_image(world, monkeypatch):
@@ -235,13 +240,15 @@ def test_withdrawal_does_not_undo_an_in_flight_image(world, monkeypatch):
 
     def accept_while_withdrawing(url, payload):
         world.sent.append(payload)
-        withdraw(world, entry)
+        if payload["msgtype"] == "image":
+            withdraw(world, entry)
 
     monkeypatch.setattr(wecom, "send_message", accept_while_withdrawing)
     worker.tick(now=world.now)
     worker.tick(now=world.now)
-    assert [message["msgtype"] for message in world.sent] == ["markdown", "image"]
-    assert outbox(world)[0]["status"] == "sent"
+    assert [message["msgtype"] for message in world.sent] == ["markdown", "image", "markdown"]
+    assert "退款已撤回" in world.sent[-1]["markdown"]["content"]
+    assert [row["status"] for row in outbox(world)] == ["cancelled", "sent"]
 
 
 def test_legacy_refund_without_images_still_has_one_markdown(world):
@@ -545,7 +552,7 @@ def test_notification_migration_preserves_payroll_defaults_and_unique_events(tmp
         migrate(conn, target_version=8)
         conn.execute("UPDATE payroll_settings SET rate_bp=7000,ad_morning_cents=1234,version=5")
         before_columns = [tuple(row) for row in conn.execute("PRAGMA table_info(payroll_settings)")]
-        assert migrate(conn) == [9, 10, 11, 12, 13, 14, 15]
+        assert migrate(conn) == [9, 10, 11, 12, 13, 14, 15, 16]
         assert migrate(conn) == []
         row = conn.execute("SELECT * FROM payroll_settings").fetchone()
         assert (row["rate_bp"], row["ad_morning_cents"], row["version"]) == (7000, 1234, 5)

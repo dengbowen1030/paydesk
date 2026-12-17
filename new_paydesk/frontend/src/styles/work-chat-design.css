@@ -343,6 +343,115 @@
   font-weight: 400;
   margin-top: 2px;
 }
+.pd-work-page .work-finished .w-shift {
+  padding: 20px 22px;
+  background: #340b59;
+  font-size: 14px;
+}
+.pd-work-page .work-finished .work-period,
+.pd-work-page .work-finished .clocked-out {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.pd-work-page .work-finished .work-period {
+  background: #ffffff1f;
+  color: #f5ebff;
+}
+.pd-work-page .work-finished .w-hours {
+  margin: 10px 0;
+  font: 800 clamp(28px, 2.4vw, 36px)/1.55 Manrope, "Noto Sans SC", sans-serif;
+  letter-spacing: -1px;
+}
+.pd-work-page .w-shift .work-summary {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.pd-work-page .work-summary time {
+  flex-shrink: 0;
+}
+.pd-work-page .work-summary + .shift-progress {
+  margin-top: 14px;
+}
+.pd-work-page .work-finished .w-shop {
+  min-height: 0;
+  padding: 19px 20px 0;
+}
+.pd-work-page .work-finished .shop-name strong {
+  font-size: 14px;
+}
+.pd-work-page .work-punch-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 20px;
+  color: var(--w-text);
+  font-size: 13px;
+}
+.pd-work-page .work-punch-times dd {
+  margin-top: 4px;
+  font: 700 17px/1.55 Manrope, "Noto Sans SC", sans-serif;
+  color: var(--w-ink);
+}
+.pd-work-page .work-finished .w-proofs {
+  padding: 18px 20px;
+  margin-top: 16px;
+}
+.pd-work-page .work-finished .w-proofs h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+.pd-work-page .work-finished .w-proofs h2 svg {
+  color: var(--w-brand);
+}
+.pd-work-page .work-proof-preview {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pd-work-page .work-proof-preview small {
+  color: var(--w-green);
+  font-size: 12px;
+  font-weight: 400;
+}
+.pd-work-page .work-proof-preview .w-row button:hover {
+  color: var(--w-brand);
+  text-decoration: underline;
+}
+.pd-work-page .work-proof-zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  margin-top: 9px;
+  border-radius: 8px;
+  border: 1px solid var(--w-line);
+  background: var(--w-bg);
+  cursor: zoom-in;
+}
+.pd-work-page .work-proof-zoom img {
+  width: 100%;
+  height: 88px;
+  object-fit: contain;
+}
+.pd-work-page .work-proof-zoom svg {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  border-radius: 6px;
+  color: white;
+  background: #2a103d99;
+  padding: 5px;
+}
+.pd-work-page .work-proof-zoom:hover {
+  border-color: var(--w-brand);
+}
+.pd-work-page .work-proof-zoom:hover svg {
+  background: var(--w-brand);
+}
 .pd-work-page .work-panel {
   display: flex;
   flex-direction: column;

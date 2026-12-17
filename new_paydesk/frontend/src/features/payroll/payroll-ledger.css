@@ -1,0 +1,346 @@
+.pw .ledger {
+  container-type: inline-size;
+}
+
+.pw .ledger .payUnit {
+  min-height: 30px;
+  gap: 4px;
+  padding-inline: 3px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pw .ledger .payUnit:hover {
+  background: var(--soft);
+  color: var(--cta);
+}
+
+.pw .ledger .wideButton {
+  height: 30px;
+  width: 30px;
+}
+
+.pw .ledger:not(.immersive) .wideButton {
+  display: none;
+}
+
+.pw .ledgerScroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d6c9df transparent;
+}
+
+.pw .ledger :focus-visible {
+  outline: 2px solid #9551e8;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* All rows share tracks. Large amounts widen the column and scroll inside the panel. */
+.pw .ledgerRows {
+  --keys: minmax(90px, 1.17fr) minmax(0, 0.84fr) 0.78fr minmax(0, 1.52fr);
+  --amounts: 1.13fr repeat(7, 0.95fr) 1.14fr 1.1fr 1.18fr;
+  --pad: 13px;
+  --space: clamp(8px, 1.1cqw, 24px);
+  --status: minmax(80px, 1.18fr);
+  --columns: var(--keys) var(--amounts) var(--status) calc(16px + var(--pad));
+  min-width: 710px;
+  font-size: 14px;
+}
+
+.pw .ledger .moneyrow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--columns);
+  column-gap: var(--space);
+  min-height: 55px;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+}
+
+@supports (grid-template-columns: subgrid) {
+  .pw .ledgerRows {
+    display: grid;
+    grid-template-columns: var(--columns);
+    column-gap: var(--space);
+  }
+
+  .pw .ledger .moneyrow,
+  .pw .ledgerRows > .item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .pw .ledgerRows .pw-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+.pw .moneyrow > :first-child {
+  padding-left: var(--pad);
+}
+
+.pw .moneyrow .amount {
+  text-align: right;
+}
+
+.pw .moneyrow .num {
+  font-weight: 560;
+}
+
+.pw .moneyrow .date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pw .moneyrow .shopname {
+  display: flex;
+  flex-wrap: wrap;
+  padding-block: 5px;
+  line-height: 1.45;
+  font-size: 13px;
+}
+
+.pw .moneyrow :is(.staff, .shortShop, .shortName) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pw .moneyrow .state {
+  text-align: center;
+}
+
+.pw .moneyrow .clearMark {
+  vertical-align: middle;
+}
+
+.pw .moneyrow .shortShop,
+.pw .moneyrow .shortName {
+  display: none;
+}
+
+.pw .moneyrow .missing,
+.pw .moneyrow > svg {
+  color: var(--muted);
+}
+
+.pw .moneyrow.thead {
+  min-height: 36px;
+}
+
+.pw .moneyrow.thead .shopname {
+  font-size: inherit;
+}
+
+.pw .moneyrow.thead .amount {
+  cursor: help;
+}
+
+.pw .moneyrow .pay {
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.pw .moneyrow.sumRow .num {
+  font-weight: 740;
+}
+
+.pw .moneyrow.sumRow .pay {
+  color: var(--action);
+  font-weight: 800;
+}
+
+.pw button.moneyrow:hover {
+  background: #faf8fc;
+}
+
+.pw .open button.moneyrow {
+  background: #f4edff;
+  color: #542192;
+  box-shadow: inset 0 0 0 1px #ddc7f9;
+  border-radius: 9px 9px 0 0;
+}
+
+.pw .open .moneyrow .pay,
+.pw .open .moneyrow > svg {
+  color: var(--cta);
+}
+
+.pw .ledger .moneyrow .amount.negative {
+  color: #da213b;
+  font-weight: 780;
+}
+
+.pw .panel.immersive {
+  position: fixed;
+  inset: 16px;
+  margin: 0;
+  z-index: 60;
+  box-shadow: 0 0 0 100vmax #21132f55;
+  overflow: auto;
+}
+
+.pw .immersive .blockhead {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 4;
+}
+
+.pw .immersive .item {
+  scroll-margin-top: 70px;
+}
+
+body:has(.pw .ledger.immersive) {
+  overflow: hidden;
+}
+
+.pw .payHelp h3 {
+  margin-block: 14px 6px;
+}
+
+@container (max-width: 1490px) {
+  .pw .ledgerRows {
+    --keys: minmax(88px, 1.05fr) minmax(48px, 0.73fr) minmax(46px, 0.7fr) minmax(72px, 1.15fr);
+    --amounts: 1.15fr repeat(7, 0.84fr) 1.08fr 1.08fr 1.12fr;
+    --status: minmax(76px, 1.14fr);
+    --space: clamp(7px, 0.78cqw, 14px);
+    --pad: 10px;
+  }
+
+  .pw .moneyrow .weekday {
+    font-size: 11px;
+  }
+
+  .pw .moneyrow .pay {
+    font-size: 14px;
+  }
+}
+
+@container (max-width: 1300px) {
+  .pw .ledgerRows {
+    --space: 8px;
+    font-size: 13px;
+  }
+
+  .pw .moneyrow .shopname {
+    font-size: 12px;
+  }
+
+  .pw .ledger:not(.immersive) .wideButton {
+    display: inline-flex;
+  }
+
+  .pw .ledger .listing {
+    padding-inline: 13px;
+  }
+}
+
+@container (max-width: 1170px) {
+  .pw .ledgerRows {
+    --keys: 80px 48px 66px;
+    --amounts: 1.23fr repeat(7, 0.85fr) repeat(3, 1.2fr);
+    --status: 72px;
+    --space: 7px;
+    --pad: 9px;
+  }
+
+  .pw .moneyrow .shortShop {
+    display: block;
+    font-size: 11px;
+  }
+
+  .pw .moneyrow .shopname {
+    display: none;
+  }
+
+  .pw .moneyrow.thead .shortShop {
+    display: inline;
+    font-weight: 400;
+  }
+
+  .pw .moneyrow .date {
+    gap: 4px;
+  }
+
+  .pw .moneyrow.sumRow {
+    font-size: 12px;
+  }
+
+  .pw .moneyrow .pay {
+    font-size: 13px;
+  }
+}
+
+@container (max-width: 1020px) {
+  .pw .ledgerRows {
+    --keys: 69px 62px;
+    --amounts: 1.15fr repeat(7, 0.89fr) repeat(3, 1.18fr);
+    --status: 64px;
+    --space: 5px;
+    --pad: 7px;
+    font-size: 12px;
+  }
+
+  .pw .moneyrow .staff,
+  .pw .moneyrow .weekday {
+    display: none;
+  }
+
+  .pw .moneyrow .shortName {
+    display: block;
+    font-size: 11px;
+  }
+
+  .pw .moneyrow.thead .shortName {
+    display: inline;
+    font-weight: 400;
+  }
+
+  .pw .moneyrow .date {
+    display: block;
+  }
+
+  .pw .moneyrow .pay {
+    font-size: 12px;
+  }
+
+  .pw .moneyrow .tag {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+
+  .pw .moneyrow .clearMark {
+    gap: 3px;
+  }
+
+  .pw .ledger .listing {
+    padding-inline: 10px;
+  }
+}
+
+@container (max-width: 840px) {
+  .pw .ledgerRows {
+    --keys: 65px 56px;
+    --status: 48px;
+    --space: 4px;
+    --pad: 5px;
+  }
+
+  .pw .moneyrow .state svg {
+    display: none;
+  }
+
+  .pw .ledger .blockhead {
+    padding-inline: 14px;
+  }
+
+  .pw .ledger .listing {
+    padding-inline: 8px;
+  }
+}

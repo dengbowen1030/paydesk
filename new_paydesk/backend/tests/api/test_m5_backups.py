@@ -137,10 +137,10 @@ def test_bad_restore_package_never_changes_active_database(client, damage):
 
 
 @pytest.mark.parametrize(("version", "modified"), [
-    (10, None), (11, None), (12, None), (13, None), (14, None), (15, None),
+    (10, None), (11, None), (12, None), (13, None), (14, None), (15, None), (16, None),
     (10, "checksum"), (10, "older"), (10, "future"), (10, "schema"), (10, "name"),
     (11, "missing"), (12, "view"), (13, "schema"), (13, "peer_column"), (14, "schema"),
-    (14, "items_column"), (15, "schema"),
+    (14, "items_column"), (15, "schema"), (16, "schema"),
 ])
 def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_path, version, modified):
     world = M2World(client, employees=0)
@@ -194,7 +194,7 @@ def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_pat
         elif modified == "older":
             db.execute("DELETE FROM schema_migrations WHERE version=10")
         elif modified == "future":
-            db.execute("INSERT INTO schema_migrations VALUES(16,'0016_future.sql','unrecognized',1)")
+            db.execute("INSERT INTO schema_migrations VALUES(17,'0017_future.sql','unrecognized',1)")
         elif modified == "missing":
             db.execute("DELETE FROM schema_migrations WHERE version=9")
         elif modified == "schema":
@@ -227,7 +227,7 @@ def test_restore_prior_schema_migrates_only_verified_staged_copy(client, tmp_pat
     active = client.app.state.settings.db_path
     assert active != world.path and backup.digest(source) == original_hash
     with closing(connect_db(active)) as db:
-        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 15
+        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 16
         assert tuple(db.execute("SELECT entered_at,exited_at FROM work_entries").fetchone()) == (60, None if version == 10 else 180)
         assert tuple(db.execute("SELECT start_cents,end_cents FROM review_shops").fetchone()) == expected_totals
         assert tuple(db.execute("SELECT * FROM review_shop_amounts").fetchone()) == (

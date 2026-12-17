@@ -1124,7 +1124,7 @@ export interface paths {
         get?: never;
         /**
          * 保存分类业务
-         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。普通业务支持 window/manual/recent 归属。换号调薪由当班员工通过 employee 直接选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。
+         * @description 仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。普通业务支持 window/manual/recent 归属。换号调薪通过 employee 选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。店长可在核对页用 reviewOnBehalfOfEmployeeId 为源班员工代录，须填写原因。代录调薪双方为源班员工及所选对方，员工只读。员工本班本店下班后仅可通过 isAfterShiftSupplement=true 补充退款、转账、顾客用存款、顾客存款、成本（recent）及换号调薪（employee）。既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。
          */
         put: operations["save_business_entry_api_v1_business_entries__entryId__put"];
         post?: never;
@@ -2263,6 +2263,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wecom/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 店长查询通知路由和机器人配置状态 */
+        get: operations["config_api_v1_wecom_config_get"];
+        put?: never;
+        /** 保存各类通知的机器人和每日汇总时间 */
+        post: operations["save_config_api_v1_wecom_config_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wecom/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 新增或修改机器人，停用时解除通知绑定 */
+        post: operations["save_bot_api_v1_wecom_bots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wecom/bots/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将指定机器人的测试通知加入队列 */
+        post: operations["test_bot_api_v1_wecom_bots__id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wecom/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按通知类型、投递状态和机器人查询发送记录 */
+        get: operations["records_api_v1_wecom_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wecom/records/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重试原通知中未成功的消息 */
+        post: operations["retry_api_v1_wecom_records__id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2688,6 +2774,11 @@ export interface components {
             shopId: string;
             /** File */
             file: string;
+            /**
+             * Isaftershiftsupplement
+             * @description 新建下班补充时传 true。修改已有记录时省略。
+             */
+            isAfterShiftSupplement?: boolean;
         };
         /** Body_upload_chat_image_api_v1_chat_upload_post */
         Body_upload_chat_image_api_v1_chat_upload_post: {
@@ -2725,6 +2816,16 @@ export interface components {
         };
         /** BusinessEntryItem */
         BusinessEntryItem: {
+            /**
+             * Reviewonbehalfofemployeeid
+             * @description 店长通过核对页代录的源班员工。代录调薪的业务发起方为该员工，操作店长保存在首版历史和审计中。
+             */
+            reviewOnBehalfOfEmployeeId?: string | null;
+            /**
+             * Isaftershiftsupplement
+             * @description 是否由员工通过下班补充首次提交。编辑、核对及撤回不改变来源。
+             */
+            isAfterShiftSupplement?: boolean;
             /** @description 换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。 */
             salaryPeer?: components["schemas"]["SalaryPeer"] | null;
             /** @description 仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。 */
@@ -2838,6 +2939,11 @@ export interface components {
         BusinessReviewAction: "confirm" | "reset" | "reject";
         /** BusinessTargetsResponse */
         BusinessTargetsResponse: {
+            /**
+             * Reviewshifttargets
+             * @description 仅店长核对用。本班与本店前3班，按员工去重并保留原归属。无需上班打卡。
+             */
+            reviewShiftTargets?: components["schemas"]["ShiftBrief"][];
             /**
              * Salaryemployeetargets
              * @description 换号调薪可选的其他已启用员工，仅含编号和姓名，与排班无关。
@@ -7295,6 +7401,25 @@ export interface components {
              */
             adCents: components["schemas"]["NullableShiftAdCents"];
         };
+        /** PayrollWeekBreakdown */
+        PayrollWeekBreakdown: {
+            /** Commutecents */
+            commuteCents: number | null;
+            /** Refundcents */
+            refundCents: number | null;
+            /** Transfercents */
+            transferCents: number | null;
+            /** Commissioncents */
+            commissionCents: number | null;
+            /** Depositcents */
+            depositCents: number | null;
+            /** Costcents */
+            costCents: number | null;
+            /** Aftersalescents */
+            afterSalesCents: number | null;
+            /** Adcents */
+            adCents: number | null;
+        };
         /** PayrollWeekConfirmation */
         PayrollWeekConfirmation: {
             /**
@@ -7397,6 +7522,8 @@ export interface components {
              * @description 整班各店均可按标准公式计算时的投流费合计。
              */
             adCents: number | null;
+            /** @description 逐店汇总的上下班差额、各类业务原额及配置投流。优先使用有效快照，否则使用当前试算。整班无法试算时为 null，单项超出安全整数范围时仅该项为 null。 */
+            breakdown?: components["schemas"]["PayrollWeekBreakdown"] | null;
         };
         /** PayrollWeekResponse */
         PayrollWeekResponse: {
@@ -8007,6 +8134,16 @@ export interface components {
         };
         /** ReviewBusinessItem */
         ReviewBusinessItem: {
+            /**
+             * Reviewonbehalfofemployeeid
+             * @description 店长通过核对页代录的源班员工。代录调薪的业务发起方为该员工，操作店长保存在首版历史和审计中。
+             */
+            reviewOnBehalfOfEmployeeId?: string | null;
+            /**
+             * Isaftershiftsupplement
+             * @description 是否由员工通过下班补充首次提交。编辑、核对及撤回不改变来源。
+             */
+            isAfterShiftSupplement?: boolean;
             /** @description 换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。 */
             salaryPeer?: components["schemas"]["SalaryPeer"] | null;
             /** @description 仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。 */
@@ -8312,6 +8449,16 @@ export interface components {
              * @example 0
              */
             version: number;
+            /**
+             * Reviewonbehalfofemployeeid
+             * @description 仅店长核对页新建时填写源班员工编号，须填写原因。普通业务用 manual，调薪用 employee。
+             */
+            reviewOnBehalfOfEmployeeId?: string | null;
+            /**
+             * Isaftershiftsupplement
+             * @description 本人本班本店完成下班打卡后，新增补充时传 true。普通录入与修改省略。
+             */
+            isAfterShiftSupplement?: boolean;
             /**
              * Sourceshiftid
              * @description 稳定不透明标识，不随姓名变更。
@@ -10221,6 +10368,170 @@ export interface components {
         WageStatementMutationResponse: {
             statement: components["schemas"]["WageStatementItem"];
             detail: components["schemas"]["ManagerEmployeeWageDetailResponse"];
+        };
+        /**
+         * WecomActionRequest
+         * @description Test and retry always use the stored destination and server-generated payload.
+         */
+        WecomActionRequest: Record<string, never>;
+        /** WecomBot */
+        WecomBot: {
+            /**
+             * Id
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Configured */
+            configured: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "managed" | "environment";
+        };
+        /** WecomConfigResponse */
+        WecomConfigResponse: {
+            /**
+             * Version
+             * @description 配置版本，尚未配置为 0；写事务内比较，过期返回 VERSION_CONFLICT。
+             * @example 0
+             */
+            version: number;
+            /**
+             * Summarytime
+             * @description 北京时间 HH:mm
+             */
+            summaryTime: string;
+            routes: components["schemas"]["WecomRoutes"];
+            /** Bots */
+            bots: components["schemas"]["WecomBot"][];
+            /** Failurecount */
+            failureCount: number;
+        };
+        /** WecomQueuedResponse */
+        WecomQueuedResponse: {
+            /**
+             * Id
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            id: string;
+        };
+        /** WecomRecord */
+        WecomRecord: {
+            /**
+             * Id
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "refund" | "refund_update" | "salary_transfer" | "review_extras" | "daily_summary" | "alert" | "test";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sent" | "partial" | "failed" | "cancelled";
+            /**
+             * Botid
+             * @description 稳定不透明标识，不随姓名变更。
+             * @example user-1
+             */
+            botId: string;
+            /** Botname */
+            botName: string;
+            /** Summary */
+            summary: string;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Createdat
+             * Format: date-time
+             * @description 包含时区的 ISO8601 时间戳。
+             * @example 2026-12-01T06:00:00+08:00
+             */
+            createdAt: string;
+            /** Sentat */
+            sentAt: string | null;
+            /** Nextattemptat */
+            nextAttemptAt: string | null;
+            /** Lasterror */
+            lastError: string | null;
+            /** Canretry */
+            canRetry: boolean;
+            /** Retrycount */
+            retryCount: number;
+        };
+        /** WecomRecordsResponse */
+        WecomRecordsResponse: {
+            /** Total */
+            total: number;
+            /**
+             * Failurecount
+             * @description 所有筛选范围中的全局失败和部分失败总数。
+             */
+            failureCount: number;
+            /** Items */
+            items: components["schemas"]["WecomRecord"][];
+        };
+        /**
+         * WecomRoutes
+         * @description Topic names follow the outbox protocol and keep their underscores.
+         */
+        WecomRoutes: {
+            /** Refund */
+            refund: string | null;
+            /** Salary Transfer */
+            salary_transfer: string | null;
+            /** Review Extras */
+            review_extras: string | null;
+            /** Daily Summary */
+            daily_summary: string | null;
+            /** Alert */
+            alert: string | null;
+        };
+        /** WecomSaveBotRequest */
+        WecomSaveBotRequest: {
+            /**
+             * Version
+             * @description 配置版本，尚未配置为 0；写事务内比较，过期返回 VERSION_CONFLICT。
+             * @example 0
+             */
+            version: number;
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Webhookurl
+             * @description 新增必填，编辑时留空保留原地址。仅支持企业微信群机器人 Webhook。
+             */
+            webhookUrl?: string | null;
+        };
+        /** WecomSaveConfigRequest */
+        WecomSaveConfigRequest: {
+            /**
+             * Version
+             * @description 配置版本，尚未配置为 0；写事务内比较，过期返回 VERSION_CONFLICT。
+             * @example 0
+             */
+            version: number;
+            /**
+             * Summarytime
+             * @description 北京时间 HH:mm
+             */
+            summaryTime: string;
+            routes: components["schemas"]["WecomRoutes"];
         };
         /** WithdrawBusinessEntryRequest */
         WithdrawBusinessEntryRequest: {
@@ -25767,6 +26078,726 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupJobResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    config_api_v1_wecom_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WecomConfigResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_config_api_v1_wecom_config_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WecomSaveConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WecomConfigResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_bot_api_v1_wecom_bots_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WecomSaveBotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WecomConfigResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    test_bot_api_v1_wecom_bots__id__test_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path: {
+                /** @description 用户、店铺、排班、抢班计划或退换班申请的稳定标识。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WecomActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WecomQueuedResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    records_api_v1_wecom_records_get: {
+        parameters: {
+            query?: {
+                kind?: ("refund" | "refund_update" | "salary_transfer" | "review_extras" | "daily_summary" | "alert" | "test") | null;
+                status?: ("pending" | "sent" | "partial" | "failed" | "cancelled") | null;
+                botId?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WecomRecordsResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METHOD_NOT_ALLOWED */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description 再次尝试前等待的秒数 */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SERVICE_MAINTENANCE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_api_v1_wecom_records__id__retry_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。 */
+                "X-CSRF-Token": string;
+                /** @description 逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。 */
+                "X-Request-Id": string;
+            };
+            path: {
+                /** @description 用户、店铺、排班、抢班计划或退换班申请的稳定标识。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WecomActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WecomQueuedResponse"];
                 };
             };
             /** @description AUTH_REQUIRED / INVALID_CREDENTIALS */

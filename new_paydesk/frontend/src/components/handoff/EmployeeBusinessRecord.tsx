@@ -59,6 +59,7 @@ export function EmployeeBusinessRecord({
         <span className={badgeVariants({ variant: type.badgeVariant, className: "shrink-0" })}>
           {type.label}
         </span>
+        {entry.isAfterShiftSupplement && <span className="pd-work-supplement-label">下班补充</span>}
         <span
           className={`min-w-0 flex-1 text-sm font-medium ${expanded ? "break-all" : "truncate"}`}
           title={entry.shopName}

@@ -17,7 +17,7 @@ from app.schemas.business import (
 from app.schemas.common import Identifier
 from app.schemas.proofs import UploadedFileResponse
 from app.schemas.schedules import IsoDate
-from app.services import business as service, images, wecom
+from app.services import business as service, images, wecom, wecom_events
 from app.services.m2_common import request_hash
 from .dependencies import APPROVED_DESCRIPTION, csrf_contract, request_id_contract, session_contract
 from .m3_common import BINARY_IMAGE_RESPONSES
@@ -52,15 +52,20 @@ def upload_business_image(
     source_shift_id: Annotated[str, Form(alias="sourceShiftId", min_length=1, max_length=128)],
     shop_id: Annotated[str, Form(alias="shopId", min_length=1, max_length=128)],
     file: Annotated[UploadFile, File()],
+    is_after_shift_supplement: Annotated[bool, Form(
+        alias="isAfterShiftSupplement", default_factory=bool, description="新建下班补充时传 true。修改已有记录时省略。",
+    )],
 ) -> UploadedFileResponse:
     with request_db(request) as conn:
-        service.authorize_upload(conn, require_session(request), entry_id, source_shift_id, shop_id)
+        service.authorize_upload(conn, require_session(request), entry_id, source_shift_id, shop_id,
+                                 is_after_shift_supplement=is_after_shift_supplement)
     payload = images.prepare_image(file)
     created_paths = []
     try:
         with request_db(request) as conn, write_lock, write_tx(conn):
             actor = revalidate_session(request, conn)
-            service.authorize_upload(conn, actor, entry_id, source_shift_id, shop_id)
+            service.authorize_upload(conn, actor, entry_id, source_shift_id, shop_id,
+                                     is_after_shift_supplement=is_after_shift_supplement)
             result = images.store_image(conn, actor, request.app.state.settings.proof_dir, payload,
                                         shift_id=source_shift_id, shop_id=shop_id, phase="business:" + entry_id,
                                         created_paths=created_paths)
@@ -73,7 +78,7 @@ def upload_business_image(
         raise
 
 
-@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "普通业务支持 window/manual/recent 归属。换号调薪由当班员工通过 employee 直接选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。")
+@router.put("/business-entries/{entryId}", response_model=SaveBusinessEntryResponse, dependencies=[Depends(csrf_contract)], summary="保存分类业务", description=APPROVED_DESCRIPTION + "普通业务支持 window/manual/recent 归属。换号调薪通过 employee 选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。店长可在核对页用 reviewOnBehalfOfEmployeeId 为源班员工代录，须填写原因。代录调薪双方为源班员工及所选对方，员工只读。员工本班本店下班后仅可通过 isAfterShiftSupplement=true 补充退款、转账、顾客用存款、顾客存款、成本（recent）及换号调薪（employee）。既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。")
 def save_business_entry(
     request: Request,
     entry_id: Annotated[BusinessEntryId, Path(alias="entryId")],
@@ -84,20 +89,27 @@ def save_business_entry(
         actor = revalidate_session(request, conn)
         service.check_write_access(conn, actor, entry_id, body.source_shift_id)
         endpoint = "PUT /api/v1/business-entries/{entryId}"
-        # Keep pre-migration request IDs replayable for ordinary business entries.
-        intent = body if body.salary_direction is not None else body.model_dump(
-            mode="json", by_alias=True, exclude={"salary_direction"},
-        )
+        # Preserve both ordinary and salary-transfer receipts issued before supplements.
+        intent = body.model_dump(mode="json", by_alias=True)
+        if body.review_on_behalf_of_employee_id is None:
+            intent.pop("reviewOnBehalfOfEmployeeId")
+        if not body.is_after_shift_supplement:
+            intent.pop("isAfterShiftSupplement")
+        if body.salary_direction is None:
+            intent.pop("salaryDirection")
         hashed = request_hash(intent, entryId=entry_id)
         previous = replay(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed)
         if previous is not None:
             return JSONResponse(status_code=previous.status, content=previous.body)
         context = service.authorize_save(conn, actor, entry_id, body)
         before, after, row = service.save_entry(conn, actor, entry_id, body, context)
-        if before is None:
-            wecom.enqueue_refund(conn, request.app.state.settings, row)
+        if before is None and row["type"] == "refund":
+            wecom.enqueue_refund(conn, request.app.state.settings, row,
+                                 employee_id=after["reviewOnBehalfOfEmployeeId"])
+        else:
+            wecom_events.business_event(conn, request.app.state.settings, before, after, row["updated_at"])
         record_audit(conn, actor_id=actor["id"], action="business.save", target_type="business_entry",
-                     target_id=entry_id, reason=body.reason.strip() or "首次录入业务", before=before, after=after, ip=client_ip(request))
+                     target_id=entry_id, reason=service.save_reason(body), before=before, after=after, ip=client_ip(request))
         result = SaveBusinessEntryResponse(entry=service.entry_item(conn, actor, row))
         remember(conn, request_id=request_id, user_id=actor["id"], endpoint=endpoint, request_hash=hashed,
                  response=StoredResponse(status=200, body=result.model_dump(mode="json", by_alias=True)))
@@ -122,6 +134,7 @@ def withdraw_business_entry(
         if previous is not None:
             return JSONResponse(status_code=previous.status, content=previous.body)
         before, after, row = service.withdraw_entry(conn, actor, row, body)
+        wecom_events.business_event(conn, request.app.state.settings, before, after, row["updated_at"])
         record_audit(conn, actor_id=actor["id"], action="business.withdraw", target_type="business_entry",
                      target_id=entry_id, reason=body.reason.strip(), before=before, after=after, ip=client_ip(request))
         result = SaveBusinessEntryResponse(entry=service.entry_item(conn, actor, row))

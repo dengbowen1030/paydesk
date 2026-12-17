@@ -469,7 +469,11 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     await submitProof("end");
     expect(order).toEqual(["start", "in", "end"]);
     await clickWhenEnabled("下班打卡");
-    expect(await screen.findByText(/本店已下班，仅可查看业务记录/)).toBeVisible();
+    expect(await screen.findByRole("button", { name: "下班补充" })).toBeVisible();
+    const finished = screen.getByRole("complementary");
+    expect(finished).toHaveClass("work-finished");
+    expect(within(finished).getByRole("button", { name: "放大上班凭证" })).toBeEnabled();
+    expect(within(finished).getByRole("button", { name: "放大下班凭证" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "提交记录" })).not.toBeInTheDocument();
     expect(order).toEqual(["start", "in", "end", "out"]);
     expect(uploads).toHaveLength(2);
@@ -514,7 +518,9 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     const discard = within(await confirm()).getByRole("button", { name: "放弃草稿并下班" });
     expect(checkouts).toHaveLength(0);
     fireEvent.click(discard);
-    expect(await screen.findByText(/本店已下班，仅可查看业务记录/)).toBeVisible();
+    await clickWhenEnabled("下班补充");
+    expect(await screen.findByLabelText("金额（元）")).toHaveValue("");
+    expect(screen.getByLabelText("业务备注")).toHaveValue("");
     expect(checkouts).toHaveLength(1);
     expect(JSON.parse(checkouts[0].body as string)).toEqual({ shiftId: SHIFT.id, shopIds: [SHOP_ID] });
   });
@@ -955,6 +961,7 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
       });
       await waitFor(() => expect(uploadBody).toBeDefined());
       const draftId = uploadBody?.get("entryId");
+      expect(uploadBody?.has("isAfterShiftSupplement")).toBe(false);
       expect(draftId).toMatch(/^[A-Za-z0-9_-]{16,80}$/);
       fireEvent.change(screen.getByLabelText("业务备注"), {
         target: { value: "跨班代录，金额核对无误" },
@@ -967,6 +974,7 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
       fireEvent.click(screen.getByRole("button", { name: "提交记录" }));
       await waitFor(() => expect(saved).toBeDefined());
       expect(saved?.url.pathname).toBe(`/api/v1/business-entries/${draftId}`);
+      expect(JSON.parse(saved?.init.body as string)).not.toHaveProperty("isAfterShiftSupplement");
       expect(JSON.parse(saved?.init.body as string)).toMatchObject({
         type,
         amountCents: 1234,
@@ -984,15 +992,144 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     },
   );
 
-  it.each(["senderPlus", "senderMinus"] as const)("换号调薪 %s 直接发送一笔待核记录，双方等额增减", async direction => {
-    state.shift = checkedInShift();
+  it("下班补充与其他门店的当班草稿隔离，重试时保持请求编号和截图", async () => {
+    state.shift = checkedInShift(true);
+    state.shift.shopIds = [SHOP_ID, "shop-b"];
+    state.shift.shopNames = [SHOP_NAME, "测试二店"];
+    state.shift.shopCheckins.push({ ...checkedInShift().shopCheckins[0], shopId: "shop-b", shopName: "测试二店" });
+    const saves: RequestInit[] = [];
+    mockApi(state, (url, init) => {
+      if (url.pathname === "/api/v1/business-entries/upload") return uploaded("first-shop-image");
+      if (url.pathname.startsWith("/api/v1/business-entries/") && init.method === "PUT") {
+        saves.push(init);
+        if (saves.length === 1) throw new TypeError("Failed to fetch");
+        const entry = { ...BUSINESS, ...JSON.parse(init.body as string), id: url.pathname.split("/").at(-1) };
+        state.business = [entry];
+        return json({ entry });
+      }
+    });
+    renderPage(`/employee/work?shiftId=${SHIFT.id}&shopId=${SHOP_ID}`);
+    await clickWhenEnabled("下班补充");
+    const amount = () => screen.getByRole("textbox", { name: "金额（元）" });
+    fireEvent.change(amount(), { target: { value: "15.25" } });
+    fireEvent.paste(screen.getByLabelText("业务备注"), { clipboardData: { files: [imageFile()] } });
+    await clickWhenEnabled("收起下班补充");
+    fireEvent.click(screen.getByRole("tab", { name: /测试二店.*早班/ }));
+    expect(screen.queryByRole("button", { name: /下班补充/ })).toBeNull();
+    expect(amount()).toHaveValue("");
+    fireEvent.change(amount(), { target: { value: "38" } });
+    fireEvent.click(screen.getByRole("tab", { name: /测试一店.*早班/ }));
+    await clickWhenEnabled("继续下班补充");
+    expect(amount()).toHaveValue("15.25");
+    await clickWhenEnabled("提交记录");
+    const retry = await screen.findByRole("button", { name: "重试提交记录" });
+    expect(screen.getByRole("button", { name: "收起下班补充" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: /测试二店.*早班/ })).toBeDisabled();
+    fireEvent.click(retry);
+    await screen.findByRole("button", { name: /查看退款记录/ });
+    expect(saves).toHaveLength(2);
+    expect(JSON.parse(saves[0].body as string)).toMatchObject({
+      isAfterShiftSupplement: true, shopId: SHOP_ID, amountCents: 1525, fileIds: ["first-shop-image"],
+    });
+    expect(saves[1].body).toBe(saves[0].body);
+    const ids = saves.map(call => new Headers(call.headers).get("X-Request-Id"));
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toEqual(ids[0]);
+    fireEvent.click(screen.getByRole("tab", { name: /测试二店.*早班/ }));
+    expect(amount()).toHaveValue("38");
+  });
+
+  it("下班补充复用工作台录入，收起保留草稿，修改补充记录不再新建", async () => {
+    state.shift = checkedInShift(true);
+    state.proofs = [PROOF, END_PROOF];
+    const uploads: FormData[] = [];
+    const saves: RequestInit[] = [];
+    mockApi(state, (url, init) => {
+      if (url.pathname === "/api/v1/business-entries/upload") {
+        uploads.push(init.body as FormData);
+        return uploaded("cost-" + uploads.length);
+      }
+      if (url.pathname.startsWith("/api/v1/business-entries/") && init.method === "PUT") {
+        saves.push(init);
+        const body = JSON.parse(init.body as string);
+        const entry = {
+          ...BUSINESS, ...state.business[0], ...body, id: url.pathname.split("/").at(-1),
+          version: body.version + 1, typeLabel: "成本", formulaModule: "cost",
+        };
+        state.business = [entry];
+        return json({ entry });
+      }
+    });
+    renderPage("/employee/work");
+    await clickWhenEnabled("下班补充");
+    fireEvent.keyDown(await screen.findByRole("combobox", { name: "业务类型" }), { key: "ArrowDown" });
+    const options = await screen.findAllByRole("option");
+    expect(options.map(option => option.textContent)).toEqual([
+      "退款", "转账", "顾客用存款/佣金", "顾客存款", "成本", "换号调薪",
+    ]);
+    fireEvent.click(screen.getByRole("option", { name: "成本" }));
+    fireEvent.change(screen.getByLabelText("金额（元）"), { target: { value: "33.50" } });
+    expect(screen.getByRole("button", { name: "提交记录" })).toBeDisabled();
+    fireEvent.paste(screen.getByLabelText("业务备注"), { clipboardData: { files: [imageFile()] } });
+    await screen.findByAltText("业务截图1");
+    expect(uploads[0].get("isAfterShiftSupplement")).toBe("true");
+    expect(uploads[0].get("sourceShiftId")).toBe(SHIFT.id);
+    expect(uploads[0].get("shopId")).toBe(SHOP_ID);
+    await clickWhenEnabled("收起下班补充");
+    expect(screen.queryByLabelText("金额（元）")).toBeNull();
+    expect(screen.getByText("已保留未提交的补充草稿")).toBeVisible();
+    await clickWhenEnabled("继续下班补充");
+    expect(screen.getByLabelText("金额（元）")).toHaveValue("33.50");
+    expect(screen.getByAltText("业务截图1")).toHaveAttribute("src", expect.stringContaining("cost-1"));
+    await clickWhenEnabled("提交记录");
+    const bubble = await screen.findByRole("button", { name: /查看成本记录/ });
+    expect(bubble).toHaveTextContent("待核对");
+    expect(bubble.parentElement?.querySelector("time")).toHaveTextContent("下班补充");
+    expect(state.business[0].id).toBe(uploads[0].get("entryId"));
+    expect(JSON.parse(saves[0].body as string)).toMatchObject({
+      isAfterShiftSupplement: true, version: 0, type: "cost", sourceShiftId: SHIFT.id,
+      shopId: SHOP_ID, targetShiftId: SHIFT.id, targetEmployeeId: USER.id, attributionMode: "recent",
+      amountCents: 3350, fileIds: ["cost-1"],
+    });
+
+    fireEvent.click(bubble);
+    const edit = within(await screen.findByRole("dialog", { name: "编辑分类业务" }));
+    fireEvent.keyDown(edit.getByRole("combobox", { name: "业务类型" }), { key: "ArrowDown" });
+    expect(await screen.findByRole("option", { name: "成本" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "售后" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "换号调薪" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    fireEvent.change(edit.getByLabelText("金额（元）"), { target: { value: "12" } });
+    fireEvent.paste(edit.getByLabelText("业务备注"), { clipboardData: { files: [imageFile()] } });
+    await edit.findByAltText("业务截图2");
+    expect(uploads[1].has("isAfterShiftSupplement")).toBe(false);
+    expect(uploads[1].get("entryId")).toBe(uploads[0].get("entryId"));
+    expect(edit.getByRole("button", { name: "保存修改" })).toBeDisabled();
+    fireEvent.change(edit.getByLabelText("修改原因"), { target: { value: "核实成本" } });
+    await clickWhenEnabled("保存修改");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saves).toHaveLength(2);
+    const revision = JSON.parse(saves[1].body as string);
+    expect(revision).not.toHaveProperty("isAfterShiftSupplement");
+    expect(revision).toMatchObject({ version: 1, amountCents: 1200, reason: "核实成本", fileIds: ["cost-1", "cost-2"] });
+    expect(screen.getAllByRole("button", { name: /查看成本记录/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /查看成本记录/ }).parentElement?.querySelector("time")).toHaveTextContent("下班补充");
+  });
+
+  it.each([
+    ["senderPlus", false], ["senderMinus", false], ["senderPlus", true],
+  ] as const)("换号调薪 %s（下班补充 %s）直接发送一笔待核记录，双方等额增减", async (direction, afterShift) => {
+    state.shift = checkedInShift(afterShift);
     const saves: RequestInit[] = [];
     mockApi(state, (url, init) => {
       if (url.pathname.endsWith("/business-targets")) return json({
         windowShifts: [], dateShifts: [], recentEmployeeTargets: [],
         salaryEmployeeTargets: [{ employeeId: USER.id, employeeName: USER.name }, PEER],
       });
-      if (url.pathname.endsWith("/business-entries/upload")) return uploaded("transfer-image");
+      if (url.pathname.endsWith("/business-entries/upload")) {
+        expect((init.body as FormData).get("isAfterShiftSupplement")).toBe(afterShift ? "true" : null);
+        return uploaded("transfer-image");
+      }
       if (url.pathname.startsWith("/api/v1/business-entries/") && init.method === "PUT") {
         saves.push(init);
         const entry = {
@@ -1005,6 +1142,7 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     });
     renderPage("/employee/work");
     await openBusinessTab();
+    if (afterShift) await clickWhenEnabled("下班补充");
     fireEvent.change(screen.getByLabelText("金额（元）"), { target: { value: "89" } });
     await selectOption("业务类型", "换号调薪");
     expect(screen.getByLabelText("金额（元）")).toHaveValue("");
@@ -1034,6 +1172,7 @@ describe("M3 当班交接、分类业务与群聊权限完整工作流", () => {
     expect(message).toHaveTextContent(OTHER_SHIFT.employeeName + recipient + "¥13.01");
     expect(saves).toHaveLength(1);
     const body = JSON.parse(saves[0].body as string);
+    expect(body.isAfterShiftSupplement).toBe(afterShift || undefined);
     expect(body).toMatchObject({
       type: "salaryTransfer", salaryDirection: direction, amountCents: 1301,
       sourceShiftId: SHIFT.id, targetEmployeeId: PEER.employeeId,

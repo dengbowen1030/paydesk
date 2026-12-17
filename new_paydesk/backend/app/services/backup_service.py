@@ -32,11 +32,12 @@ FORMAT_VERSION = 2
 # Only these historical versions have a reviewed, data-preserving upgrade
 # into the current schema. Do not implicitly accept new migration chains.
 RESTORE_UPGRADES = {
-    10: [11, 12, 13, 14, 15],
-    11: [12, 13, 14, 15],
-    12: [13, 14, 15],
-    13: [14, 15],
-    14: [15],
+    10: [11, 12, 13, 14, 15, 16],
+    11: [12, 13, 14, 15, 16],
+    12: [13, 14, 15, 16],
+    13: [14, 15, 16],
+    14: [15, 16],
+    15: [16],
 }
 MAX_UPLOAD_BYTES = 8 * 1024 ** 3
 MAX_EXPANDED_BYTES = 16 * 1024 ** 3
@@ -230,6 +231,8 @@ def upgrade_staged_copy(path, counts):
         # Migration 12 adds two empty tables and two views. Never replace
         # existing transfer data in a v12 or newer backup with an empty default.
         expected.update(business_entry_changes=0, salary_transfer_postings=0)
+    if version < 16:
+        expected.update(wecom_config=1, wecom_bots=0)
     if check_database(path) != expected:
         raise invalid("备份升级后业务数据行数发生变化")
 
@@ -726,6 +729,12 @@ def apply_restore(request, identifier, body):
         upgrade_staged_copy(staged / "database.sqlite3", counts)
         with closing(connect_db(staged / "database.sqlite3")) as restored, write_tx(restored):
             restored.execute("DELETE FROM sessions")
+            # Never let a restored snapshot deliver historical messages or
+            # inherit a live webhook. The manager must review routes again.
+            restored.execute("UPDATE wecom_config SET routes_json='{}',version=version+1 WHERE id=1")
+            restored.execute("UPDATE wecom_bots SET enabled=0")
+            restored.execute("UPDATE wecom_outbox SET status='cancelled',in_flight=0,"
+                             "last_error='备份恢复后已暂停历史发送' WHERE status='pending'")
             restored.execute("UPDATE backup_jobs SET status='failed',completed_at=?,error=? WHERE status IN ('queued','running')",
                              (now(), "恢复包中的历史任务未完成，请重新备份"))
             restored_actor = actor["id"] if restored.execute("SELECT 1 FROM users WHERE id=?", (actor["id"],)).fetchone() else None

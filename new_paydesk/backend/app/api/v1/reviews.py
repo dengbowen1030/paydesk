@@ -46,7 +46,9 @@ def save_shop_review(
     shop_id: Annotated[Identifier, Path(alias="shopId")],
     body: SaveShopReviewRequest,
 ) -> ShiftReviewDetailResponse:
-    return mutate(request, body, ShiftReviewDetailResponse, lambda conn, actor: service.save_shop(conn, actor, shift_id, shop_id, body), action="review.shop", target=shift_id + "/" + shop_id)
+    return mutate(request, body, ShiftReviewDetailResponse,
+                  lambda conn, actor: service.save_shop(conn, actor, shift_id, shop_id, body, settings=request.app.state.settings),
+                  action="review.shop", target=shift_id + "/" + shop_id)
 
 
 @router.post("/business-entries/{entryId}/review", response_model=ReviewBusinessEntryResponse, dependencies=manager_write, summary="确认、退回待核或驳回分类业务", description=MANAGER_DESCRIPTION + "reject 记录不通过原因。员工修正重交或店长用 reset 撤回驳回后，可重新审核。reset 也可撤回已确认业务。换号调薪确认与撤销整笔生效，双方工资归入原提交班次的业务日。已撤回业务不能核对。")
@@ -55,4 +57,6 @@ def review_business_entry(
     entry_id: Annotated[Identifier, Path(alias="entryId")],
     body: ReviewBusinessEntryRequest,
 ) -> ReviewBusinessEntryResponse:
-    return mutate(request, body, ReviewBusinessEntryResponse, lambda conn, actor: service.review_business(conn, actor, entry_id, body), action="review.business", target=entry_id)
+    return mutate(request, body, ReviewBusinessEntryResponse,
+                  lambda conn, actor: service.review_business(conn, actor, entry_id, body, settings=request.app.state.settings),
+                  action="review.business", target=entry_id)

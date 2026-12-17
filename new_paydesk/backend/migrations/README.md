@@ -4,7 +4,7 @@
 
 ## 当前版本与顺序
 
-本仓库的迁移序列截至 `0015`。FastAPI 启动时在接收请求前自动执行待应用的版本。使用单 worker，先在隔离副本演练，再按升级说明切换。请勿手工逐条运行 SQL 或改写已登记的迁移。
+本仓库的迁移序列截至 `0016`。FastAPI 启动时在接收请求前自动执行待应用的版本。使用单 worker，先在隔离副本演练，再按升级说明切换。请勿手工逐条运行 SQL 或改写已登记的迁移。
 
 | 版本 | 主要变化 |
 |---|---|
@@ -23,6 +23,7 @@
 | [0013](0013_review_extras.sql) | 保存上班、下班各自可正可负的额外金额。旧记录留空，按零计算。 |
 | [0014](0014_salary_peer.sql) | 在 `business_entry_changes.salary_peer_id` 保存换号调薪的对方员工 ID。旧调薪按原目标班次回填，保留原班次、撤回记录、版本和已入账工资。新调薪的 `target_shift_id` 沿用发起班次，对方无需排班。 |
 | [0015](0015_review_extra_items.sql) | 在 `review_shop_amounts` 的 `start_extra_items_json` 和 `end_extra_items_json` 分别按顺序保存上、下班额外项目。每笔包含类型名 `name` 和带符号的金额 `amountCents`（分）。旧记录的项目列表默认为 `[]`，原有额外金额和合计保持不变。 |
+| [0016](0016_wecom_routing.sql) | 增加企业微信机器人、分类路由与版本，扩展发送记录。保留原发件箱顺序、消息游标和事件标识。只保存凭据引用。 |
 
 ## 执行与恢复
 
@@ -37,7 +38,7 @@
 backend/.venv/Scripts/python.exe scripts/migrate_portal_db.py --help
 ```
 
-**备份包恢复**应使用版本匹配的服务。当前 `0015` 服务还可在暂存副本中升级通过严格校验的 `0010` 至 `0014` 包，详见[升级与回退](../../docs/boss-v1-acceptance.md)。切换前必须保全原库及关联文件。
+**备份包恢复**应使用版本匹配的服务。当前 `0016` 服务还可在暂存副本中升级通过严格校验的 `0010` 至 `0015` 包。恢复时关闭通知绑定、停用管理机器人、取消历史待发消息，核实后重新配置。直升现有库则保留配置与投递进度，详见[升级与回退](../../docs/boss-v1-acceptance.md)。切换前必须保全原库及关联文件。
 
 ## M1 历史设计（0001、0002）
 
@@ -81,11 +82,13 @@ backend/.venv/Scripts/python.exe scripts/migrate_portal_db.py --help
 - `0003_m2_scheduling_grab_exchange.sql`：面向 M2 排班、三轮抢班、退转换班与 `work_entries` 分店真实打卡联表查询补齐 17 个专用唯一/复合查询索引（包括同人同日同班唯一 `active` 部分唯一索引、同班唯一 `pending` 调班申请约束、抢班占位与单元高频检索索引等）。
 - `0004_m2_seat_claim_round.sql`：在 `grab_seats` 表新增 `claim_round_number INTEGER` 列及 `AFTER INSERT` 触发器，在插入抢班座位时自动捕获所属首次抢占轮次。即使后续发生 `grab_units` 单元复用或员工之间转/换班移交座位（`charge_quota = 0`），原抢班轮次归属依然精确可溯，同时保持与旧 `legacy_harness` 写入语句 100% 兼容。
 
-## 企业微信群通知 (`0009`)
+## 企业微信群通知 (`0009`、`0016`)
+
+下列为 `0009` 初始行为。`0016` 已扩展事件类型、机器人和路由，并支持后台单独管理凭据。
 
 - `0009_wecom_notifications.sql` 为增量迁移，只新增 `wecom_outbox` 及到期任务索引，不修改既有 SQL、设置表或历史业务金额。事件类型仅包括 `refund`、`daily_summary`；没有通知设置 API、管理页面或数据库开关。
 - outbox 保存唯一事件标识、消息快照及有序图片引用、发送进度、重试次数、下次重试时刻及最后错误。退款新建与 outbox 原子提交；每日汇总以日期唯一标识保证重复触发不重复入队。
-- Webhook 仅从 `PAYDESK_WECOM_WEBHOOK_URL` 读取，不存入任何表；未配置时不入队。后台在锁外发送，数据库状态更新沿用 `write_lock + BEGIN IMMEDIATE`，重启后继续处理未完成记录。
+- 旧版 Webhook 仅从 `PAYDESK_WECOM_WEBHOOK_URL` 读取，不存入任何表；未配置时不入队。后台在锁外发送，数据库状态更新沿用 `write_lock + BEGIN IMMEDIATE`，重启后继续处理未完成记录。
 - 图片引用不可变的 `proof_files`，完整备份覆盖这些文件，不额外保存压缩图片。
 - 早期开发分支曾有不同内容的 `0009`。如已应用的版本校验和不同，先保留数据库并查明来源。仅在确认是可丢弃的开发数据时，才使用新的隔离目录重新建库。不要篡改 `schema_migrations` 记录。
 

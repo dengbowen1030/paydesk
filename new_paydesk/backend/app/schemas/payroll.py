@@ -192,12 +192,27 @@ class GeneratePayrollSnapshotRequest(ContractModel):
     reason: M2Reason
 
 
+class PayrollWeekBreakdown(ContractModel):
+    commute_cents: SignedCents | None
+    refund_cents: Cents | None
+    transfer_cents: Cents | None
+    commission_cents: Cents | None
+    deposit_cents: Cents | None
+    cost_cents: Cents | None
+    after_sales_cents: Cents | None
+    ad_cents: Cents | None
+
+
 class PayrollWeekItem(PayrollOverviewShiftItem):
     source_hash: str
     shop_input_versions: dict[Identifier, int]
     review_complete: bool = Field(description="各店凭证及归属业务均已核对，不表示计薪参数已齐。")
     performance_cents: SignedCents | None = Field(description="整班各店均可按标准公式计算时的计提业绩。")
     ad_cents: Cents | None = Field(description="整班各店均可按标准公式计算时的投流费合计。")
+    breakdown: PayrollWeekBreakdown | None = Field(
+        default=None, description="逐店汇总的上下班差额、各类业务原额及配置投流。优先使用有效快照，否则使用当前试算。"
+        "整班无法试算时为 null，单项超出安全整数范围时仅该项为 null。",
+    )
 
 
 class PayrollWeekConfirmedShift(ContractModel):

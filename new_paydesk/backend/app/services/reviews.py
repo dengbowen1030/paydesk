@@ -3,7 +3,7 @@ from collections import defaultdict
 import json
 
 from app.core.errors import AppError
-from app.services import business, m3_common, proofs
+from app.services import business, m3_common, proofs, wecom_events
 from app.services.m4_common import dumps, event, history, manager_business_item, money, shop_name
 from app.services.schedules import epoch_iso, schedule_item, schedule_items
 
@@ -131,7 +131,7 @@ def _phase_amounts(body, before, phase):
     return total, amounts, dumps(items)
 
 
-def save_shop(conn, actor, shift_id, shop_id, body):
+def save_shop(conn, actor, shift_id, shop_id, body, *, settings):
     shift = m3_common.get_shift(conn, shift_id)
     if shift["status"] != "active" or shop_id not in json.loads(shift["shop_ids_json"]):
         raise AppError("REVIEW_CONFLICT", 409, "班次或店铺归属已变化")
@@ -161,7 +161,9 @@ def save_shop(conn, actor, shift_id, shop_id, body):
         (shift_id, shop_id, *start_parts, *end_parts, start_items, end_items))
     conn.execute("UPDATE schedules SET work_started=1 WHERE id=?", (shift_id,))
     after = conn.execute("SELECT * FROM review_shops WHERE shift_id=? AND shop_id=?", (shift_id, shop_id)).fetchone()
-    event(conn, "review_events", "entity_type,entity_id,actor_id,reason,before_json,after_json", ("shop", shift_id + "/" + shop_id, actor["id"], body.reason, dumps(before) if before else None, dumps(review_document(conn, after))))
+    saved = review_document(conn, after)
+    event(conn, "review_events", "entity_type,entity_id,actor_id,reason,before_json,after_json", ("shop", shift_id + "/" + shop_id, actor["id"], body.reason, dumps(before) if before else None, dumps(saved)))
+    wecom_events.review_extras(conn, settings, shift_id, shop_id, before, saved, now)
     return detail(conn, actor, shift_id)
 
 
@@ -194,7 +196,7 @@ def _apply_salary_review(conn, actor, entry, action, now):
         )
 
 
-def review_business(conn, actor, entry_id, body):
+def review_business(conn, actor, entry_id, body, *, settings):
     row = conn.execute("SELECT * FROM business_entries WHERE id=?", (entry_id,)).fetchone()
     if not row:
         raise AppError("NOT_FOUND", 404, "分类业务不存在")
@@ -221,5 +223,6 @@ def review_business(conn, actor, entry_id, body):
     conn.execute("UPDATE business_entries SET checked_status=?,version=version+1,updated_at=? WHERE id=?", (status, now, entry_id))
     after = conn.execute("SELECT * FROM business_entries WHERE id=?", (entry_id,)).fetchone()
     snapshot = {**business._base_item(conn, after), **business.rejection(conn, entry_id), "action": body.action}
+    wecom_events.business_event(conn, settings, before, snapshot, now, action=body.action)
     event(conn, "review_events", "entity_type,entity_id,actor_id,reason,before_json,after_json", ("business", entry_id, actor["id"], body.reason, dumps(before), dumps(snapshot)))
     return {"entry": business_item(conn, actor, after)}

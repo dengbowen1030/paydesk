@@ -103,12 +103,14 @@ export const m3Api = {
     entryId: string;
     sourceShiftId: string;
     shopId: string;
+    isAfterShiftSupplement?: boolean;
     file: File;
   }) => {
     const formData = new FormData();
     formData.append("entryId", params.entryId);
     formData.append("sourceShiftId", params.sourceShiftId);
     formData.append("shopId", params.shopId);
+    if (params.isAfterShiftSupplement) formData.append("isAfterShiftSupplement", "true");
     formData.append("file", params.file);
 
     return apiRequest<UploadedFileResponse>("/api/v1/business-entries/upload", {

@@ -40472,7 +40472,7 @@
           "分类业务"
         ],
         "summary": "保存分类业务",
-        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。普通业务支持 window/manual/recent 归属。换号调薪由当班员工通过 employee 直接选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。员工本班本店下班后不可新增业务，既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。",
+        "description": "仅 approved 账号可访问；其他状态返回 403 ACCOUNT_NOT_APPROVED。普通业务支持 window/manual/recent 归属。换号调薪通过 employee 选择其他已启用员工，无需对方班次，指定单笔正金额和方向，店长整笔核对通过后才计薪。店长可在核对页用 reviewOnBehalfOfEmployeeId 为源班员工代录，须填写原因。代录调薪双方为源班员工及所选对方，员工只读。员工本班本店下班后仅可通过 isAfterShiftSupplement=true 补充退款、转账、顾客用存款、顾客存款、成本（recent）及换号调薪（employee）。既有业务仍按原权限与时限修订。修改已确认普通业务重置 pending 并保留核对事件。已撤回业务与已核对调薪只读。",
         "operationId": "save_business_entry_api_v1_business_entries__entryId__put",
         "security": [
           {
@@ -86613,6 +86613,4040 @@
           }
         }
       }
+    },
+    "/api/v1/wecom/config": {
+      "get": {
+        "tags": [
+          "企业微信通知"
+        ],
+        "summary": "店长查询通知路由和机器人配置状态",
+        "operationId": "config_api_v1_wecom_config_get",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WecomConfigResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "企业微信通知"
+        ],
+        "summary": "保存各类通知的机器人和每日汇总时间",
+        "operationId": "save_config_api_v1_wecom_config_post",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。",
+              "examples": [
+                "example-csrf-token"
+              ],
+              "title": "X-Csrf-Token"
+            },
+            "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。",
+              "examples": [
+                "req-20261130-0001"
+              ],
+              "title": "X-Request-Id"
+            },
+            "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WecomSaveConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WecomConfigResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wecom/bots": {
+      "post": {
+        "tags": [
+          "企业微信通知"
+        ],
+        "summary": "新增或修改机器人，停用时解除通知绑定",
+        "operationId": "save_bot_api_v1_wecom_bots_post",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。",
+              "examples": [
+                "example-csrf-token"
+              ],
+              "title": "X-Csrf-Token"
+            },
+            "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。",
+              "examples": [
+                "req-20261130-0001"
+              ],
+              "title": "X-Request-Id"
+            },
+            "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WecomSaveBotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WecomConfigResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wecom/bots/{id}/test": {
+      "post": {
+        "tags": [
+          "企业微信通知"
+        ],
+        "summary": "将指定机器人的测试通知加入队列",
+        "operationId": "test_bot_api_v1_wecom_bots__id__test_post",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "用户、店铺、排班、抢班计划或退换班申请的稳定标识。",
+              "examples": [
+                "user-1"
+              ],
+              "title": "Id"
+            },
+            "description": "用户、店铺、排班、抢班计划或退换班申请的稳定标识。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。",
+              "examples": [
+                "example-csrf-token"
+              ],
+              "title": "X-Csrf-Token"
+            },
+            "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。",
+              "examples": [
+                "req-20261130-0001"
+              ],
+              "title": "X-Request-Id"
+            },
+            "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WecomActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WecomQueuedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wecom/records": {
+      "get": {
+        "tags": [
+          "企业微信通知"
+        ],
+        "summary": "按通知类型、投递状态和机器人查询发送记录",
+        "operationId": "records_api_v1_wecom_records_get",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "refund",
+                    "refund_update",
+                    "salary_transfer",
+                    "review_extras",
+                    "daily_summary",
+                    "alert",
+                    "test"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "sent",
+                    "partial",
+                    "failed",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "botId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "description": "稳定不透明标识，不随姓名变更。",
+                  "examples": [
+                    "user-1"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Botid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WecomRecordsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wecom/records/{id}/retry": {
+      "post": {
+        "tags": [
+          "企业微信通知"
+        ],
+        "summary": "重试原通知中未成功的消息",
+        "operationId": "retry_api_v1_wecom_records__id__retry_post",
+        "security": [
+          {
+            "PayDeskSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "用户、店铺、排班、抢班计划或退换班申请的稳定标识。",
+              "examples": [
+                "user-1"
+              ],
+              "title": "Id"
+            },
+            "description": "用户、店铺、排班、抢班计划或退换班申请的稳定标识。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。",
+              "examples": [
+                "example-csrf-token"
+              ],
+              "title": "X-Csrf-Token"
+            },
+            "description": "所有写接口必填；登录前与匿名 Cookie 绑定，登录后与会话绑定，以常量时间比较，无效返回 403 CSRF_INVALID。"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[\\x21-\\x7E]+$",
+              "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。",
+              "examples": [
+                "req-20261130-0001"
+              ],
+              "title": "X-Request-Id"
+            },
+            "description": "逻辑提交幂等键，16~128 个可见 ASCII 字符；UUID 或 req-...。网络超时/5xx 重试复用原值，仅成功或明确业务拒绝后修改表单才换新编号。同用户同号同端点同内容重放首次响应，异端点或异内容返回 409 VERSION_CONFLICT。只通过请求头传递，JSON Body 不含 requestId。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WecomActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WecomQueuedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED / INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTH_REQUIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "INVALID_CREDENTIALS": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CREDENTIALS",
+                        "message": "姓名或密码错误"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID / FORBIDDEN / ACCOUNT_NOT_APPROVED / SETUP_TOKEN_INVALID / SHOP_WINDOW_FORBIDDEN / ARTIFACT_EDIT_EXPIRED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CSRF_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "CSRF_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ACCOUNT_NOT_APPROVED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_NOT_APPROVED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_TOKEN_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_TOKEN_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHOP_WINDOW_FORBIDDEN": {
+                    "value": {
+                      "error": {
+                        "code": "SHOP_WINDOW_FORBIDDEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ARTIFACT_EDIT_EXPIRED": {
+                    "value": {
+                      "error": {
+                        "code": "ARTIFACT_EDIT_EXPIRED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "METHOD_NOT_ALLOWED": {
+                    "value": {
+                      "error": {
+                        "code": "METHOD_NOT_ALLOWED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "WEEK_ALREADY_PUBLISHED / WEEK_GRAB_NOT_FINISHED / USERNAME_TAKEN / VERSION_CONFLICT / SCHEDULE_CONFLICT / SCHEDULE_LOCKED / GRAB_PLAN_OVERLAP / GRAB_PLAN_LOCKED / GRAB_NOT_OPEN / GRAB_QUOTA_EXCEEDED / GRAB_CAPACITY_FULL / SHIFT_CHANGE_CONFLICT / SHIFT_CHANGE_NOT_ELIGIBLE / WORK_ENTRY_OUT_OF_WINDOW / PROOF_CONFLICT / BUSINESS_CONFLICT / CHAT_READ_ONLY / REVIEW_CONFLICT / REVIEW_PROOF_STALE / REVIEW_INCOMPLETE / FORMULA_CONFLICT / FORMULA_DEFAULT_PROTECTED / PAYROLL_NOT_READY / PAYROLL_CONFLICT / ADJUSTMENT_LOCKED / WAGE_NOT_READY / WAGE_CONFLICT / WAGE_STATEMENT_STALE / WAGE_NO_DIFFERENCE / WAGE_ALREADY_PUBLISHED / WAGE_PAYMENT_INVALID / WAGE_PAYMENT_EXCEEDED / FINANCE_CONFLICT / LEGACY_LOCKED / IMPORT_CONFLICT / BACKUP_BUSY / LAST_MANAGER_PROTECTED / LAST_ACTIVE_SHOP / SETUP_ALREADY_DONE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "WEEK_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WEEK_GRAB_NOT_FINISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WEEK_GRAB_NOT_FINISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "USERNAME_TAKEN": {
+                    "value": {
+                      "error": {
+                        "code": "USERNAME_TAKEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VERSION_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "VERSION_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SCHEDULE_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "SCHEDULE_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_OVERLAP": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_OVERLAP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_PLAN_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_PLAN_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_NOT_OPEN": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_NOT_OPEN",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_QUOTA_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_QUOTA_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "GRAB_CAPACITY_FULL": {
+                    "value": {
+                      "error": {
+                        "code": "GRAB_CAPACITY_FULL",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SHIFT_CHANGE_NOT_ELIGIBLE": {
+                    "value": {
+                      "error": {
+                        "code": "SHIFT_CHANGE_NOT_ELIGIBLE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WORK_ENTRY_OUT_OF_WINDOW": {
+                    "value": {
+                      "error": {
+                        "code": "WORK_ENTRY_OUT_OF_WINDOW",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PROOF_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PROOF_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BUSINESS_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "BUSINESS_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "CHAT_READ_ONLY": {
+                    "value": {
+                      "error": {
+                        "code": "CHAT_READ_ONLY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_PROOF_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_PROOF_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "REVIEW_INCOMPLETE": {
+                    "value": {
+                      "error": {
+                        "code": "REVIEW_INCOMPLETE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_DEFAULT_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_DEFAULT_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "PAYROLL_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "PAYROLL_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "ADJUSTMENT_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "ADJUSTMENT_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NOT_READY": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NOT_READY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_STATEMENT_STALE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_STATEMENT_STALE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_NO_DIFFERENCE": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_NO_DIFFERENCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_ALREADY_PUBLISHED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_ALREADY_PUBLISHED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "WAGE_PAYMENT_EXCEEDED": {
+                    "value": {
+                      "error": {
+                        "code": "WAGE_PAYMENT_EXCEEDED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FINANCE_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "FINANCE_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LEGACY_LOCKED": {
+                    "value": {
+                      "error": {
+                        "code": "LEGACY_LOCKED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_CONFLICT",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_BUSY": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_BUSY",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_MANAGER_PROTECTED": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_MANAGER_PROTECTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "LAST_ACTIVE_SHOP": {
+                    "value": {
+                      "error": {
+                        "code": "LAST_ACTIVE_SHOP",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "SETUP_ALREADY_DONE": {
+                    "value": {
+                      "error": {
+                        "code": "SETUP_ALREADY_DONE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_IMAGE / FORMULA_INVALID / IMPORT_INVALID / BACKUP_INVALID / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_IMAGE": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_IMAGE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "FORMULA_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "FORMULA_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "IMPORT_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "IMPORT_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "BACKUP_INVALID": {
+                    "value": {
+                      "error": {
+                        "code": "BACKUP_INVALID",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "RATE_LIMITED": {
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "请求无法完成",
+                        "details": {
+                          "retryAfter": 300
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再次尝试前等待的秒数",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "NOT_IMPLEMENTED": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_IMPLEMENTED",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_MAINTENANCE",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SERVICE_MAINTENANCE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_MAINTENANCE",
+                        "message": "请求无法完成"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -87572,6 +91606,11 @@
             "type": "string",
             "contentMediaType": "application/octet-stream",
             "title": "File"
+          },
+          "isAfterShiftSupplement": {
+            "type": "boolean",
+            "title": "Isaftershiftsupplement",
+            "description": "新建下班补充时传 true。修改已有记录时省略。"
           }
         },
         "type": "object",
@@ -87674,6 +91713,29 @@
       },
       "BusinessEntryItem": {
         "properties": {
+          "reviewOnBehalfOfEmployeeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewonbehalfofemployeeid",
+            "description": "店长通过核对页代录的源班员工。代录调薪的业务发起方为该员工，操作店长保存在首版历史和审计中。"
+          },
+          "isAfterShiftSupplement": {
+            "type": "boolean",
+            "title": "Isaftershiftsupplement",
+            "description": "是否由员工通过下班补充首次提交。编辑、核对及撤回不改变来源。"
+          },
           "salaryPeer": {
             "anyOf": [
               {
@@ -87963,6 +92025,14 @@
       },
       "BusinessTargetsResponse": {
         "properties": {
+          "reviewShiftTargets": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftBrief"
+            },
+            "type": "array",
+            "title": "Reviewshifttargets",
+            "description": "仅店长核对用。本班与本店前3班，按员工去重并保留原归属。无需上班打卡。"
+          },
           "salaryEmployeeTargets": {
             "items": {
               "$ref": "#/components/schemas/SalaryPeer"
@@ -97905,6 +101975,159 @@
         ],
         "title": "PayrollValues"
       },
+      "PayrollWeekBreakdown": {
+        "properties": {
+          "commuteCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": -9.223372036854776e+18,
+                "description": "整数分，可为负数；禁止浮点或字符串金额。",
+                "examples": [
+                  12500
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commutecents"
+          },
+          "refundCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundcents"
+          },
+          "transferCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfercents"
+          },
+          "commissionCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commissioncents"
+          },
+          "depositCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depositcents"
+          },
+          "costCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costcents"
+          },
+          "afterSalesCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aftersalescents"
+          },
+          "adCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "description": "非负整数分，禁止小数与字符串金额。",
+                "examples": [
+                  2000
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adcents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "commuteCents",
+          "refundCents",
+          "transferCents",
+          "commissionCents",
+          "depositCents",
+          "costCents",
+          "afterSalesCents",
+          "adCents"
+        ],
+        "title": "PayrollWeekBreakdown"
+      },
       "PayrollWeekConfirmation": {
         "properties": {
           "weekStart": {
@@ -98181,6 +102404,17 @@
             ],
             "title": "Adcents",
             "description": "整班各店均可按标准公式计算时的投流费合计。"
+          },
+          "breakdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayrollWeekBreakdown"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "逐店汇总的上下班差额、各类业务原额及配置投流。优先使用有效快照，否则使用当前试算。整班无法试算时为 null，单项超出安全整数范围时仅该项为 null。"
           }
         },
         "additionalProperties": false,
@@ -99549,6 +103783,29 @@
       },
       "ReviewBusinessItem": {
         "properties": {
+          "reviewOnBehalfOfEmployeeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewonbehalfofemployeeid",
+            "description": "店长通过核对页代录的源班员工。代录调薪的业务发起方为该员工，操作店长保存在首版历史和审计中。"
+          },
+          "isAfterShiftSupplement": {
+            "type": "boolean",
+            "title": "Isaftershiftsupplement",
+            "description": "是否由员工通过下班补充首次提交。编辑、核对及撤回不改变来源。"
+          },
           "salaryPeer": {
             "anyOf": [
               {
@@ -100371,6 +104628,29 @@
             "examples": [
               0
             ]
+          },
+          "reviewOnBehalfOfEmployeeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewonbehalfofemployeeid",
+            "description": "仅店长核对页新建时填写源班员工编号，须填写原因。普通业务用 manual，调薪用 employee。"
+          },
+          "isAfterShiftSupplement": {
+            "type": "boolean",
+            "title": "Isaftershiftsupplement",
+            "description": "本人本班本店完成下班打卡后，新增补充时传 true。普通录入与修改省略。"
           },
           "sourceShiftId": {
             "type": "string",
@@ -104689,6 +108969,487 @@
           "detail"
         ],
         "title": "WageStatementMutationResponse"
+      },
+      "WecomActionRequest": {
+        "properties": {},
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WecomActionRequest",
+        "description": "Test and retry always use the stored destination and server-generated payload."
+      },
+      "WecomBot": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Id",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "managed",
+              "environment"
+            ],
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "configured",
+          "source"
+        ],
+        "title": "WecomBot"
+      },
+      "WecomConfigResponse": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version",
+            "description": "配置版本，尚未配置为 0；写事务内比较，过期返回 VERSION_CONFLICT。",
+            "examples": [
+              0
+            ]
+          },
+          "summaryTime": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Summarytime",
+            "description": "北京时间 HH:mm"
+          },
+          "routes": {
+            "$ref": "#/components/schemas/WecomRoutes"
+          },
+          "bots": {
+            "items": {
+              "$ref": "#/components/schemas/WecomBot"
+            },
+            "type": "array",
+            "title": "Bots"
+          },
+          "failureCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Failurecount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "summaryTime",
+          "routes",
+          "bots",
+          "failureCount"
+        ],
+        "title": "WecomConfigResponse"
+      },
+      "WecomQueuedResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Id",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "WecomQueuedResponse"
+      },
+      "WecomRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Id",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "refund",
+              "refund_update",
+              "salary_transfer",
+              "review_extras",
+              "daily_summary",
+              "alert",
+              "test"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sent",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "botId": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Botid",
+            "description": "稳定不透明标识，不随姓名变更。",
+            "examples": [
+              "user-1"
+            ]
+          },
+          "botName": {
+            "type": "string",
+            "title": "Botname"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Attempts"
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+            "format": "date-time",
+            "title": "Createdat",
+            "description": "包含时区的 ISO8601 时间戳。",
+            "examples": [
+              "2026-12-01T06:00:00+08:00"
+            ]
+          },
+          "sentAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+                "format": "date-time",
+                "description": "包含时区的 ISO8601 时间戳。",
+                "examples": [
+                  "2026-12-01T06:00:00+08:00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentat"
+          },
+          "nextAttemptAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+                "format": "date-time",
+                "description": "包含时区的 ISO8601 时间戳。",
+                "examples": [
+                  "2026-12-01T06:00:00+08:00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextattemptat"
+          },
+          "lastError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lasterror"
+          },
+          "canRetry": {
+            "type": "boolean",
+            "title": "Canretry"
+          },
+          "retryCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Retrycount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "botId",
+          "botName",
+          "summary",
+          "attempts",
+          "createdAt",
+          "sentAt",
+          "nextAttemptAt",
+          "lastError",
+          "canRetry",
+          "retryCount"
+        ],
+        "title": "WecomRecord"
+      },
+      "WecomRecordsResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "failureCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Failurecount",
+            "description": "所有筛选范围中的全局失败和部分失败总数。"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WecomRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "failureCount",
+          "items"
+        ],
+        "title": "WecomRecordsResponse"
+      },
+      "WecomRoutes": {
+        "properties": {
+          "refund": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund"
+          },
+          "salary_transfer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Transfer"
+          },
+          "review_extras": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Extras"
+          },
+          "daily_summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Summary"
+          },
+          "alert": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "refund",
+          "salary_transfer",
+          "review_extras",
+          "daily_summary",
+          "alert"
+        ],
+        "title": "WecomRoutes",
+        "description": "Topic names follow the outbox protocol and keep their underscores."
+      },
+      "WecomSaveBotRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version",
+            "description": "配置版本，尚未配置为 0；写事务内比较，过期返回 VERSION_CONFLICT。",
+            "examples": [
+              0
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "description": "稳定不透明标识，不随姓名变更。",
+                "examples": [
+                  "user-1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "webhookUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhookurl",
+            "description": "新增必填，编辑时留空保留原地址。仅支持企业微信群机器人 Webhook。",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "enabled"
+        ],
+        "title": "WecomSaveBotRequest"
+      },
+      "WecomSaveConfigRequest": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version",
+            "description": "配置版本，尚未配置为 0；写事务内比较，过期返回 VERSION_CONFLICT。",
+            "examples": [
+              0
+            ]
+          },
+          "summaryTime": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Summarytime",
+            "description": "北京时间 HH:mm"
+          },
+          "routes": {
+            "$ref": "#/components/schemas/WecomRoutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "summaryTime",
+          "routes"
+        ],
+        "title": "WecomSaveConfigRequest"
       },
       "WithdrawBusinessEntryRequest": {
         "properties": {

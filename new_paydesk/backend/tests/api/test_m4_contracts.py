@@ -7,7 +7,7 @@ import pytest
 from app.core.db import connect_db
 from app.main import create_app
 from m2_helpers import M2World, assert_error
-from test_openapi import M4_PATHS
+from test_openapi import M4_PATHS, assert_public_property_names
 
 
 REASON = {"reason": "契约测试"}
@@ -138,13 +138,13 @@ def test_m4_stable_error_codes(document, code, status):
 
 def test_public_schemas_forbid_legacy_money_and_body_request_ids(document):
     schemas = document["components"]["schemas"]
+    assert_public_property_names(schemas)
     assert "email" not in json.dumps(schemas).lower()
     assert schemas["Role"]["enum"] == ["manager", "employee"]
     forbidden = {"requestId", "amount", "startAmount", "endAmount", "ratePercent", "adAmount"}
     for name, schema in schemas.items():
         properties = schema.get("properties", {})
         assert not set(properties) & forbidden, name
-        assert all("_" not in key for key in properties), name
 
 
 @pytest.mark.parametrize("method,path,body", ROUTES)

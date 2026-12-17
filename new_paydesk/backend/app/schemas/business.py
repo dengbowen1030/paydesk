@@ -72,6 +72,10 @@ class SalaryPeer(ContractModel):
 
 
 class BusinessEntryItem(ContractModel):
+    review_on_behalf_of_employee_id: Identifier | None = Field(
+        default=None, description="店长通过核对页代录的源班员工。代录调薪的业务发起方为该员工，操作店长保存在首版历史和审计中。",
+    )
+    is_after_shift_supplement: bool = Field(default_factory=bool, description="是否由员工通过下班补充首次提交。编辑、核对及撤回不改变来源。")
     salary_peer: SalaryPeer | None = Field(default=None, description="换号调薪的对方员工。直接选人时，业务和核对归发起班次，对方无须有排班。")
     salary_direction: SalaryDirection | None = Field(default=None, description="仅换号调薪使用。senderPlus 为提交人加、对方减，senderMinus 反向。")
     withdrawn_at: IsoTimestamp | None = None
@@ -119,6 +123,9 @@ class BusinessEmployeeTarget(ContractModel):
 
 
 class BusinessTargetsResponse(ContractModel):
+    review_shift_targets: list[ShiftBrief] = Field(
+        default_factory=list, description="仅店长核对用。本班与本店前3班，按员工去重并保留原归属。无需上班打卡。",
+    )
     salary_employee_targets: list[SalaryPeer] = Field(default_factory=list, description="换号调薪可选的其他已启用员工，仅含编号和姓名，与排班无关。")
     date: IsoDate
     attribution_at: IsoTimestamp
@@ -129,6 +136,10 @@ class BusinessTargetsResponse(ContractModel):
 
 class SaveBusinessEntryRequest(ContractModel):
     version: SettingsVersion = Field(description="0 表示新建，>=1 表示修改。")
+    review_on_behalf_of_employee_id: Identifier | None = Field(
+        default=None, description="仅店长核对页新建时填写源班员工编号，须填写原因。普通业务用 manual，调薪用 employee。",
+    )
+    is_after_shift_supplement: bool = Field(default_factory=bool, strict=True, description="本人本班本店完成下班打卡后，新增补充时传 true。普通录入与修改省略。")
     source_shift_id: Identifier
     shop_id: Identifier
     type: BusinessType

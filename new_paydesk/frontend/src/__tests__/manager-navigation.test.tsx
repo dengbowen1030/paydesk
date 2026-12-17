@@ -63,8 +63,11 @@ function network() {
 }
 
 describe("店长工作台与员工提醒", () => {
-  it("20 个入口均只选中当前页，分组和个人账号都能直接进入", () => {
-    expect(ALL_EMPLOYER_NAV_ITEMS).toHaveLength(20);
+  it("22 个入口均只选中当前页，分组和个人账号都能直接进入", () => {
+    expect(ALL_EMPLOYER_NAV_ITEMS).toHaveLength(22);
+    expect(ALL_EMPLOYER_NAV_ITEMS.map((item) => item.path)).toEqual(
+      expect.arrayContaining(["/employer/wecom", "/employer/wecom-records"]),
+    );
     for (const item of ALL_EMPLOYER_NAV_ITEMS) {
       const { container, unmount } = render(
         <MemoryRouter initialEntries={[item.path]}>

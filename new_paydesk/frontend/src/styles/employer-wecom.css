@@ -1,0 +1,203 @@
+.wc-config {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 20px;
+}
+.wc-config h2 svg,
+.wc-topic label svg {
+  color: var(--pd-purple);
+}
+.wc-hint {
+  margin: 8px 0 16px;
+  color: var(--pd-muted);
+  font-size: 13px;
+}
+.wc-line,
+.wc-bot,
+.wc-filters,
+.wc-alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.wc-alert,
+.wc-warning {
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #fff8ec;
+  color: #8d4e08;
+  overflow-wrap: anywhere;
+}
+.wc-alert {
+  border: 1px solid #f4ddba;
+  gap: 12px;
+}
+.wc-alert > div {
+  flex: 1;
+  min-width: min(220px, 100%);
+}
+.wc-alert > a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wc-alert p {
+  font-size: 13px;
+  margin-top: 2px;
+}
+.wc-error {
+  color: var(--pd-danger, #b30825);
+  overflow-wrap: anywhere;
+}
+.wc-bot {
+  justify-content: space-between;
+  padding: 18px 0;
+  border-top: 1px solid var(--pd-border);
+  overflow-wrap: anywhere;
+}
+.wc-bot > div:first-child {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.wc-bot > .wc-line {
+  gap: 16px;
+}
+.wc-bot:last-child {
+  padding-bottom: 2px;
+}
+.wc-topic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 38%);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--pd-border);
+}
+.wc-topic label {
+  font-weight: 500;
+}
+.wc-topic :is(select, input) {
+  width: 100%;
+}
+.wc-topic [aria-invalid="true"] {
+  outline: 1px solid var(--pd-danger);
+}
+.wc-filters select {
+  max-width: min(210px, 100%);
+}
+.wc-records {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--pd-body);
+}
+.wc-records :is(td, th) {
+  vertical-align: middle;
+  text-align: left;
+  padding: 14px 12px;
+  overflow-wrap: anywhere;
+}
+.wc-records th {
+  padding-block: 10px;
+  background: var(--pd-bg);
+  color: var(--pd-muted);
+  font-weight: 500;
+}
+.wc-records th:first-child {
+  width: 16%;
+  border-radius: 8px 0 0 8px;
+}
+.wc-records th:nth-child(2) {
+  width: 15%;
+}
+.wc-records th:nth-child(3) {
+  width: 26%;
+}
+.wc-records th:nth-child(4) {
+  width: 19%;
+}
+.wc-records th:last-child {
+  width: 106px;
+  border-radius: 0 8px 8px 0;
+}
+.wc-records :is(th, td):last-child {
+  text-align: right;
+}
+.wc-records tr + tr td {
+  border-top: 1px solid var(--pd-border);
+}
+.wc-records small {
+  display: block;
+  color: var(--pd-muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.wc-records strong {
+  color: var(--pd-ink);
+  font-weight: 500;
+}
+.wc-records tbody tr:hover {
+  background: #fbf9fe;
+}
+@media (max-width: 1210px) {
+  .wc-config {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1100px) {
+  .wc-records :is(tbody, tr, td) {
+    display: block;
+  }
+  .wc-records thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .wc-records tbody tr {
+    padding-block: 10px;
+    border-top: 1px solid var(--pd-border);
+  }
+  .wc-records tbody tr td {
+    padding: 4px 0 4px 80px;
+    position: relative;
+    border-top: 0;
+  }
+  .wc-records td::before {
+    position: absolute;
+    left: 0;
+    content: attr(data-label);
+    color: var(--pd-muted);
+  }
+  .wc-records td:last-child {
+    text-align: left;
+  }
+}
+@media (max-width: 520px) {
+  .pd-employer:is([data-page="企业微信"], [data-page="发送记录"]) .pd-page-actions {
+    order: 2;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .pd-employer:is([data-page="企业微信"], [data-page="发送记录"]) .pd-manager-tools {
+    margin-left: auto;
+  }
+  .wc-topic {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .wc-filters {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wc-filters select {
+    width: 100%;
+  }
+}

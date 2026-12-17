@@ -44,6 +44,23 @@ def _standard_breakdown(doc):
             ad if ad <= MAX_SAFE_CENTS else None)
 
 
+def _business_breakdown(doc):
+    if not doc["readyForSnapshot"]:
+        return None
+    # Use one revision for the entire shift. Custom formulas can still display
+    # their raw inputs without implying how each input affects the commission.
+    frozen = doc["hasSnapshot"] and not doc["stale"]
+    rows = [unit["latestSnapshot"]["calculation"] if frozen else unit["previewCalculation"]
+            for unit in doc["shops"]]
+    if not rows or any(row is None for row in rows):
+        return None
+    result = {}
+    for field in ("commuteCents", *payroll.MODULES.values(), "adCents"):
+        amount = sum(row[field] for row in rows)
+        result[field] = amount if abs(amount) <= MAX_SAFE_CENTS else None
+    return result
+
+
 def _item(shift, doc):
     units = doc["shops"]
     performance, ad = _standard_breakdown(doc)
@@ -58,6 +75,7 @@ def _item(shift, doc):
             u["reviewChecked"] and u["commuteCents"] is not None and not u["pendingBusinessCount"] for u in units
         ),
         "performanceCents": performance, "adCents": ad,
+        "breakdown": _business_breakdown(doc),
     }
 
 

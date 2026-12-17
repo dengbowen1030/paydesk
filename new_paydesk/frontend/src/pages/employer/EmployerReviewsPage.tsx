@@ -158,7 +158,7 @@ function WorkArea({ d, w }: { d: Reviews; w: ReviewWeekModel }) {
       <div className="workspace">
         <div className="review">
           <ReviewProofs d={d} shop={shop} locked={locked} />
-          <BusinessPanel d={d} entries={entries} locked={locked} />
+          <BusinessPanel d={d} shop={shop} entries={entries} locked={locked} />
         </div>
         <ReviewPreview d={d} shop={shop} disabled={locked}>
           {primary}

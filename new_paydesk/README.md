@@ -4,15 +4,29 @@
 
 **首次接手请先读[项目导读与业务全景](docs/10-项目导读与业务全景.md)。** 里面按一次交接和月结解释角色、权限、业务归属、计算示例和下一步任务。
 
-**2026-12-16 · M6 本地质量验收进行中。** 当前迁移至 `0015`。本地自动回归和前端构建已通过，仍需在干净副本复现、跨店对账、实测并发、演练恢复和回退。见[文档索引](docs/README.md)与[验收及上线路线图](docs/09-质量验收与上线路线图.md)。
+## 一键启动
+
+先安装 **Python 3.12（含 pip、venv）和 Node.js 24（含 npm）**。Windows 双击本目录的 **`start.cmd`** 或运行 `.\start.cmd`，macOS 和 Linux 运行 `sh start.sh`。完整仓库的根目录也有同名入口，任选一处即可。
+
+首次启动需联网安装依赖。按启动窗口提示创建店长，再前往 [本机登录页](http://127.0.0.1:8765/login)。按 `Ctrl+C` 关停。下次运行时会沿用 `.local/launcher/data/` 中的数据。
+
+[实测环境与依赖版本](docs/本地运行指南.md#环境版本)　·　[端口与启动参数](docs/本地运行指南.md#第一次运行)　·　[备份与更新](docs/本地运行指南.md#数据与更新)　·　[启动排查](docs/本地运行指南.md#排查启动问题)
+
+## 当前功能
+
+**2026-12-17 · 本地验收阶段 · 数据库 0016**　正式使用前还需跨店对账、并发测试和恢复演练。见[文档索引](docs/README.md)与[验收及上线路线图](docs/09-质量验收与上线路线图.md)。
 
 | 本轮更新 | 操作和结果 |
 | --- | --- |
-| 员工工作台 `/employee/work` | 点击业务卡片从右侧查看、修改或撤回。原提交人在首提未满 24 小时内可撤回待核对或已退回的业务，保留历史和凭证。 |
+| [企业微信](docs/08-企业微信群通知.md) | 店长在 `/employer/wecom` 按业务管理机器人，在 `/employer/wecom-records` 查看失败、筛选历史和重试。 |
+| 员工工作台 `/employee/work` | 下班后可回到原班，补交退款、转账、顾客用存款、存款、成本或换号调薪。点击卡片可修订符合条件的原记录，保留凭证和历史。 |
 | 换号调薪 | 从业务下拉菜单直接选同事，填金额和增减方向，附图发送。店长整笔核对后，两人工资等额反向变化。无需订单号或对方排班。 |
-| 店长核对 `/employer/reviews` | 上、下班两侧各自支持可选额外金额和多笔自定义正负项目。合计包含所有项目，下班合计减上班合计进入提成公式。 |
+| 店长核对 `/employer/reviews` | 在分类业务中编辑、补录或退回，支持售后和换号调薪。店长代录须说明原因，保存后仍须核对。上下班凭证支持多笔自定义额外金额。 |
+| 工资核算 `/employer/payroll` | 按员工、班次查看已核对的业务金额、提成和投流，展开班次查看各店计算依据。 |
 
-## 本地启动
+## 手动开发模式
+
+需要修改代码和热更新时再使用本节。开发模式分别启动两个服务，使用 `.local/dev/data/`，与一键启动的账号和数据相互独立。
 
 以下命令适用于 Windows PowerShell，起点是包含 `backend`、`frontend` 和 `scripts` 的 `new_paydesk` 目录。若从完整 GitHub 仓库开始，先运行 `Set-Location new_paydesk`。请使用两个新终端，以免继承正在使用的账库或通知配置。
 
@@ -69,7 +83,7 @@ npm.cmd --prefix frontend run dev -- --host 127.0.0.1
 
 ```powershell
 & .\backend\.venv\Scripts\python.exe -m pytest backend/tests
-npm.cmd --prefix frontend test
+npm.cmd --prefix frontend test -- --maxWorkers=4
 npm.cmd --prefix frontend run build
 ```
 
@@ -89,7 +103,7 @@ npm.cmd --prefix frontend run gen:api
 | `PAYDESK_SETUP_TOKEN` | 生产环境预建首位店长时的初始化保护。 |
 | `BACKUP_INTERNAL_TOKEN` | 运行中服务与本地备份调度脚本共用的令牌。 |
 | `PAYDESK_OFFSITE_DIR` | 异地备份目标。未配置时取消设置，不要传空路径。 |
-| `PAYDESK_WECOM_WEBHOOK_URL` / `PAYDESK_WECOM_DAILY_SUMMARY_TIME` | 配置后自动向企业微信群发送退款通知和每日汇总。开发与压测环境保持真实 Webhook 未配置。 |
+| `PAYDESK_WECOM_WEBHOOK_URL` / `PAYDESK_WECOM_DAILY_SUMMARY_TIME` | 兼容原环境机器人，默认只开退款和日报。管理端显式路由优先。测试必须使用独立空库，不复制 `.wecom-keys`，并移除真实环境变量。 |
 | `VITE_BASE_PATH` | 前端部署挂载前缀，默认 `/`。 |
 
 部署前阅读[店长端升级与验收](docs/boss-v1-acceptance.md)、[迁移说明](backend/migrations/README.md)和[企业微信群通知](docs/08-企业微信群通知.md)。不要将真实账库、截图、备份、口令、密钥、旧账原件、测试产物及开发服务器暴露到公网。
